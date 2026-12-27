@@ -46,10 +46,10 @@ jobs:
       - run: |
           tuist generate --no-open
           git diff --exit-code -- .package.resolved
-      - name: Run both Mac test suites
+      - name: Run Mac test suites
         shell: bash
         run: |
-          for scheme in AccessibilitySupport MojiMoji; do
+          for scheme in AccessibilitySupport DesignSystem MojiMoji; do
             xcodebuild -workspace moji-moji.xcworkspace -scheme "$scheme" \
               -destination 'platform=macOS,arch=arm64' -onlyUsePackageVersionsFromResolvedFile \
               CODE_SIGN_IDENTITY=- test 2>&1 | xcbeautify --quiet

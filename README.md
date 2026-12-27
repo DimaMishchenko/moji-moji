@@ -16,7 +16,8 @@ To replay it later, open Settings → General and click Replay next to Onboardin
 [Help](apps/MojiMoji/Resources/Help.md) ·
 [Privacy Policy](apps/MojiMoji/Resources/PrivacyPolicy.md) ·
 [Terms of Use](apps/MojiMoji/Resources/TermsOfUse.md) ·
-[Release guide](apps/MojiMoji/Documentation/Releases.md)
+[Release guide](apps/MojiMoji/Documentation/Releases.md) ·
+[Contributing](CONTRIBUTING.md)
 
 ## Install and update
 
@@ -34,7 +35,6 @@ Updates to download new versions in the background and install them when you qui
 Use Xcode 27.3 or later for the macOS 27.3 SDK, Tuist and Python 3.10+. From the repository root, run
 
 ```sh
-tuist install
 tuist generate --no-open
 open moji-moji.xcworkspace
 ```
@@ -45,11 +45,11 @@ Ordinary development builds have no update feed and hide update controls.
 
 ## Check changes
 
-- `scripts/check` runs strict Swift lint, both Swift packages’ tests, offline cloud benchmark replay
+- `scripts/check` runs strict Swift lint, dictionary tests, offline cloud benchmark replay
   and release validation tests.
 - `scripts/check --full` adds dictionary builds, pack validation and Swift/JavaScript parity (Node 20.6+).
 - `scripts/check-emoji-data` verifies the imported data against pinned Unicode and CLDR sources.
-- Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The hosted app uses a temporary profile.
+- Test the `MojiMoji`, `AccessibilitySupport` and `DesignSystem` schemes in Xcode. The hosted app uses a temporary profile.
 
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
 `mktemp -d /tmp/moji-moji-XXXXXX`. Other prefixes can open your regular profile.

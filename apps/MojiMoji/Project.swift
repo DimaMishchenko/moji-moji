@@ -14,7 +14,6 @@ let project = Project(
   name: "MojiMoji",
   organizationName: "dimasike",
   packages: [
-    .package(path: "../../"),
     .package(path: "../../dictionary"),
     .remote(url: "https://github.com/sparkle-project/Sparkle", requirement: .exact("2.11.1"))
   ],
@@ -27,6 +26,17 @@ let project = Project(
       deploymentTargets: .macOS("26.0"),
       buildableFolders: [
         "Feature/AccessibilitySupport/Sources"
+      ],
+      settings: .settings(base: baseSettings)
+    ),
+    .target(
+      name: "DesignSystem",
+      destinations: [.mac],
+      product: .staticFramework,
+      bundleId: "\(appBundleID).DesignSystem",
+      deploymentTargets: .macOS("26.0"),
+      buildableFolders: [
+        "Feature/DesignSystem/Sources"
       ],
       settings: .settings(base: baseSettings)
     ),
@@ -59,10 +69,10 @@ let project = Project(
         "Resources"
       ],
       dependencies: [
-        .package(product: "DesignSystem"),
         .package(product: "EmojiDictionarySearch"),
         .package(product: "Sparkle"),
-        .target(name: "AccessibilitySupport")
+        .target(name: "AccessibilitySupport"),
+        .target(name: "DesignSystem")
       ],
       settings: .settings(
         base: baseSettings.merging([
@@ -108,6 +118,20 @@ let project = Project(
         .target(name: "AccessibilitySupport")
       ],
       settings: .settings(base: baseSettings)
+    ),
+    .target(
+      name: "DesignSystemTests",
+      destinations: [.mac],
+      product: .unitTests,
+      bundleId: "\(appBundleID).DesignSystemTests",
+      deploymentTargets: .macOS("26.0"),
+      buildableFolders: [
+        "Feature/DesignSystem/Tests"
+      ],
+      dependencies: [
+        .target(name: "DesignSystem")
+      ],
+      settings: .settings(base: baseSettings)
     )
   ],
   schemes: [
@@ -135,6 +159,20 @@ let project = Project(
       testAction: .targets(
         [
           .testableTarget(target: .target("AccessibilitySupportTests"))
+        ]
+      )
+    ),
+    Scheme.scheme(
+      name: "DesignSystem",
+      buildAction: .buildAction(
+        targets: [
+          .target("DesignSystem"),
+          .target("DesignSystemTests")
+        ]
+      ),
+      testAction: .targets(
+        [
+          .testableTarget(target: .target("DesignSystemTests"))
         ]
       )
     )

@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a problem with Moji Moji or its search results.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use sample text. Remove personal data, clipboard contents and credentials from screenshots and logs.
+  - type: input
+    id: versions
+    attributes:
+      label: Moji Moji and macOS versions
+      description: Find the app version in About Moji Moji and macOS in About This Mac.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which app were you typing in? For search issues, include the language and a sample query.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
