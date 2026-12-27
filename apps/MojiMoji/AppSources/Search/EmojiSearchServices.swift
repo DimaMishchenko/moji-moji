@@ -37,7 +37,8 @@ final class EmojiSearchServices {
         let api = EmojiAPIKeySearchProvider.API(provider: provider),
         let choices = try? await api.models(key: key, transport: transport)
       else { throw error }
-      let alternatives = choices.filter { $0.id != api.defaultModel.id }
+      let alternatives = CloudModelGroups.current(in: choices)
+        .filter { $0.id != api.defaultModel.id }
       guard !alternatives.isEmpty else { throw error }
       return .chooseModel(alternatives)
     }

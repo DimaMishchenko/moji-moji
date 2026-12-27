@@ -116,16 +116,12 @@ struct EmojiAPIModelCatalogTests {
       return try OnlineHTTPFixture.response(
         request, ["data": first, "has_more": true, "last_id": "claude-past"])
     }
-    let menu = CloudModelGroups(models, selectedID: nil)
+    let menu = CloudModelGroups(models)
     #expect(menu.recommended.map(\.id) == ["claude-haiku-5-5", "claude-sonnet-5-6"])
     #expect(menu.recommended.allSatisfy { $0.supportsLowEffort })
-    #expect(menu.older.allSatisfy { !$0.supportsLowEffort })
+    #expect(models.first { $0.id == "claude-sonnet-5-5" }?.supportsLowEffort == false)
     #expect(menu.other.map(\.id) == ["claude-quartz-5", "claude-quartz-3", "claude-quartz-6"])
-    #expect(menu.older.map(\.id) == ["claude-quartz-2", "claude-sonnet-5-5", "claude-old"])
-    let pinned = CloudModelGroups(models, selectedID: "claude-sonnet-5-5")
-    #expect(pinned.other.contains { $0.id == "claude-sonnet-5-5" })
-    #expect(!pinned.older.contains { $0.id == "claude-sonnet-5-5" })
-    let restricted = CloudModelGroups(models.filter { $0.id != "claude-quartz-3" }, selectedID: nil)
+    let restricted = CloudModelGroups(models.filter { $0.id != "claude-quartz-3" })
     #expect(restricted.other.contains { $0.id == "claude-quartz-2" })
   }
 
@@ -153,20 +149,13 @@ struct EmojiAPIModelCatalogTests {
         ]
       return try OnlineHTTPFixture.response(request, ["data": entries])
     }
-    let menu = CloudModelGroups(models, selectedID: "gpt-6.1-sol")
+    let menu = CloudModelGroups(models)
     #expect(menu.recommended.map(\.id) == ["gpt-6-luna", "gpt-6.2-sol"])
     #expect(
       menu.other.map(\.id) == [
-        "gpt-6.1-sol", "gpt-6.10-example", "gpt-5.4-mini", "gpt-5.4-nano", "o4-mini",
+        "gpt-6.10-example", "gpt-5.4-mini", "gpt-5.4-nano", "o4-mini",
         "gpt-6-new-2026-12-09"
       ])
-    #expect(
-      menu.older.map(\.id) == [
-        "gpt-6.2-sol-2026-12-01", "gpt-5.6-luna", "gpt-6.9-example", "gpt-4o-mini", "o3-mini",
-        "gpt-6-new-2026-12-02", "gpt-7-example"
-      ])
-    let all = menu.recommended + menu.other + menu.older
-    #expect(all.map(\.id).sorted() == models.map(\.id).sorted())
   }
 
   @Test func planGroupsOnlyVisibleModelsAndPreservesAccountSpecificNamesAndSpeeds() async throws {
@@ -182,11 +171,10 @@ struct EmojiAPIModelCatalogTests {
       ]
       return try OnlineHTTPFixture.response(request, ["models": entries])
     }
-    let menu = CloudModelGroups(models, selectedID: nil)
+    let menu = CloudModelGroups(models)
     #expect(menu.recommended.map(\.name) == ["Sol"])
     #expect(menu.recommended.first?.speeds == [.standard, .fast])
     #expect(menu.other.map(\.name) == ["Account choice"])
-    #expect(menu.older.map(\.name) == ["Sol 6.1"])
   }
 
   @Test func malformedPaginationAndCancellationNeverPublishPartialResults() async throws {
@@ -245,7 +233,10 @@ struct EmojiAPIModelCatalogTests {
         return try OnlineHTTPFixture.response(
           request,
           [
-            "data": [["id": "gpt-6-luna"], ["id": "gpt-6.2-sol"]]
+            "data": [
+              ["id": "gpt-6-luna"], ["id": "gpt-5.6-luna"], ["id": "gpt-6.1-sol"],
+              ["id": "gpt-6.2-sol"], ["id": "gpt-5-mini", "shutdown_date": "2027-01-01"]
+            ]
           ])
       }
       #expect(request.url?.path == "/v1/responses/input_tokens")
@@ -266,7 +257,7 @@ struct EmojiAPIModelCatalogTests {
     #expect(!(await entry.save("fixture", provider: .openAI)))
     #expect(saved == nil)
     let choice = try #require(entry.draftModels.first)
-    #expect(choice.id == "gpt-6.2-sol")
+    #expect(entry.draftModels.map(\.id) == ["gpt-6.2-sol"])
     #expect(await entry.save("fixture", provider: .openAI, modelID: choice.id))
     #expect(saved == "fixture")
     #expect(entry.draftModels.isEmpty)
@@ -328,14 +319,11 @@ struct EmojiAPIModelCatalogTests {
     #expect(!search.invalidated)
     #expect(settings.apiModel(for: key)?.id == earlier.id)
     #expect(settings.apiSpeed(for: key) == .fast)
-    let pinned = CloudModelGroups(choices, selectedID: settings.apiModel(for: key)?.id)
-    #expect(pinned.recommended == [latest])
-    #expect(pinned.other == [earlier])
-    #expect(pinned.older.isEmpty)
+    let menu = CloudModelGroups(choices)
+    #expect(menu.recommended == [latest])
+    #expect(menu.other.isEmpty)
     settings.selectAPIModel(latest, for: key)
     #expect(settings.apiSpeed(for: key) == .standard)
-    #expect(
-      CloudModelGroups(choices, selectedID: settings.apiModel(for: key)?.id).older == [earlier])
   }
 
   @Test func selectedIDsAndCapabilitiesReachSearchWithoutFetchingModelsWhileTyping() async throws {

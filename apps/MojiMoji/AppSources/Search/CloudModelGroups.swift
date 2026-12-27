@@ -3,9 +3,15 @@ import Foundation
 nonisolated struct CloudModelGroups {
   let recommended: [CloudSearchModel]
   let other: [CloudSearchModel]
-  let older: [CloudSearchModel]
 
-  init(_ models: [CloudSearchModel], selectedID: String?) {
+  init(_ models: [CloudSearchModel]) {
+    let current = Self.current(in: models)
+    recommended = CloudSearchModel.recommended(in: current)
+    let featuredIDs = Set(recommended.map(\.id))
+    other = current.filter { !featuredIDs.contains($0.id) }
+  }
+
+  static func current(in models: [CloudSearchModel]) -> [CloudSearchModel] {
     var latest: [String: Release] = [:]
     for model in models where !model.retiring {
       let release = Release(model)
@@ -13,14 +19,8 @@ nonisolated struct CloudModelGroups {
       latest[release.line] = release
     }
 
-    let current = Set(latest.values.map(\.id))
-    let featured = CloudSearchModel.recommended(in: models.filter { current.contains($0.id) })
-    let featuredIDs = Set(featured.map(\.id))
-    recommended = featured
-    other = models.filter {
-      !featuredIDs.contains($0.id) && (current.contains($0.id) || $0.id == selectedID)
-    }
-    older = models.filter { !current.contains($0.id) && $0.id != selectedID }
+    let ids = Set(latest.values.map(\.id))
+    return models.filter { ids.contains($0.id) }
   }
 
   private struct Release {

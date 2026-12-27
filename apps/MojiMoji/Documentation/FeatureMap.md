@@ -23,7 +23,6 @@
 | Multilingual keyword search | Type in any of 22 languages. Works offline. |
 | Cloud search | Setup or Settings → Search → Cloud → ChatGPT plan, OpenAI API or Anthropic API |
 | Choose a cloud model | Setup → Cloud search → provider or Settings → Search → Cloud → Manage… → Model |
-| Earlier model versions | Model → Older models. Your current choice stays in the main menu. |
 | Response speed | Settings → Search → Cloud → Manage… → Response speed for supported OpenAI and ChatGPT models |
 | Add stickers | Settings → Stickers → Add Images |
 | Import from the clipboard | Settings → Stickers or Genmoji → Import from Clipboard |

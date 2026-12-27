@@ -185,6 +185,6 @@ Settings groups compatible models after loading every page. For Anthropic, use t
 [line and release date](https://platform.claude.com/docs/en/api/models/list).
 The [OpenAI catalog](https://developers.openai.com/api/reference/resources/models/methods/list)
 and ChatGPT list use numeric versions within each named variant. Prefer an undated alias over
-a snapshot of the same version. Keep unknown names visible. Earlier versions and models with
-announced retirement move to Older models. The saved model stays in the main menu until the
+a snapshot of the same version. Keep unknown names visible. Exclude earlier versions and models with
+announced retirement from the choices. A saved model stays active while available until the
 user changes it. Missing access still requires an explicit replacement.

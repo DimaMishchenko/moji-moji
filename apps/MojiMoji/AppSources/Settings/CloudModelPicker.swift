@@ -36,7 +36,7 @@ struct CloudModelPicker: View {
   var choosingForSetup = false
 
   var body: some View {
-    let groups = CloudModelGroups(models, selectedID: selected?.id)
+    let groups = CloudModelGroups(models)
     let missing = selected == nil && !choosingForSetup
     CloudSettingMenu(
       title: missing ? "Model unavailable" : "Model", value: selected?.name ?? "Choose…"
@@ -48,9 +48,6 @@ struct CloudModelPicker: View {
         if !groups.other.isEmpty {
           Section("Other models") { choices(groups.other) }
         }
-      }
-      if !groups.older.isEmpty {
-        Menu("Older models") { choices(groups.older) }
       }
       if let refresh {
         Divider()
@@ -147,7 +144,8 @@ struct APIModelSettings: View {
           }
         }
       } else {
-        let choices = denied ? models.filter { $0.id != current?.id } : models
+        let choices =
+          denied ? CloudModelGroups.current(in: models).filter { $0.id != current?.id } : models
         if choices.isEmpty {
           Text("Replace this key to access the available model.")
         } else {
@@ -185,7 +183,7 @@ struct APIModelSettings: View {
       guard credentials.connection == connection else { return }
       models = choices
       settings.reconcileAPIModels(choices, for: connection)
-      if choices.isEmpty { failure = "No compatible models available." }
+      if choices.allSatisfy(\.retiring) { failure = "No compatible models available." }
     } catch {
       guard !Task.isCancelled else { return }
       failure =
