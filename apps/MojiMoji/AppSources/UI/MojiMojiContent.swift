@@ -30,6 +30,7 @@ final class MojiMojiContent {
       let query: String
       let page: Int
       let indexRevision: UInt
+      let preparing: Bool
       let libraryRevision: UInt
       let includeSensitive: Bool
       let providers: Set<EmojiSearchProvider>

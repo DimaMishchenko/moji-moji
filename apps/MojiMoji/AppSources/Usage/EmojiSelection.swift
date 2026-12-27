@@ -1,5 +1,12 @@
 import Foundation
 
+enum EmojiCopyFormat: Sendable {
+  case original
+  case image
+}
+
+typealias EmojiCopyAction = (EmojiSelection, EmojiCopyFormat) -> Void
+
 struct EmojiAssetReference: Codable, Sendable, Hashable {
   enum Kind: String, Codable, Sendable {
     case adaptiveGlyph
@@ -15,6 +22,12 @@ struct EmojiSelection: Identifiable, Codable, Sendable {
   let id: String
   let value: String
   let asset: EmojiAssetReference?
+
+  var isSymbol: Bool { id.hasPrefix("symbol:") }
+
+  var canCopyAsImage: Bool {
+    asset == nil && !isSymbol && EmojiBrowserCatalog.supports(value)
+  }
 
   nonisolated init(emoji: String, displayedAs value: String? = nil) {
     let code = emoji.unicodeScalars.map { String($0.value, radix: 16, uppercase: true) }

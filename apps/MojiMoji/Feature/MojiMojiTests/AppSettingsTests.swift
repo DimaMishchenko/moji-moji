@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 import Testing
 
@@ -17,6 +18,18 @@ struct AppSettingsTests {
     let library = directory.deletingLastPathComponent()
     #expect(library.lastPathComponent == "Library")
     #expect(library.deletingLastPathComponent().lastPathComponent == identifier)
+  }
+
+  @Test func recordingPreservesCloseAndQuitWithoutBlockingOtherShortcuts() {
+    func command(_ key: Int, _ displayKey: String, with extra: Int = 0) -> AppSettings.Shortcut {
+      .init(keyCode: UInt32(key), carbonModifiers: UInt32(cmdKey | extra), displayKey: displayKey)
+    }
+    #expect(command(kVK_ANSI_W, "W").isCloseOrQuitCommand)
+    #expect(command(kVK_ANSI_Q, "Q").isCloseOrQuitCommand)
+    #expect(!command(kVK_ANSI_W, "W", with: optionKey).isCloseOrQuitCommand)
+    #expect(!command(kVK_ANSI_Q, "Q", with: controlKey).isCloseOrQuitCommand)
+    #expect(!command(kVK_ANSI_U, "U").isCloseOrQuitCommand)
+    #expect(!AppSettings.Shortcut.defaultOpen.isCloseOrQuitCommand)
   }
 
   @Test func shortcutConflictRollsBackOnlyToAnAvailablePreviousBinding() {
@@ -41,11 +54,13 @@ struct AppSettingsTests {
   @Test func offlineSearchRequiresNoSetupAndRespectsTheSensitiveTermsSwitch() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(settings.includeSensitiveTerms)
       #expect(settings.onlineProviders.isEmpty)
       #expect(settings.canRecommendCloud)
+      #expect(settings.searchProviders(prefilled: false).isEmpty)
       #expect(settings.searchProviders(prefilled: true).isEmpty)
+      #expect(settings.searchCredentialService == "settings.search")
       #expect(defaults.dictionaryRepresentation().keys.allSatisfy { !$0.hasPrefix("settings.") })
+      #expect(settings.includeSensitiveTerms)
       settings.includeSensitiveTerms = false
       let restored = AppSettings(defaults: defaults, prefix: "settings")
       #expect(!restored.includeSensitiveTerms)
@@ -150,32 +165,21 @@ struct AppSettingsTests {
     }
   }
 
-  @Test func previousSingleSourceCannotEnableCloudSearch() throws {
-    try withDefaults { defaults in
-      let id = UUID()
-      let data = try JSONSerialization.data(withJSONObject: [
-        "accountID": id.uuidString, "model": "chosen-model", "provider": "chatGPT",
-        "sharePrefilled": true
-      ])
-      defaults.set(data, forKey: "settings.onlineSearch")
-      let settings = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(settings.onlineProviders.isEmpty)
-      #expect(settings.chatGPTAccountID == nil)
-      #expect(settings.chatGPTModel == nil)
-      #expect(!settings.sharesPrefill(with: .chatGPT))
-    }
-  }
-
   @Test func firstUseAndUnconfirmedSignOutNoticesHaveIndependentLifetimes() throws {
     try withDefaults { defaults in
       let initial = AppSettings(defaults: defaults, prefix: "settings")
       #expect(!initial.confirmedPlanUsage)
       #expect(!initial.unconfirmedChatGPTSignOut)
+      let first = UUID()
+      initial.selectChatGPTAccount(first)
       initial.confirmedPlanUsage = true
       initial.unconfirmedChatGPTSignOut = true
       let reopened = AppSettings(defaults: defaults, prefix: "settings")
       #expect(reopened.confirmedPlanUsage)
       #expect(reopened.unconfirmedChatGPTSignOut)
+      reopened.selectChatGPTAccount(UUID())
+      #expect(!reopened.confirmedPlanUsage)
+      reopened.selectChatGPTAccount(first)
       reopened.unconfirmedChatGPTSignOut = false
       let dismissed = AppSettings(defaults: defaults, prefix: "settings")
       #expect(!dismissed.unconfirmedChatGPTSignOut)
@@ -184,11 +188,11 @@ struct AppSettingsTests {
     }
   }
 
-  @Test func corruptedSettingsNeverEnableCloudSearch() throws {
+  @Test func corruptedSettingsNeverOptIntoCloudSearch() throws {
     try withDefaults { defaults in
       for raw in [
         "broken", #"{"provider":"other","sharePrefilled":true}"#,
-        #"{"enabled":["invalid"],"sharing":{}}"#,
+        #"{"enabled":["luna","unknown"],"sharing":{}}"#,
         #"{"enabled":["luna"],"sharing":["luna"]}"#,
         #"{"enabled":["chatGPT"],"sharing":["chatGPT"]}"#,
         #"{"enabled":["luna"],"sharing":{"luna":"unverified"}}"#,
@@ -198,8 +202,7 @@ struct AppSettingsTests {
         defaults.set(Data(raw.utf8), forKey: "settings.onlineSearch")
         let settings = AppSettings(defaults: defaults, prefix: "settings")
         #expect(settings.onlineProviders.isEmpty)
-        #expect(
-          settings.searchProviders(prefilled: true).isDisjoint(with: EmojiSearchProvider.allCases))
+        #expect(settings.searchProviders(prefilled: true).isEmpty)
       }
     }
   }
@@ -219,6 +222,32 @@ struct AppSettingsTests {
       #expect(settings.onlineProviders == [.openAI])
       settings.disable(.openAI, userInitiated: false)
       #expect(settings.canRecommendCloud)
+    }
+  }
+
+  @Test(arguments: ["claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5-5"])
+  func savedAnthropicFastRestoresAtStandardWithoutLosingTheModelOrGrant(modelID: String) throws {
+    try withDefaults { defaults in
+      let key = try #require(EmojiSearchConnection(apiKey: "fixture", provider: .anthropic))
+      let choice: [String: Any] = [
+        "keyID": key.identifier, "modelID": modelID, "name": modelID,
+        "lowEffort": true, "speed": "fast", "unavailable": false
+      ]
+      let saved: [String: Any] = [
+        "enabled": ["anthropic"], "sharing": ["anthropic": key.identifier],
+        "apiChoices": ["anthropic": choice]
+      ]
+      defaults.set(
+        try JSONSerialization.data(withJSONObject: saved), forKey: "settings.onlineSearch")
+      let settings = AppSettings(defaults: defaults, prefix: "settings")
+      let model = try #require(settings.apiModel(for: key))
+      #expect(model.id == modelID)
+      #expect(model.supportsLowEffort)
+      #expect(model.speeds == [.standard])
+      #expect(settings.apiSpeed(for: key) == .standard)
+      #expect(settings.verifyPrefill(for: .anthropic, connection: key))
+      settings.setAPISpeed(.fast, for: key)
+      #expect(settings.apiSpeed(for: key) == .standard)
     }
   }
 
@@ -283,7 +312,7 @@ struct AppSettingsTests {
     }
   }
 
-  @Test func independentCloudConnectionsPersist() throws {
+  @Test func cloudProvidersCanBeEnabledAndRestoredIndependently() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
       let providers = EmojiSearchProvider.allCases
@@ -292,12 +321,14 @@ struct AppSettingsTests {
           providers.enumerated()
             .compactMap { position, provider in
               mask & (1 << position) == 0 ? nil : provider
-            })
+            }
+        )
         settings.configureTestConnections(expected)
-        #expect(settings.onlineProviders == expected)
+        #expect(settings.searchProviders(prefilled: false) == expected)
         #expect(settings.searchProviders(prefilled: true) == expected)
         let restored = AppSettings(defaults: defaults, prefix: "settings")
         #expect(restored.onlineProviders == expected)
+        #expect(restored.searchProviders(prefilled: true) == expected)
       }
     }
   }

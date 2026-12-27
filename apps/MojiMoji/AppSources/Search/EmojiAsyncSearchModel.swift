@@ -32,16 +32,16 @@ final class EmojiAsyncSearchModel {
   @ObservationIgnored private var cache: [Key: CacheEntry] = [:]
   @ObservationIgnored private var recency: [Key] = []
   private let search: @Sendable (String, String) async throws -> [EmojiSelection]
-  private let debounce: Duration
-  private let provider: EmojiSearchProvider
+  let debounce: Duration
+  let provider: EmojiSearchProvider
   private let cacheCapacity: Int
   private let cacheTTL: Duration
   private let now: () -> ContinuousClock.Instant
 
   init(
+    provider: EmojiSearchProvider,
     search: @escaping @Sendable (String, String) async throws -> [EmojiSelection],
     debounce: Duration = .milliseconds(300),
-    provider: EmojiSearchProvider,
     cacheCapacity: Int = 64,
     cacheTTL: Duration = .seconds(300),
     now: @escaping () -> ContinuousClock.Instant = { ContinuousClock.now }
@@ -55,7 +55,8 @@ final class EmojiAsyncSearchModel {
   }
 
   func request(
-    query: String, localeIdentifier: String, route: EmojiSearchRoute? = nil
+    query: String, localeIdentifier: String,
+    route: EmojiSearchRoute
   ) async {
     guard !invalidated, !Task.isCancelled else { return }
     cancel()
@@ -69,7 +70,7 @@ final class EmojiAsyncSearchModel {
       return
     }
     let id = requestID
-    if let route, !route.allows(provider, for: key.query) { return }
+    guard route.allows(provider, for: key.query) else { return }
     visibleKey = key
     if let connectionIssue {
       issue = connectionIssue
@@ -139,7 +140,7 @@ final class EmojiAsyncSearchModel {
   }
 
   func result(
-    for query: String, localeIdentifier: String, provider: EmojiSearchProvider
+    for query: String, localeIdentifier: String
   ) -> EmojiSearchProviderResult {
     guard !invalidated, EmojiSearchQuery.accepts(query) else {
       return EmojiSearchProviderResult(provider: provider, matches: [])

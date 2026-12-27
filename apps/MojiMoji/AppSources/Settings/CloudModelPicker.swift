@@ -36,18 +36,17 @@ struct CloudModelPicker: View {
   var choosingForSetup = false
 
   var body: some View {
-    let recommended = CloudSearchModel.recommended(in: models)
-    let other = models.filter { $0.recommendation == nil }
+    let groups = CloudModelGroups(models)
     let missing = selected == nil && !choosingForSetup
     CloudSettingMenu(
       title: missing ? "Model unavailable" : "Model", value: selected?.name ?? "Choose…"
     ) {
-      if recommended.isEmpty {
-        choices(other)
+      if groups.recommended.isEmpty {
+        choices(groups.other)
       } else {
-        Section("Recommended") { choices(recommended) }
-        if !other.isEmpty {
-          Section("Other models") { choices(other) }
+        Section("Recommended") { choices(groups.recommended, recommended: true) }
+        if !groups.other.isEmpty {
+          Section("Other models") { choices(groups.other) }
         }
       }
       if let refresh {
@@ -57,9 +56,10 @@ struct CloudModelPicker: View {
     }
   }
 
-  private func choices(_ choices: [CloudSearchModel]) -> some View {
+  private func choices(_ choices: [CloudSearchModel], recommended: Bool = false) -> some View {
     ForEach(choices) { model in
-      let title = model.name + (model.recommendation.map { " · " + $0 } ?? "")
+      let label = recommended ? model.recommendation : nil
+      let title = model.name + (label.map { " · " + $0 } ?? "")
       Toggle(
         title,
         isOn: Binding(
@@ -144,7 +144,8 @@ struct APIModelSettings: View {
           }
         }
       } else {
-        let choices = denied ? models.filter { $0.id != current?.id } : models
+        let choices =
+          denied ? CloudModelGroups.current(in: models).filter { $0.id != current?.id } : models
         if choices.isEmpty {
           Text("Replace this key to access the available model.")
         } else {
@@ -182,7 +183,7 @@ struct APIModelSettings: View {
       guard credentials.connection == connection else { return }
       models = choices
       settings.reconcileAPIModels(choices, for: connection)
-      if choices.isEmpty { failure = "No compatible models available." }
+      if choices.allSatisfy(\.retiring) { failure = "No compatible models available." }
     } catch {
       guard !Task.isCancelled else { return }
       failure =

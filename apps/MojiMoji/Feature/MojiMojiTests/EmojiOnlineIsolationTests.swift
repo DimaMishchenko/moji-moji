@@ -5,6 +5,66 @@ import Testing
 @testable import MojiMoji
 
 struct EmojiOnlineIsolationTests {
+  @Test func retryingChatGPTUsageRequiresAnActualSuccessfulSearch() async throws {
+    let suite = "MojiMoji.UsageRecovery.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let fixture = try ChatGPTFixture()
+    let accounts = fixture.store()
+    let account = try await accounts.signIn(id: nil)
+    let attempts = Mutex(0)
+    let plan = ChatGPTPlan(
+      accounts: accounts, load: { try fixture.load($0) },
+      stream: { _ in
+        let first = attempts.withLock {
+          $0 += 1; return $0 == 1
+        }
+        if first {
+          throw ChatGPTInference.failure(
+            body: ["error": ["code": "subscription_sharing_usage_limit_exceeded"]])
+        }
+        return #"{"emojis":["☕"]}"#
+      }, mapping: { try EmojiCatalogMapping.test })
+    let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
+    settings.selectChatGPTAccount(account.id)
+    settings.enable(EmojiSearchConnection(chatGPTAccount: account.id))
+    let model = ChatGPTSettingsModel(settings: settings)
+    defer { model.cancel() }
+    func waitForModels() async throws {
+      let deadline = ContinuousClock.now + .seconds(5)
+      while model.isLoadingModels && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(5))
+      }
+      try #require(!model.isLoadingModels)
+    }
+
+    await #expect(throws: EmojiSearchIssue.self) {
+      try await plan.matches(query: "coffee", locale: "en", accountID: account.id, model: nil)
+    }
+    await model.refresh()
+    #expect(model.recovery == .reviewUsage)
+    #expect(!model.needsAuthorization)
+    model.openConnectionSettings()
+    try await waitForModels()
+    #expect(model.recovery == .reviewUsage)
+    model.loadModels(resume: true)
+    try await waitForModels()
+    #expect(!model.models.isEmpty)
+    #expect(model.recovery == .retryPending)
+    model.closeConnectionSettings()
+    await model.refresh()
+    #expect(model.recovery == .retryPending)
+    #expect(attempts.withLock { $0 } == 1)
+    let matches = try await plan.matches(
+      query: "coffee", locale: "en", accountID: account.id, model: nil)
+    #expect(matches.first?.value == "☕")
+    await model.refresh()
+    #expect(model.recovery == nil)
+    #expect(attempts.withLock { $0 } == 2)
+    #expect(settings.onlineProviders == [.chatGPT])
+    #expect(fixture.state.withLock { $0.attempts.count } == 1)
+  }
+
   @Test(arguments: [true, false], [true, false])
   func firstSignInRequiresPlanAccessBeforeEnablingSearch(
     failedExchange: Bool, forget: Bool
@@ -46,9 +106,15 @@ struct EmojiOnlineIsolationTests {
     try await waitForAccountChange(model)
     #expect(!model.needsSetup)
     #expect(settings.chatGPTAccountID == registration.id)
+    #expect(model.showConfirmation)
+    #expect(settings.onlineProviders == [.anthropic])
+    #expect(!settings.sharesPrefill(with: .chatGPT))
+    #expect(!settings.confirmedPlanUsage)
+    model.acknowledgePlanUsage()
+    #expect(!model.showConfirmation)
+    #expect(settings.confirmedPlanUsage)
     #expect(settings.onlineProviders == [.anthropic, .chatGPT])
     #expect(settings.verifyPrefill(for: .chatGPT, connection: model.connection))
-    #expect(settings.confirmedPlanUsage)
     #expect(fixture.state.withLock { $0.attempts.last?.requestConsent } == !failedExchange)
 
     model.disconnect(registration.id, forget: forget)
@@ -65,6 +131,47 @@ struct EmojiOnlineIsolationTests {
       try await Task.sleep(for: .milliseconds(5))
     }
     try #require(!model.isBusy)
+  }
+
+  @Test func dismissingThePlanNoticeKeepsSearchOffUntilExplicitlyEnabled() async throws {
+    let suite = "MojiMoji.DismissPlanNotice.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let fixture = try ChatGPTFixture()
+    let plan = ChatGPTPlan(accounts: fixture.store(), load: { try fixture.load($0) })
+    let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
+    let model = ChatGPTSettingsModel(settings: settings)
+    defer { model.cancel() }
+    model.openConnectionSettings()
+    model.connect()
+    try await waitForAccountChange(model)
+    let saved = try #require(model.connection)
+    #expect(model.showConfirmation)
+    model.closeConnectionSettings()
+    #expect(!model.showConfirmation)
+    model.acknowledgePlanUsage()
+    #expect(!settings.confirmedPlanUsage)
+    #expect(settings.onlineProviders.isEmpty)
+    #expect(!settings.sharesPrefill(with: .chatGPT))
+
+    let restored = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
+    let reopened = ChatGPTSettingsModel(settings: restored)
+    defer { reopened.cancel() }
+    await reopened.refresh()
+    #expect(reopened.connection == saved)
+    #expect(!reopened.showConfirmation)
+    reopened.enable(saved)
+    #expect(reopened.showConfirmation)
+    #expect(restored.onlineProviders.isEmpty)
+    #expect(!restored.confirmedPlanUsage)
+    reopened.acknowledgePlanUsage()
+    #expect(restored.confirmedPlanUsage)
+    #expect(restored.verifyPrefill(for: .chatGPT, connection: saved))
+    restored.disable(.chatGPT)
+    reopened.enable(saved)
+    #expect(!reopened.showConfirmation)
+    #expect(restored.onlineProviders == [.chatGPT])
+    #expect(fixture.state.withLock { $0.attempts.count } == 1)
   }
 
   @Test func addingAnAccountCannotGrantThePreviousRegistrationAccess() async throws {
@@ -125,12 +232,21 @@ struct EmojiOnlineIsolationTests {
     model.select(first.id)
     #expect(settings.onlineProviders.isEmpty)
     let original = try #require(model.connection)
-    settings.enable(original)
+    model.enable(original)
+    model.acknowledgePlanUsage()
+    #expect(settings.verifyPrefill(for: .chatGPT, connection: original))
     settings.chatGPTModel = "fixture-balanced"
     model.select(second.id)
     #expect(settings.chatGPTModel == nil)
     let replacement = try #require(model.connection)
     #expect(replacement == EmojiSearchConnection(chatGPTAccount: second.id))
+    #expect(model.showConfirmation)
+    #expect(!settings.confirmedPlanUsage)
+    #expect(settings.onlineProviders.isEmpty)
+    #expect(!settings.sharesPrefill(with: .chatGPT))
+    model.acknowledgePlanUsage()
+    #expect(settings.confirmedPlanUsage)
+    #expect(settings.onlineProviders == [.chatGPT])
     #expect(settings.verifyPrefill(for: .chatGPT, connection: replacement))
     settings.enable(original)
     #expect(settings.verifyPrefill(for: .chatGPT, connection: replacement))
@@ -163,7 +279,7 @@ struct EmojiOnlineIsolationTests {
       }, openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0),
       mapping: { try EmojiCatalogMapping.test })
     let model = try #require(
-      services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?.model)
+      services.models(settings: settings, prefilled: true).first { $0.provider == .openAI })
     await model.request(query: "cat", localeIdentifier: "en")
     #expect(model.matches(for: "cat", localeIdentifier: "en").first?.value == "🐱")
     await model.request(query: "cats", localeIdentifier: "en")
@@ -178,7 +294,7 @@ struct EmojiOnlineIsolationTests {
       EmojiSearchConnection(apiKey: "replacement-key", provider: .openAI))
     reopened.enable(replacement)
     let approved = try #require(
-      services.models(settings: reopened, prefilled: true).first { $0.provider == .openAI }?.model)
+      services.models(settings: reopened, prefilled: true).first { $0.provider == .openAI })
     await approved.request(query: "cat", localeIdentifier: "en")
     #expect(calls.withLock { $0 } == ["Bearer original-key", "Bearer replacement-key"])
   }
@@ -229,22 +345,22 @@ struct EmojiOnlineIsolationTests {
     let sources = services.models(settings: settings, prefilled: true)
     #expect(sources.map(\.provider) == [.chatGPT, .openAI, .anthropic])
     let tasks = sources.map { source in
-      Task { await source.model.request(query: "science", localeIdentifier: "en") }
+      Task { await source.request(query: "science", localeIdentifier: "en") }
     }
     let deadline = ContinuousClock.now + .seconds(5)
     while await paused.count < 3 && ContinuousClock.now < deadline {
       try? await Task.sleep(for: .milliseconds(5))
     }
     #expect(await paused.count == 3)
-    #expect(sources.allSatisfy { $0.model.isLoading })
+    #expect(sources.allSatisfy { $0.isLoading })
     await paused.release()
     for task in tasks { await task.value }
     func firstResults() -> [String?] {
-      sources.map { $0.model.matches(for: "science", localeIdentifier: "en").first?.value }
+      sources.map { $0.matches(for: "science", localeIdentifier: "en").first?.value }
     }
     #expect(firstResults() == ["🔬", "🧬", "👩‍🔬"])
     for source in sources {
-      await source.model.request(query: "science", localeIdentifier: "en")
+      await source.request(query: "science", localeIdentifier: "en")
     }
     #expect(await paused.count == 3)
     #expect(firstResults() == ["🔬", "🧬", "👩‍🔬"])
@@ -335,7 +451,7 @@ struct EmojiOnlineIsolationTests {
       settings.enable(try #require(EmojiSearchConnection(apiKey: key, provider: provider)))
       let sources = services.models(settings: settings)
       #expect(sources.map(\.provider) == [provider])
-      let model = try #require(sources.first?.model)
+      let model = try #require(sources.first)
       await model.request(query: "science", localeIdentifier: "en")
       switch provider {
       case .anthropic:
@@ -377,7 +493,7 @@ struct EmojiOnlineIsolationTests {
       },
       readKey: { _, _ in "fixture-key" }, mapping: { try EmojiCatalogMapping.test })
     let model = try #require(
-      services.models(settings: settings).first { $0.provider == provider }?.model)
+      services.models(settings: settings).first { $0.provider == provider })
     let first = Task { await model.request(query: "coffee", localeIdentifier: "en") }
     let deadline = ContinuousClock.now + .seconds(5)
     while await paused.count == 0 && ContinuousClock.now < deadline {
@@ -393,7 +509,7 @@ struct EmojiOnlineIsolationTests {
     #expect(model.matches(for: "coffee", localeIdentifier: "en").isEmpty)
     await model.request(query: "coffee", localeIdentifier: "en")
     #expect(await paused.count == 1)
-    let result = model.result(for: "coffee", localeIdentifier: "en", provider: provider)
+    let result = model.result(for: "coffee", localeIdentifier: "en")
     #expect(!result.isPending && !result.isLoading && result.matches.isEmpty)
   }
 

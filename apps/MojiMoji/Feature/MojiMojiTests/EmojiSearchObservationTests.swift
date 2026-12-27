@@ -42,7 +42,11 @@ struct EmojiSearchObservationTests {
     ]
     #expect(probes.map(\.0).sorted() == EmojiDictionary.availableLanguages)
     store.prepare(preferred: ["en-US"])
-    for (language, query, expected) in probes {
+    let sharedWords = [
+      ("it", "che caldo", "🥵"), ("fil", "salamat", "🙏"), ("pt", "bom dia", "🌅"),
+      ("cs", "držím palce", "🤞")
+    ]
+    for (language, query, expected) in probes + sharedWords {
       await store.prepareResults(for: query, includeSensitive: false)
       let hit = try #require(
         store.results(for: query, includeSensitive: false).matches.first, "\(query)")

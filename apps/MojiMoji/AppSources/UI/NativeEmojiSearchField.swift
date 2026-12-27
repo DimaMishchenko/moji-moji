@@ -1,11 +1,22 @@
 import AppKit
 import SwiftUI
 
+enum CopyImageShortcut {
+  static let key = "c"
+  static let modifiers: NSEvent.ModifierFlags = [.command, .shift]
+
+  static func matches(_ event: NSEvent) -> Bool {
+    event.modifierFlags.intersection([.command, .control, .option, .shift]) == modifiers
+      && event.characters(byApplyingModifiers: .command)?.lowercased() == key
+  }
+}
+
 struct NativeEmojiSearchField: NSViewRepresentable {
   @Environment(\.mojiMojiPresentation) private var presentation
   @Binding var text: String
   let onFocusSearch: () -> Void
   let onKeyDown: (NSEvent, NSTextView) -> Bool
+  let onCopyImage: () -> Bool
 
   func makeCoordinator() -> Coordinator {
     Coordinator(parent: self)
@@ -20,6 +31,7 @@ struct NativeEmojiSearchField: NSViewRepresentable {
     field.placeholderString = String(localized: .pickerSearchPlaceholder)
     field.setAccessibilityLabel(String(localized: .pickerSearchPlaceholder))
     field.setAccessibilityHelp("Search up to \(EmojiSearchQuery.maximumCharacters) characters.")
+    field.cell?.isScrollable = true
     field.maximumRecents = 0
     field.sendsSearchStringImmediately = true
     field.sendsWholeSearchString = false
@@ -88,6 +100,10 @@ struct NativeEmojiSearchField: NSViewRepresentable {
           }
           return event
         }
+        if CopyImageShortcut.matches(event) {
+          if event.isARepeat { return nil }
+          return parent.onCopyImage() ? nil : event
+        }
         guard let editor = field.currentEditor() as? NSTextView,
           window.firstResponder === editor
         else { return event }
@@ -123,6 +139,15 @@ struct NativeEmojiSearchField: NSViewRepresentable {
 private final class EmojiSearchField: NSSearchField {
   var previousSelection: NSRange?
   private var hasDrawn = false
+
+  override func layout() {
+    let editor = currentEditor() as? NSTextView
+    let width = editor?.visibleRect.width
+    super.layout()
+    if let editor, let width, editor.visibleRect.width < width {
+      editor.scrollRangeToVisible(editor.selectedRange())
+    }
+  }
 
   override func viewWillDraw() {
     super.viewWillDraw()

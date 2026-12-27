@@ -100,7 +100,7 @@ final class EmojiBrowserCatalog {
   }
 
   private func entry(for selection: EmojiSelection) -> EmojiEntry? {
-    guard selection.asset == nil, !selection.id.hasPrefix("symbol:"),
+    guard selection.asset == nil, !selection.isSymbol,
       let entry = dictionary?.lookup(selection.value), entry.group != "Component"
     else { return nil }
     return entry
@@ -155,7 +155,7 @@ final class EmojiBrowserCatalog {
   }
 
   func defaultVariant(for base: EmojiSelection, tone: DefaultSkinTone) -> EmojiSelection? {
-    guard let modifier = tone.modifier, base.asset == nil, !base.id.hasPrefix("symbol:"),
+    guard let modifier = tone.modifier, base.asset == nil, !base.isSymbol,
       let choice = dictionary?.variant(base.value, tone: String(modifier)),
       Self.supports(choice.emoji)
     else { return nil }

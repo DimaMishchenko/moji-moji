@@ -7,12 +7,17 @@ import Testing
 struct EmojiSearchFeedbackTests {
   @Test func dictionaryMatchesAreAvailableWhileCloudSearchIsPending() throws {
     try withStore { search, store in
+      let immediate = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
+      #expect(immediate.sections.map(\.title) == [""])
+      #expect(immediate.sections.first?.isLoading == false)
+      #expect(immediate.sections.first?.isPending == false)
       let pending = EmojiSearchProviderResult(provider: .openAI, matches: [], isPending: true)
       let content = MojiMojiContent(
         query: "coffee", searchStore: search, usageStore: store,
         enabledSearchProviders: [.openAI], providerResults: [pending])
       #expect(content.sections.first?.isPending == true)
       #expect(content.navigationLayout.firstLocalItem?.selection.value == "☕")
+      #expect(content.navigationLayout.items == immediate.navigationLayout.items)
     }
   }
 
@@ -77,6 +82,8 @@ struct EmojiSearchFeedbackTests {
       let content = MojiMojiContent(
         query: "coffee", searchStore: search, usageStore: store,
         enabledSearchProviders: [.openAI, .chatGPT], providerResults: answers)
+      let local = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
+      #expect(content.navigationLayout.items == local.navigationLayout.items)
       #expect(content.navigationLayout.items.first?.selection.value == "☕")
       #expect(content.sections.map(\.title) == [""])
     }

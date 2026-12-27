@@ -10,23 +10,25 @@ nonisolated enum AppIdentity {
 
 @main
 struct App: SwiftUI.App {
-  @NSApplicationDelegateAdaptor(ClipboardLifecycle.self) private var clipboardLifecycle
+  @NSApplicationDelegateAdaptor(AppLifecycle.self) private var lifecycle
   @State private var needsClipboardRecovery = false
   @State private var pendingCopy: EmojiSelection?
   private let deliveryNotice = DeliveryNotice()
   @State private var settings: AppSettings
-  private let launchAtLogin = LaunchAtLogin()
-  private let usesSystemIntegration: Bool
+  @State private var onboarding: OnboardingController?
+  @State private var started = false
   @State private var panel: MojiMojiPanel<MojiMojiView>?
-  @State private var settingsWindow: NSWindow?
+  @State private var settingsWindow: DockWindow?
   @State private var settingsPage: MojiMojiSettingsView.Page? = .general
   @State private var searchDestination: EmojiSearchSettingsDestination?
   @State private var sessionID = UUID()
   @State private var opening: Task<Void, Never>?
   @State private var genmojiCapture: GenmojiCaptureSession?
+  private let usesSystemIntegration: Bool
   private let searchStore = EmojiSearchStore.shared
   private let usageStore: EmojiUsageStore
   private let systemShortcutMonitor = SystemShortcutMonitor()
+  private let launchAtLogin: LaunchAtLogin
   private let searchServices = EmojiSearchServices()
   #if DEBUG
     @State private var didOpenVerificationWindow = false
@@ -46,6 +48,7 @@ struct App: SwiftUI.App {
       let directory = FileManager.default.temporaryDirectory.appending(path: name)
       guard let defaults = UserDefaults(suiteName: name) else { preconditionFailure() }
       usesSystemIntegration = false
+      launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
       _settings = State(
         initialValue: AppSettings(
           defaults: defaults, prefix: name, credentialService: name, credentialDirectory: directory)
@@ -88,6 +91,7 @@ struct App: SwiftUI.App {
           let suite = AppIdentity.bundleID + ".verification." + directory.lastPathComponent
           guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure() }
           usesSystemIntegration = false
+          launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
           _settings = State(
             initialValue: AppSettings(
               defaults: defaults, prefix: "verification.settings",
@@ -101,13 +105,18 @@ struct App: SwiftUI.App {
       }
     #endif
     usesSystemIntegration = true
+    launchAtLogin = LaunchAtLogin()
     usageStore = EmojiUsageStore(preparesInBackground: true)
     _settings = State(initialValue: AppSettings())
   }
 
   var body: some Scene {
     MenuBarExtra {
-      Button(String(localized: .menuOpen)) { openMojiMoji() }
+      if let onboarding, onboarding.isSettingUp {
+        Button("Continue Setup…") { onboarding.show() }
+      } else {
+        Button(String(localized: .menuOpen)) { openMojiMoji() }
+      }
       if needsClipboardRecovery {
         Button("Retry Clipboard Restore") {
           if !TextPasteController.session.restorePendingClipboard() {
@@ -126,7 +135,9 @@ struct App: SwiftUI.App {
         Button("Discard Last Selection") { self.pendingCopy = nil }
       }
       if let error = settings.registrationError { Text(error) }
-      Button("Settings…") { openSettings() }.keyboardShortcut(",")
+      if onboarding?.isSettingUp != true {
+        Button("Settings…") { openSettings() }.keyboardShortcut(",")
+      }
       Button(String(localized: .menuQuit)) { NSApp.terminate(nil) }.keyboardShortcut("q")
     } label: {
       Label {
@@ -141,8 +152,21 @@ struct App: SwiftUI.App {
       .accessibilityLabel(Text(.appName))
       .help(Text(.appName))
       .task {
-        TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
+        let environment = ProcessInfo.processInfo.environment
+        guard !started, environment["XCTestConfigurationFilePath"] == nil,
+          environment["XCTestBundlePath"] == nil
+        else { return }
+        started = true
         searchStore.prepare()
+        #if DEBUG
+          if let verificationAppearance {
+            NSApp.appearance = NSAppearance(named: verificationAppearance)
+          }
+          if verificationLaunch == nil { prepareOnboarding() }
+        #else
+          prepareOnboarding()
+        #endif
+        TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
         if usesSystemIntegration {
           systemShortcutMonitor.onRegistrationChanged = { settings.registrationError = $0 }
           systemShortcutMonitor.shortcut = settings.openShortcut
@@ -150,16 +174,15 @@ struct App: SwiftUI.App {
           systemShortcutMonitor.start { openMojiMoji() }
           PickerPerformance.mark(
             settings.registrationError == nil ? "ShortcutReady" : "ShortcutFailed")
-          launchAtLogin.applyDefault(in: .standard)
         }
+        onboarding?.resumeIfNeeded()
         #if DEBUG
           if !didOpenVerificationWindow, let verificationLaunch {
-            if let verificationAppearance {
-              NSApp.appearance = NSAppearance(named: verificationAppearance)
-            }
             didOpenVerificationWindow = true
             switch verificationLaunch {
-            case .settings: openSettings()
+            case .settings:
+              if settings.onboarding.isFinished { prepareOnboarding() }
+              openSettings()
             case .picker(let query): openMojiMoji(queryOverride: query)
             }
           }
@@ -178,18 +201,37 @@ struct App: SwiftUI.App {
     .menuBarExtraStyle(.menu)
   }
 
-  private func openMojiMoji(queryOverride: String? = nil) {
+  private func prepareOnboarding() {
+    let controller = OnboardingController(
+      settings: settings, launchAtLogin: launchAtLogin, shortcut: systemShortcutMonitor,
+      searchStore: searchStore, usageStore: usageStore, services: searchServices)
+    onboarding = controller
+    lifecycle.onboarding = controller
+    systemShortcutMonitor.isSuspended = !controller.needsShortcut
+  }
+
+  private func endPickerSession() {
     deliveryNotice.dismiss()
-    PickerPerformance.mark("Open")
     opening?.cancel()
+    opening = nil
     sessionID = UUID()
-    let request = sessionID
-    let initiatingApp = NSWorkspace.shared.frontmostApplication
-    pendingCopy = nil
     genmojiCapture?.cancel()
     genmojiCapture = nil
     panel?.close()
     panel = nil
+  }
+
+  private func openMojiMoji(queryOverride: String? = nil) {
+    if queryOverride == nil, let onboarding, onboarding.isSettingUp {
+      onboarding.handleSetupShortcut()
+      return
+    }
+    let initiatingApp = NSWorkspace.shared.frontmostApplication
+    endPickerSession()
+    if queryOverride == nil, onboarding?.requireAccess() == true { return }
+    PickerPerformance.mark("Open")
+    let request = sessionID
+    pendingCopy = nil
     usageStore.refreshLibrary()
     PickerPerformance.mark("LibraryChecked")
     opening = Task {
@@ -208,6 +250,7 @@ struct App: SwiftUI.App {
         queryOverride != nil || initiatingApp == NSWorkspace.shared.frontmostApplication,
         captured == nil || captured?.application == initiatingApp
       else { return }
+      if queryOverride == nil, onboarding?.requireAccess() == true { return }
       PickerPerformance.mark("RecipientChecked")
       let appKitAnchor = anchor.map {
         MojiMojiPanelGeometry.appKitRect(
@@ -232,7 +275,7 @@ struct App: SwiftUI.App {
       contentSize: size,
       onClose: { frame in
         PickerPerformance.mark("Closed")
-        for source in searchModels { source.model.invalidate() }
+        for model in searchModels { model.invalidate() }
         guard sessionID == request else { return }
         deliveryNotice.prepare(.inPicker(frame, anchor: appKitAnchor), recipient: recipient)
         self.panel = nil
@@ -244,13 +287,12 @@ struct App: SwiftUI.App {
         searchStore: searchStore,
         usageStore: usageStore,
         onSelectEmoji: { selection in
-          guard request == sessionID, self.panel != nil else { return }
-          close()
-          deliver(selection, to: captured)
+          guard request == sessionID else { return }
+          close(); deliver(selection, to: captured)
         },
         onCreateGenmoji: { prompt in
           guard request == sessionID else { return }
-          settingsWindow?.orderOut(nil)
+          settingsWindow?.dismiss()
           close()
           createGenmoji(prompt: prompt, destination: captured, appKitAnchor: appKitAnchor)
         },
@@ -258,10 +300,10 @@ struct App: SwiftUI.App {
         initialQuery: initialQuery,
         allowsRichContent: captured?.allowsRichContent ?? true,
         defaultSkinTone: settings.defaultSkinTone,
-        onCopySelection: { selection in
+        onCopySelection: { selection, format in
           guard sessionID == request, let frame = self.panel?.pickerFrame else { return }
           deliveryNotice.prepare(.beside(frame), recipient: recipient)
-          copy(selection)
+          copy(selection, as: format)
         },
         searchModels: searchModels,
         onOpenSettings: { page, destination in
@@ -373,13 +415,15 @@ struct App: SwiftUI.App {
   private func deliver(
     _ selection: EmojiSelection, to destination: InsertionDestination?, afterGenmoji: Bool = false
   ) {
+    guard hasDeliveryAccess(to: destination) else { return }
     let request = sessionID
     let session = TextPasteController.session
     let write = session.beginRequest()
     PickerPerformance.mark("Delivery")
     Task {
       if afterGenmoji { await waitForCreatorToClose() }
-      guard sessionID == request, session.isPending(write) else { return }
+      guard sessionID == request, session.isPending(write), hasDeliveryAccess(to: destination)
+      else { return }
       let canInsert =
         destination?.initialSelectedRange != nil
         && (selection.asset == nil || destination?.allowsRichContent == true)
@@ -391,7 +435,7 @@ struct App: SwiftUI.App {
         showUnavailableOriginal(selection, session: request, write: write)
         return
       }
-      guard sessionID == request else { return }
+      guard sessionID == request, hasDeliveryAccess(to: destination) else { return }
       if !canInsert {
         offerCopy(selection, reason: "Can’t insert here")
         return
@@ -399,7 +443,9 @@ struct App: SwiftUI.App {
       if let recipient {
         for _ in 0..<25 {
           do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
-          guard sessionID == request, session.isPending(write), usageStore.contains(delivery) else {
+          guard sessionID == request, session.isPending(write), usageStore.contains(delivery),
+            hasDeliveryAccess(to: destination)
+          else {
             return
           }
           let result = session.paste(
@@ -415,7 +461,8 @@ struct App: SwiftUI.App {
           deadline = .now.advanced(by: .milliseconds(20))
         }
       }
-      guard sessionID == request, session.isUninterrupted(write), usageStore.contains(delivery)
+      guard sessionID == request, session.isUninterrupted(write), usageStore.contains(delivery),
+        hasDeliveryAccess(to: destination)
       else { return }
       offerCopy(
         selection,
@@ -424,13 +471,25 @@ struct App: SwiftUI.App {
     }
   }
 
+  private func hasDeliveryAccess(to destination: InsertionDestination?) -> Bool {
+    guard let onboarding, !AccessibilityPermission.isGranted else { return true }
+    if destination == nil || NSApp.isActive
+      || NSWorkspace.shared.frontmostApplication == destination?.application
+    {
+      onboarding.show()
+    }
+    return false
+  }
+
   private func prepareDelivery(
-    _ selection: EmojiSelection, request: TextPasteController.Session.Request
+    _ selection: EmojiSelection, as format: EmojiCopyFormat = .original,
+    request: TextPasteController.Session.Request
   ) async -> (EmojiUsageStore.Delivery, TextPasteController.Payload)? {
     let session = TextPasteController.session
     guard session.isPending(request), let delivery = await usageStore.delivery(for: selection),
       session.isPending(request), usageStore.contains(delivery),
-      let payload = await TextPasteController.Payload.prepare(selection, data: delivery.data),
+      let payload = await TextPasteController.Payload.prepare(
+        selection, data: delivery.data, format: format),
       session.isPending(request), usageStore.contains(delivery)
     else { return nil }
     return (delivery, payload)
@@ -467,12 +526,17 @@ struct App: SwiftUI.App {
       })
   }
 
-  private func copy(_ selection: EmojiSelection) {
+  private func copy(_ selection: EmojiSelection, as format: EmojiCopyFormat = .original) {
     let origin = sessionID
     let write = TextPasteController.session.beginRequest()
     Task {
-      guard let (delivery, payload) = await prepareDelivery(selection, request: write) else {
-        showUnavailableOriginal(selection, session: origin, write: write)
+      guard let (delivery, payload) = await prepareDelivery(selection, as: format, request: write)
+      else {
+        guard sessionID == origin else { return }
+        switch format {
+        case .original: showUnavailableOriginal(selection, session: origin, write: write)
+        case .image: showCopyFailure(for: write)
+        }
         return
       }
       let current = { sessionID == origin && usageStore.contains(delivery) }
@@ -520,19 +584,13 @@ struct App: SwiftUI.App {
   private func openSettings(
     page: MojiMojiSettingsView.Page? = nil, destination: EmojiSearchSettingsDestination? = nil
   ) {
-    deliveryNotice.dismiss()
-    opening?.cancel()
     if let page { settingsPage = page }
     let initiatingApplication = NSWorkspace.shared.frontmostApplication
-    sessionID = UUID()
+    endPickerSession()
     let request = sessionID
-    genmojiCapture?.cancel()
-    genmojiCapture = nil
-    panel?.close()
-    panel = nil
     usageStore.refreshLibrary()
     if settingsWindow == nil {
-      let window = NSWindow(
+      let window = DockWindow(
         contentRect: .init(x: 0, y: 0, width: 800, height: 580),
         styleMask: [.titled, .closable, .miniaturizable, .resizable],
         backing: .buffered, defer: false)
@@ -543,10 +601,17 @@ struct App: SwiftUI.App {
       window.contentViewController = NSHostingController(
         rootView: MojiMojiSettingsView(
           settings: settings, launchAtLogin: launchAtLogin,
+          restoreAccess: onboarding?.show,
+          replayOnboarding: {
+            endPickerSession()
+            if onboarding == nil { prepareOnboarding() }
+            onboarding?.replay()
+            settingsWindow?.dismiss()
+          },
           clearHistory: { usageStore.clearHistory() },
           setShortcutRecording: { recording in
             if !recording { systemShortcutMonitor.shortcut = settings.openShortcut }
-            systemShortcutMonitor.isSuspended = recording
+            systemShortcutMonitor.isSuspended = recording || onboarding?.needsShortcut == false
           },
           page: $settingsPage, searchDestination: $searchDestination,
           library: StickerLibraryModel(
@@ -574,8 +639,7 @@ struct App: SwiftUI.App {
           guard sessionID == request, settingsWindow === window,
             canFinishSettingsRequest(from: initiatingApplication)
           else { return }
-          if window.isMiniaturized { window.deminiaturize(nil) }
-          window.makeKeyAndOrderFront(nil)
+          window.present()
           guard sessionID == request, settingsWindow === window, window.isVisible,
             canFinishSettingsRequest(from: initiatingApplication)
           else { return }
@@ -620,7 +684,20 @@ struct App: SwiftUI.App {
 
 }
 
-private final class ClipboardLifecycle: NSObject, NSApplicationDelegate {
+private final class AppLifecycle: NSObject, NSApplicationDelegate {
+  weak var onboarding: OnboardingController?
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
+  {
+    if let window = sender.windows.first(where: { $0 is DockWindow && $0.isMiniaturized }) {
+      window.deminiaturize(nil)
+      return true
+    }
+    if sender.windows.contains(where: { $0 is DockWindow && $0.isVisible }) { return true }
+    onboarding?.resumeIfNeeded()
+    return false
+  }
+
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     guard !TextPasteController.session.restorePendingClipboard() else { return .terminateNow }
     let alert = NSAlert()

@@ -42,7 +42,8 @@ final class EmojiSearchServices {
         let api = EmojiAPIKeySearchProvider.API(provider: provider),
         let choices = try? await api.models(key: key, transport: transport)
       else { throw error }
-      let alternatives = choices.filter { $0.id != api.defaultModel.id }
+      let alternatives = CloudModelGroups.current(in: choices)
+        .filter { $0.id != api.defaultModel.id }
       guard !alternatives.isEmpty else { throw error }
       return .chooseModel(alternatives)
     }
@@ -65,7 +66,9 @@ final class EmojiSearchServices {
     return provider == .openAI ? openAIGate : anthropicGate
   }
 
-  func models(settings: AppSettings, prefilled: Bool = false) -> [EmojiSearchProviderModel] {
+  func models(
+    settings: AppSettings, prefilled: Bool = false
+  ) -> [EmojiAsyncSearchModel] {
     let enabled = settings.searchProviders(prefilled: prefilled)
     return EmojiSearchProvider.allCases.compactMap { provider in
       guard enabled.contains(provider) else { return nil }
@@ -77,15 +80,16 @@ final class EmojiSearchServices {
         let slug = settings.chatGPTModel
         let speed = settings.chatGPTSpeed
         model = EmojiAsyncSearchModel(
+          provider: provider,
           search: { query, locale in
             try await plan.matches(
               query: query, locale: locale, accountID: accountID, model: slug, speed: speed)
-          }, provider: provider)
+          })
       case .openAI, .anthropic:
         model = apiKeyModel(settings: settings, provider: provider, prefilled: prefilled)
       }
       settings.bindOnlineSearch(provider) { [weak model] in model?.invalidate() }
-      return EmojiSearchProviderModel(provider: provider, model: model)
+      return model
     }
   }
 
@@ -97,6 +101,7 @@ final class EmojiSearchServices {
     let gate = apiGate(for: provider)
     let currentTime: @Sendable () -> Date = self.now
     return EmojiAsyncSearchModel(
+      provider: provider,
       search: { [mapping] query, locale in
         let (savedKey, selection, speed) = try await Self.apiKey(
           settings: settings, provider: provider, prefilled: prefilled, read: readCredential)
@@ -106,7 +111,7 @@ final class EmojiSearchServices {
           api: provider == .openAI ? .openAI : .anthropic, apiKey: savedKey, mapper: mapper,
           model: selection, speed: speed, transport: transport, gate: gate, now: currentTime)
         return try await api.matches(for: query, localeIdentifier: locale)
-      }, provider: provider)
+      })
   }
 
   private static func apiKey(

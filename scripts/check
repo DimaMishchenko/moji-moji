@@ -10,6 +10,7 @@ fi
 swift format lint --strict -r -p Package.swift Workspace.swift Sources Tests apps \
   dictionary/{Package.swift,Sources,tests}
 swift test
+python3 -B -m unittest discover -s benchmark
 
 cd dictionary
 if [[ ${1:-} == --full ]]; then

@@ -3,7 +3,12 @@
 # Moji Moji
 
 Press **Control-Command-Space**, type what you mean and press **Return** to insert an emoji on Mac.
-The app adds itself to login items on first launch. Change this in **Settings → General → Launch at login**.
+Keyword search works offline in 22 languages. The first two screens show examples in your Mac’s preferred languages.
+Optionally connect ChatGPT, OpenAI or Anthropic for additional suggestions.
+
+On first launch, grant full Accessibility access and choose whether to launch at login.
+Resume [setup](apps/MojiMoji/Documentation/Onboarding.md) from the menu bar at any time before you finish.
+To replay it later, open Settings → General and click Replay next to Onboarding.
 
 [Feature map](apps/MojiMoji/Documentation/FeatureMap.md)
 
@@ -22,7 +27,7 @@ Accessibility permissions. For a build without that identity, override `CODE_SIG
 
 ## Check changes
 
-- `scripts/check` runs strict Swift lint and both packages’ tests.
+- `scripts/check` runs strict Swift lint, both packages’ tests and offline cloud benchmark replay.
 - `scripts/check --full` adds dictionary builds, pack validation and Swift/JavaScript parity (Node 20.6+).
 - `scripts/check-emoji-data` verifies the imported data against pinned Unicode and CLDR sources.
 - Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The hosted app uses a temporary profile.
@@ -38,7 +43,7 @@ change or a new copy. Check for duplicate pastes and verify that the latest clip
 On macOS 27.2.1, rich TextEdit accepted Genmoji while plain TextEdit did not. An enabled Paste command
 alone cannot confirm delivery.
 
-[Dictionary maintenance](dictionary/AGENTS.md) · [Website](website/index.html)
+[Dictionary maintenance](dictionary/AGENTS.md) · [Cloud benchmarks](benchmark/README.md) · [Website](website/index.html)
 
 The [ChatGPT mark](https://github.com/openai/sign-in-with-chatgpt-devkit/blob/main/assets/brand/chatgpt-button-black-21.svg)
 follows OpenAI’s [UI guidelines](https://developers.openai.com/siwc/ui-ux-guidelines)

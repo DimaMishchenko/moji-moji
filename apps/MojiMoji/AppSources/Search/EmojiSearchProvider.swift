@@ -49,10 +49,3 @@ nonisolated struct EmojiSearchProviderResult: Equatable, Sendable {
   var isPending = false
   var issue: EmojiSearchIssue?
 }
-
-struct EmojiSearchProviderModel: Identifiable {
-  let provider: EmojiSearchProvider
-  let model: EmojiAsyncSearchModel
-
-  var id: EmojiSearchProvider { provider }
-}

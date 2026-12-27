@@ -55,23 +55,26 @@ public struct EmojiLanguageIndex: Sendable {
       $0 < preferredCount && (!latin || !nonLatinLanguages.contains(vocabularies[$0].language))
     }
 
-    let words = Array(term.spaceSeparatedWords.prefix(12))
-    let sensitiveKey = written + (query.hasSuffix("+") ? "+" : "")
-    let wholeQuery = Weight.word * words.count
+    let sensitiveKey = includeSensitive ? written + (query.hasSuffix("+") ? "+" : "") : nil
+    if term.hasSpace, let tags = phraseLanguages(term, sensitiveKey, eligible) {
+      return tags
+    }
+    var frequency = [Int](repeating: 0, count: languages.count)
     var scores = [Int](repeating: 0, count: languages.count)
     for index in eligible {
       let vocabulary = vocabularies[index]
-      if words.count > 1, vocabulary.score(term) == Weight.title { return [languages[index]] }
-      var score = words.reduce(0) { $0 + vocabulary.score($1) }
-      if includeSensitive && vocabulary.sensitive.contains(sensitiveKey) {
-        score = max(score, wholeQuery)
+      let match = vocabulary.match(term)
+      frequency[index] = match.frequency
+      var score = match.weight
+      if let sensitiveKey, vocabulary.sensitive.contains(sensitiveKey) {
+        score = max(score, Weight.word)
       }
       if written != term && vocabulary.score(written) >= Weight.word {
         score += Weight.spellingBonus
       }
       scores[index] = score
     }
-    if words.count == 1 && (4...26).contains(term.utf16.count) {
+    if !term.hasSpace && (4...26).contains(term.utf16.count) {
       scoreAlternatives(for: term, in: eligible, scores: &scores)
     }
     guard let best = scores.max(), best > 0 else {
@@ -80,8 +83,11 @@ public struct EmojiLanguageIndex: Sendable {
       return []
     }
 
-    let leaders = eligible.filter { scores[$0] == best }
-    let complete = preferred.first { scores[$0] >= wholeQuery }
+    var leaders = eligible.filter { scores[$0] == best }
+    if best == Weight.word {
+      leaders.sort { frequency[$0] > frequency[$1] }
+    }
+    let complete = preferred.first { scores[$0] >= Weight.word }
     let distinctSpelling = written != term && best >= Weight.word + Weight.spellingBonus
     if !distinctSpelling, let choice = complete ?? preferred.first(where: { scores[$0] > 0 }) {
       let score = scores[choice]
@@ -93,14 +99,38 @@ public struct EmojiLanguageIndex: Sendable {
         }
         return [current]
       }
-      if words.count > 1 && score >= max(Weight.word, best - Weight.word) { return [current] }
-      let shortPrefix = words.count == 1 && term.utf16.count <= 3
-      if shortPrefix || best <= Weight.part || complete != nil && words.count == 1 {
-        if best >= Weight.title, let other = leaders.first { return [current, languages[other]] }
+      let shortPrefix = term.utf16.count <= 3
+      if shortPrefix || best <= Weight.part || complete != nil {
+        if best >= Weight.title || (best >= Weight.word && term.utf16.count == 3),
+          let other = leaders.first
+        {
+          return [current, languages[other]]
+        }
         return [current]
       }
     }
     return leaders.prefix(best >= Weight.word ? 2 : 1).map { languages[$0] }
+  }
+
+  private func phraseLanguages(
+    _ term: String, _ sensitiveKey: String?, _ eligible: [Int]
+  ) -> [String]? {
+    let words = term.spaceSeparatedWords.prefix(12)
+    var best = 0
+    var candidates: [String] = []
+    for index in eligible {
+      let vocabulary = vocabularies[index]
+      if vocabulary.score(term) == Weight.title { return [languages[index]] }
+      if let sensitiveKey, vocabulary.sensitive.contains(sensitiveKey) { return [languages[index]] }
+      let score = words.reduce(0) { $0 + vocabulary.match($1).context }
+      if score > best {
+        best = score
+        candidates = [languages[index]]
+      } else if score == best && score > 0 && candidates.count < 2 {
+        candidates.append(languages[index])
+      }
+    }
+    return candidates.isEmpty ? nil : candidates
   }
 
   private func scoreAlternatives(for term: String, in eligible: [Int], scores: inout [Int]) {
@@ -143,11 +173,27 @@ private enum Weight {
 }
 
 private extension LanguageVocabulary {
-  func score(_ word: String) -> Int {
+  func score(_ word: String) -> Int { match(word).weight }
+
+  func match(_ word: String) -> WordMatch {
     let index = lowerBound(terms, word)
-    guard index < terms.count else { return 0 }
-    let match = terms[index]
-    if match == word { return Int(weights[index]) }
-    return match.utf16.starts(with: word.utf16) ? 1 : 0
+    guard index < terms.count else { return WordMatch(0) }
+    if terms[index] == word { return WordMatch(weights[index]) }
+    return WordMatch(terms[index].utf16.starts(with: word.utf16) ? 1 : 0)
+  }
+}
+
+private struct WordMatch {
+  let weight: Int
+  let frequency: Int
+
+  init(_ value: UInt8) {
+    weight = Int(value & 7)
+    frequency = Int(value >> 3)
+  }
+
+  var context: Int {
+    if frequency == 0 && weight <= 1 { return weight }
+    return 6 + frequency + (weight >= Weight.word ? 2 : 0)
   }
 }

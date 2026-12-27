@@ -28,6 +28,73 @@ import Testing
         !content("coffee", rich: false).navigationLayout.items.contains { $0.selection == sticker })
       #expect(content("cofee").navigationLayout.firstLocalItem?.selection.value == "☕")
       #expect(content("☕").navigationLayout.items.map(\.selection.value) == ["☕"])
+      #expect(content("☕☕").navigationLayout.items.map(\.selection.value) == ["☕"])
+    }
+  }
+
+  @Test func onlyEnabledCloudProvidersCanAnswerADictionaryMiss() throws {
+    try withStore { usage in
+      let store = try searchStore()
+      func snapshot(_ enabled: Set<EmojiSearchProvider>) -> MojiMojiContent {
+        MojiMojiContent(
+          query: "zzzzxxyy", searchStore: store, usageStore: usage,
+          enabledSearchProviders: enabled,
+          providerResults: [
+            result(.openAI, ["🪁"]), result(.anthropic, ["👍"]),
+            .init(provider: .chatGPT, matches: [], isLoading: true)
+          ])
+      }
+      let content = snapshot([.openAI])
+      #expect(content.sections.map(\.cloudProvider) == [.openAI])
+      #expect(content.navigationLayout.items.map(\.selection.value) == ["🪁"])
+      #expect(content.navigationLayout.firstLocalItem == nil)
+      #expect(snapshot([.anthropic]).navigationLayout.items.map(\.selection.value) == ["👍"])
+      #expect(snapshot([]).sections.isEmpty)
+    }
+  }
+
+  @Test func cacheTracksDictionaryStateLibraryChangesAndCloudResponses() throws {
+    try withStore { usage in
+      let cache = MojiMojiContent.Cache()
+      let search = try searchStore()
+      @MainActor func snapshot(
+        _ providers: Set<EmojiSearchProvider> = [], responses: [EmojiSearchProviderResult] = [],
+        revision: UInt = 1, preparing: Bool = false, includeSensitive: Bool = true
+      ) -> MojiMojiContent {
+        let key = MojiMojiContent.Cache.Key(
+          query: "coffee", page: 0, indexRevision: revision, preparing: preparing,
+          libraryRevision: usage.revision, includeSensitive: includeSensitive,
+          providers: providers, responses: responses)
+        return cache.snapshot(for: key) {
+          MojiMojiContent(
+            query: key.query, searchStore: search, usageStore: usage,
+            includeSensitive: includeSensitive,
+            enabledSearchProviders: providers, providerResults: responses)
+        }
+      }
+      let initial = snapshot()
+      #expect(snapshot() === initial)
+      let waiting = snapshot([.openAI])
+      #expect(waiting !== initial)
+      #expect(waiting.sections.first?.isPending == true)
+      let responses = [result(.openAI, ["🍵"])]
+      let answered = snapshot([.openAI], responses: responses)
+      #expect(answered !== waiting)
+      #expect(answered.sections.first?.items.first?.selection.value == "🍵")
+      #expect(snapshot([.openAI], responses: responses) === answered)
+      let disabled = snapshot()
+      #expect(disabled.navigationLayout == initial.navigationLayout)
+      let sticker = try importImage(into: usage, title: "Coffee sticker")
+      let updated = snapshot()
+      #expect(updated.navigationLayout.items.contains { $0.selection == sticker })
+      let restricted = snapshot(includeSensitive: false)
+      #expect(restricted !== updated)
+      let loading = snapshot(preparing: true, includeSensitive: false)
+      #expect(loading !== restricted)
+      let reindexed = snapshot(revision: 2, preparing: true, includeSensitive: false)
+      #expect(reindexed !== loading)
+      cache.clear()
+      #expect(snapshot(revision: 2, preparing: true, includeSensitive: false) !== reindexed)
     }
   }
 
@@ -52,6 +119,13 @@ import Testing
       #expect(text.navigationLayout.firstLocalItem?.selection == preferred)
       #expect(text.sections.first?.items.first?.selection == preferred)
       #expect(text.navigationLayout.firstLocalItem?.id != text.sections.first?.items.first?.id)
+      var navigation = MojiMojiNavigationState()
+      navigation.resetSelection(in: text.navigationLayout)
+      #expect(navigation.selectedItemID == text.sections.first?.items.first?.id)
+      let moved = navigation.move(.down, in: text.navigationLayout)
+      #expect(moved)
+      #expect(navigation.selectedItemID == text.navigationLayout.firstLocalItem?.id)
+      #expect(navigation.resolvedSelection(in: text.navigationLayout) == preferred)
       #expect(
         content(":thumbsup::skin-tone-4:").navigationLayout.firstLocalItem?.selection.value == "👍🏽")
     }
@@ -137,6 +211,9 @@ import Testing
         result(.chatGPT, ["🪁", "☕"])
       ])
       #expect(start.sections.map(\.id) == complete.sections.map(\.id))
+      #expect(
+        complete.sections.map(\.title) == EmojiSearchProvider.allCases.map(\.sourceName) + ["Local"]
+      )
       #expect(complete.sections.dropFirst(3).flatMap(\.items).map(\.id) == localIDs)
       #expect(
         complete.sections.prefix(3).map { $0.items.map(\.selection.id) }

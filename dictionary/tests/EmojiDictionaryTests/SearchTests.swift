@@ -216,6 +216,11 @@ import Testing
   #expect(index.candidates(for: String(repeating: "a", count: 513)).isEmpty)
   #expect(index.candidates(for: "kura-kura").first == "id")
   #expect(index.candidates(for: "hors-bord").first == "fr")
+  #expect(index.candidates(for: "che caldo").first == "it")
+  #expect(index.candidates(for: "držím palce").first == "cs")
+  #expect(index.candidates(for: "bom dia").first == "pt")
+  #expect(index.candidates(for: "salamat").first == "fil")
+  #expect(index.candidates(for: "fuj").contains("cs"))
   let cyrillic = try EmojiLanguageIndex(preferred: ["ru-RU"])
   #expect(cyrillic.candidates(for: "кофе").first == "ru-RU")
   for query in ["red", "coff", "cofee", "hea", "heart"] {

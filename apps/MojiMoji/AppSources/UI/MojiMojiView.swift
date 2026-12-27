@@ -14,8 +14,8 @@ struct MojiMojiView: View {
   let defaultSkinTone: DefaultSkinTone
   let allowsRichContent: Bool
   let onClose: () -> Void
-  let onCopySelection: ((EmojiSelection) -> Void)?
-  let onOpenSettings: (MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void
+  let onCopySelection: EmojiCopyAction?
+  let onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
   let prefilled: Bool
 
   @State private var query = ""
@@ -25,14 +25,14 @@ struct MojiMojiView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.locale) private var locale
   let enabledSearchProviders: Set<EmojiSearchProvider>
-  @State private var searchModels: [EmojiSearchProviderModel]
+  private let searchModels: [EmojiAsyncSearchModel]
   @State private var route: EmojiSearchRoute
   @State private var showsIntelligenceSetup = false
-  @State private var recommendsCloud = false
+  @State private var showsCloudRecommendation = false
   @State private var retriedResources = false
   private var eligibleProviders: Set<EmojiSearchProvider> {
     var providers = route.providers
-    for source in searchModels where source.model.invalidated { providers.remove(source.provider) }
+    for source in searchModels where source.invalidated { providers.remove(source.provider) }
     return providers
   }
   @State private var searchRevision = 0
@@ -53,9 +53,9 @@ struct MojiMojiView: View {
     initialQuery: String = "",
     allowsRichContent: Bool = true,
     defaultSkinTone: DefaultSkinTone = .yellow,
-    onCopySelection: ((EmojiSelection) -> Void)? = nil,
-    searchModels: [EmojiSearchProviderModel] = [],
-    onOpenSettings: @escaping (MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void
+    onCopySelection: EmojiCopyAction? = nil,
+    searchModels: [EmojiAsyncSearchModel] = [],
+    onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
   ) {
     let initialQuery = EmojiSearchQuery.limited(initialQuery)
     self.settings = settings
@@ -71,8 +71,8 @@ struct MojiMojiView: View {
     self.onCopySelection = onCopySelection
     self._query = State(initialValue: initialQuery)
     self.prefilled = !initialQuery.isEmpty
-    self.enabledSearchProviders = settings.searchProviders(prefilled: prefilled)
-    self._searchModels = State(initialValue: searchModels)
+    self.enabledSearchProviders = Set(searchModels.map(\.provider))
+    self.searchModels = searchModels
     self.onOpenSettings = onOpenSettings
     self._route = State(
       initialValue: EmojiSearchRoute(
@@ -87,7 +87,7 @@ struct MojiMojiView: View {
       results: results, hasMatches: hasMatches, preparing: content.isPreparing,
       prefilled: prefilled)
     let canOffer =
-      feedback.canRecommend && !needsReload && !showsIntelligenceSetup
+      onOpenSettings != nil && feedback.canRecommend && !needsReload && !showsIntelligenceSetup
       && usageStore.failedDeletion == nil && !query.isEmpty
 
     ZStack(alignment: .top) {
@@ -96,7 +96,8 @@ struct MojiMojiView: View {
         horizontalContentInset: EmojiPickerMetrics.gridHorizontalInset,
         usageStore: usageStore,
         searchQuery: query,
-        selectedItemID: selectedItemID(in: content),
+        selectedItemID: showsSelection
+          ? navigation.returnTargetID(in: content.navigationLayout) : nil,
         expandedProviders: navigation.expandedProviders,
         onToggleExpansion: { provider in
           let previous = navigation.selectedItemID
@@ -171,14 +172,12 @@ struct MojiMojiView: View {
       await searchStore.prepareResults(for: query, includeSensitive: settings.includeSensitiveTerms)
     }
     .task(id: canOffer ? searchRevision : nil) {
-      recommendsCloud = false
+      showsCloudRecommendation = false
       if canOffer { await offerRecommendation() }
     }
     .onChange(of: results) { _, answers in
       for answer in answers
-      where !answer.isPending && !answer.isLoading
-        && answer.issue == nil
-      {
+      where !answer.isPending && !answer.isLoading && answer.issue == nil {
         settings.pickerHints.clearRepairs(for: answer.provider)
       }
     }
@@ -209,18 +208,16 @@ struct MojiMojiView: View {
     ) {
       let query = query
       let localeIdentifier = locale.identifier
-      guard !Task.isCancelled, !query.isEmpty else { return }
+      guard !searchModels.isEmpty, !Task.isCancelled, !query.isEmpty else { return }
       let route = route
       let eligible = eligibleProviders
       await withTaskGroup(of: Void.self) { group in
-        for source in searchModels {
-          let model = source.model
-          if eligible.contains(source.provider) {
+        for model in searchModels {
+          if eligible.contains(model.provider) {
             group.addTask { @MainActor in
               guard !Task.isCancelled, self.query == query, locale.identifier == localeIdentifier
               else { return }
-              await model.request(
-                query: query, localeIdentifier: localeIdentifier, route: route)
+              await model.request(query: query, localeIdentifier: localeIdentifier, route: route)
             }
           } else {
             model.cancel()
@@ -240,17 +237,16 @@ struct MojiMojiView: View {
     presentation?.showsHeaderClose == true
   }
 
-  private func selectedItemID(in content: MojiMojiContent) -> String? {
-    guard gridNavigationActive || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    else { return nil }
-    return navigation.returnTargetID(in: content.navigationLayout)
+  private var showsSelection: Bool {
+    gridNavigationActive || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   private var topBar: some View {
     HStack(spacing: EmojiPickerMetrics.headerControlSpacing) {
       NativeEmojiSearchField(
         text: Binding(get: { query }, set: updateQuery),
-        onFocusSearch: { gridNavigationActive = false }, onKeyDown: handleSearchKey
+        onFocusSearch: { gridNavigationActive = false }, onKeyDown: handleSearchKey,
+        onCopyImage: copySelectedEmojiAsImage
       )
       .controlSize(.large)
       .frame(maxWidth: .infinity)
@@ -311,9 +307,10 @@ struct MojiMojiView: View {
     if needsReload && retriedResources && !hasMatches && !searchStore.isPreparing {
       return [.reload]
     }
+    guard onOpenSettings != nil else { return [] }
     let repairs = feedback.repairs.filter { settings.pickerHints.isVisible($0) }
     if !repairs.isEmpty { return PickerHint.connectionHints(repairs) }
-    if feedback.canRecommend, recommendsCloud { return [.recommendation] }
+    if feedback.canRecommend && showsCloudRecommendation { return [.recommendation] }
     return []
   }
 
@@ -323,8 +320,10 @@ struct MojiMojiView: View {
       settings.canRecommendCloud, settings.pickerHints.canRecommend()
     else { return }
     do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
-    guard !Task.isCancelled, !isComposing else { return }
-    recommendsCloud = true
+    guard !Task.isCancelled, !isComposing, settings.canRecommendCloud,
+      settings.pickerHints.canRecommend()
+    else { return }
+    showsCloudRecommendation = true
     settings.pickerHints.didPresentRecommendation()
   }
 
@@ -332,7 +331,7 @@ struct MojiMojiView: View {
     switch hint {
     case .recommendation:
       settings.pickerHints.snoozeRecommendation()
-      recommendsCloud = false
+      showsCloudRecommendation = false
     case .reviewConnections(let repairs):
       settings.pickerHints.snooze(repairs)
     case .repair(let repair):
@@ -350,15 +349,15 @@ struct MojiMojiView: View {
     switch hint {
     case .recommendation:
       settings.pickerHints.snoozeRecommendation()
-      onOpenSettings(.search, .cloud)
+      onOpenSettings?(.search, .cloud)
     case .reviewConnections(let repairs):
-      onOpenSettings(.search, .repairs(repairs))
+      onOpenSettings?(.search, .repairs(repairs))
     case .repair(let repair):
       if repair.action == .retry {
         retry(repair.provider)
         presentation?.restoreSearchFocus()
       } else {
-        onOpenSettings(.search, .repairs([repair]))
+        onOpenSettings?(.search, .repairs([repair]))
       }
     case .genmoji:
       onClose()
@@ -381,7 +380,7 @@ struct MojiMojiView: View {
     let route = route
     Task {
       guard query == input, locale.identifier == language else { return }
-      await source.model.retry(query: input, localeIdentifier: language, route: route)
+      await source.retry(query: input, localeIdentifier: language, route: route)
     }
   }
 
@@ -389,7 +388,7 @@ struct MojiMojiView: View {
     let value = EmojiSearchQuery.limited(value)
     guard query != value else { return }
     showsIntelligenceSetup = false
-    recommendsCloud = false
+    showsCloudRecommendation = false
     usageStore.failedDeletion = nil
     PickerPerformance.mark("Edit")
     searchRevision &+= 1
@@ -443,6 +442,14 @@ struct MojiMojiView: View {
     }
   }
 
+  private func copySelectedEmojiAsImage() -> Bool {
+    guard let onCopySelection, showsSelection, !isComposing,
+      let selection = navigation.resolvedSelection(in: currentLayout), selection.canCopyAsImage
+    else { return false }
+    onCopySelection(selection, .image)
+    return true
+  }
+
   private func submit() {
     guard !isComposing,
       let selection = navigation.submit(in: currentContent, navigating: gridNavigationActive)
@@ -456,7 +463,8 @@ struct MojiMojiView: View {
   private func content(for providerResults: [EmojiSearchProviderResult]) -> MojiMojiContent {
     let key = MojiMojiContent.Cache.Key(
       query: query, page: categoryPage,
-      indexRevision: searchStore.revision, libraryRevision: usageStore.revision,
+      indexRevision: searchStore.revision, preparing: searchStore.isPreparing,
+      libraryRevision: usageStore.revision,
       includeSensitive: settings.includeSensitiveTerms, providers: eligibleProviders,
       responses: providerResults)
     return contentCache.snapshot(for: key) {
@@ -473,14 +481,13 @@ struct MojiMojiView: View {
     let active = eligibleProviders
     return searchModels.compactMap { source in
       guard active.contains(source.provider) else { return nil }
-      return source.model.result(
-        for: query, localeIdentifier: locale.identifier, provider: source.provider)
+      return source.result(for: query, localeIdentifier: locale.identifier)
     }
   }
 
   private func cancelSearches(clear: Bool = false) {
     for source in searchModels {
-      if clear { source.model.clear() } else { source.model.cancel() }
+      if clear { source.clear() } else { source.cancel() }
     }
   }
 

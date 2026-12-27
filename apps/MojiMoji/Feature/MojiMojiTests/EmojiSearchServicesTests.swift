@@ -1,3 +1,4 @@
+import EmojiDictionary
 import Foundation
 import Synchronization
 import Testing
@@ -19,6 +20,7 @@ struct EmojiSearchServicesTests {
       for prefilled in [false, true] {
         let models = services.models(settings: settings, prefilled: prefilled)
         #expect(models.map(\.provider) == [provider])
+        #expect(models.first?.debounce == .milliseconds(300))
       }
       settings.disable(provider)
       #expect(services.models(settings: settings, prefilled: true).isEmpty)
@@ -38,11 +40,34 @@ struct EmojiSearchServicesTests {
           settings.disable(.openAI)
           return try EmojiCatalogMapping.test
         })
-      let model = try #require(services.models(settings: settings, prefilled: true).first?.model)
+      let model = try #require(services.models(settings: settings, prefilled: true).first)
       await model.request(query: "fixture selection", localeIdentifier: "en")
       #expect(model.invalidated)
       #expect(model.issue == nil)
       #expect(settings.onlineProviders.isEmpty)
+    }
+  }
+
+  @Test func keywordSearchNeedsNoConnectionOrCredentials() async throws {
+    try await withSettings { settings in
+      let services = EmojiSearchServices(
+        transport: { _ in
+          Issue.record("Keyword search requested a network connection")
+          throw CancellationError()
+        },
+        readKey: { _, _ in
+          Issue.record("Keyword search requested credentials")
+          return nil
+        })
+      let store = EmojiSearchStore()
+      store.prepare(preferred: ["en", "ja"])
+      await store.prepareResults(for: "猫", includeSensitive: false)
+      for prefilled in [false, true] {
+        #expect(services.models(settings: settings, prefilled: prefilled).isEmpty)
+        #expect(store.results(for: "coffee", includeSensitive: false).matches.first?.emoji == "☕")
+        let cats = store.results(for: "猫", includeSensitive: false).matches
+        #expect(cats.contains { $0.emoji == "🐈" || $0.emoji == "🐱" })
+      }
     }
   }
 
@@ -73,9 +98,10 @@ struct EmojiSearchServicesTests {
       let sources = services.models(settings: settings)
       #expect(sources.count == 2)
       for source in sources {
-        await source.model.request(query: "fruit", localeIdentifier: "en")
-        #expect(source.model.issue == nil)
-        #expect(!source.model.matches(for: "fruit", localeIdentifier: "en").isEmpty)
+        #expect(source.debounce == .milliseconds(300))
+        await source.request(query: "fruit", localeIdentifier: "en")
+        #expect(source.issue == nil)
+        #expect(!source.matches(for: "fruit", localeIdentifier: "en").isEmpty)
       }
     }
   }
@@ -94,7 +120,7 @@ struct EmojiSearchServicesTests {
             return nil
           }, mapping: { try EmojiCatalogMapping.test })
         let model = try #require(
-          services.models(settings: settings).first { $0.provider == .openAI }?.model)
+          services.models(settings: settings).first { $0.provider == .openAI })
         await model.request(query: "cat", localeIdentifier: "en")
         #expect(model.issue?.kind == (unreadable ? .unreadableCredential : nil))
         #expect(settings.onlineProviders.contains(.openAI) == unreadable)
@@ -126,8 +152,8 @@ struct EmojiSearchServicesTests {
             return key
           }, mapping: { try EmojiCatalogMapping.test })
         let models = services.models(settings: settings, prefilled: true)
-        let model = try #require(models.first { $0.provider == provider }?.model)
-        let unaffected = try #require(models.first { $0.provider == other }?.model)
+        let model = try #require(models.first { $0.provider == provider })
+        let unaffected = try #require(models.first { $0.provider == other })
         await model.request(query: "fixture selection", localeIdentifier: "en")
         #expect(model.invalidated)
         #expect(!unaffected.invalidated)
@@ -159,8 +185,7 @@ struct EmojiSearchServicesTests {
         }, mapping: { try EmojiCatalogMapping.test })
       func openPicker() throws -> EmojiAsyncSearchModel {
         try #require(
-          services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?
-            .model
+          services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }
         )
       }
       let locked = try openPicker()
@@ -192,7 +217,7 @@ struct EmojiSearchServicesTests {
           throw URLError(.noPermissionsToReadFile)
         }, mapping: { try EmojiCatalogMapping.test })
       let model = try #require(
-        services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?.model
+        services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }
       )
       await model.request(query: "fixture selection", localeIdentifier: "en")
       #expect(model.invalidated)
@@ -221,7 +246,7 @@ struct EmojiSearchServicesTests {
         mapping: { try EmojiCatalogMapping.test })
       for query in ["cat", "dog", "bird"] {
         let model = try #require(
-          services.models(settings: settings).first { $0.provider == .openAI }?.model)
+          services.models(settings: settings).first { $0.provider == .openAI })
         await model.request(query: query, localeIdentifier: "en")
         #expect(
           model.issue?.kind == (status == 401 ? .rejectedCredential : .insufficientPermission))
@@ -229,14 +254,14 @@ struct EmojiSearchServicesTests {
       #expect(await requests.requests.count == 1)
       await services.apiGate(for: .openAI).credentialsDidChange()
       let resetModel = try #require(
-        services.models(settings: settings).first { $0.provider == .openAI }?.model)
+        services.models(settings: settings).first { $0.provider == .openAI })
       await resetModel.request(query: "after explicit save", localeIdentifier: "en")
       #expect(await requests.requests.count == 2)
       credential.key = "synthetic-changed-key"
       settings.enable(
         try #require(EmojiSearchConnection(apiKey: credential.key, provider: .openAI)))
       let model = try #require(
-        services.models(settings: settings).first { $0.provider == .openAI }?.model)
+        services.models(settings: settings).first { $0.provider == .openAI })
       await model.request(query: "fish", localeIdentifier: "en")
       #expect(await requests.requests.count == 3)
       #expect(await requests.requests.last == "Bearer synthetic-changed-key")
@@ -265,7 +290,7 @@ struct EmojiSearchServicesTests {
       for query in ["cat", "dog"] {
         if query == "dog" { await services.apiGate(for: .openAI).credentialsDidChange() }
         let model = try #require(
-          services.models(settings: settings).first { $0.provider == .openAI }?.model)
+          services.models(settings: settings).first { $0.provider == .openAI })
         await model.request(query: query, localeIdentifier: "en")
         #expect(
           model.issue == EmojiSearchIssue(.rateLimited, retryAt: instant.addingTimeInterval(3600)))

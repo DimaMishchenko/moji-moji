@@ -199,11 +199,22 @@ function language(pack) {
 function vocabulary(pack, entries) {
   const { text, texts, count, byte, finish } = writer()
   const weights = new Map()
+  const occurrences = new Map()
   function add(word, weight) {
     if (word && !word.includes(" ") && (weights.get(word) ?? 0) < weight) weights.set(word, weight)
   }
   for (const word of pack.parts.keys) add(word, 2)
-  for (const word of pack.exact.keys) add(word, 5)
+  for (const term of pack.exact.keys) {
+    if (!term.includes(" ")) {
+      add(term, 5)
+      continue
+    }
+    for (const word of term.split(" ")) {
+      if (!word) continue
+      occurrences.set(word, (occurrences.get(word) ?? 0) + 1)
+      if (!weights.has(word)) weights.set(word, 0)
+    }
+  }
   for (const word of Object.keys(pack.lemmas)) add(word, 5)
   for (const word of Object.keys(pack.spellings)) add(word, 6)
   for (const fields of Object.values(entries.details)) {
@@ -221,7 +232,8 @@ function vocabulary(pack, entries) {
   count(words.length)
   for (const word of words) {
     text(word)
-    byte(weights.get(word))
+    const frequency = Math.floor(Math.log2(1 + (occurrences.get(word) ?? 0)))
+    byte((frequency << 3) | weights.get(word))
   }
   return finish()
 }

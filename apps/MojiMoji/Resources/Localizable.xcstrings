@@ -45,6 +45,17 @@
         }
       }
     },
+    "Copy as Image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy as Image"
+          }
+        }
+      }
+    },
     "Copy Last Selection" : {
       "extractionState" : "manual",
       "localizations" : {
