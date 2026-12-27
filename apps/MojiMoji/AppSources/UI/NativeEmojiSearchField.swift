@@ -20,6 +20,7 @@ struct NativeEmojiSearchField: NSViewRepresentable {
     field.placeholderString = String(localized: .pickerSearchPlaceholder)
     field.setAccessibilityLabel(String(localized: .pickerSearchPlaceholder))
     field.setAccessibilityHelp("Search up to \(EmojiSearchQuery.maximumCharacters) characters.")
+    field.cell?.isScrollable = true
     field.maximumRecents = 0
     field.sendsSearchStringImmediately = true
     field.sendsWholeSearchString = false
@@ -123,6 +124,15 @@ struct NativeEmojiSearchField: NSViewRepresentable {
 private final class EmojiSearchField: NSSearchField {
   var previousSelection: NSRange?
   private var hasDrawn = false
+
+  override func layout() {
+    let editor = currentEditor() as? NSTextView
+    let width = editor?.visibleRect.width
+    super.layout()
+    if let editor, let width, editor.visibleRect.width < width {
+      editor.scrollRangeToVisible(editor.selectedRange())
+    }
+  }
 
   override func viewWillDraw() {
     super.viewWillDraw()
