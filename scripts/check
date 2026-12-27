@@ -13,3 +13,4 @@ swift test --force-resolved-versions
 swift test --package-path dictionary -c release
 scripts/index-search-languages --check
 python3 -B -m unittest discover -s benchmark
+python3 -B -m unittest discover -s scripts

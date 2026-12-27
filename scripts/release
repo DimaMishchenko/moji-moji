@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "DimaMishchenko/moji-moji"
+BUNDLE = "com.dimasike.mojimoji"
+TEAM = "77X75EH6F4"
+RELEASES = f"https://github.com/{REPO}/releases"
+FEED = f"{RELEASES}/latest/download/appcast.xml"
+BUILD = ROOT / "build" / "distribution"
+ARCHIVE = BUILD / "MojiMoji.xcarchive"
+TOOLS = Path(os.environ.get("SPARKLE_TOOLS", BUILD / "DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"))
+OUTPUT = BUILD / "assets"
+DMG = OUTPUT / "MojiMoji.dmg"
+APPCAST = OUTPUT / "appcast.xml"
+SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+VERSION = re.compile(r"(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]?)){2}")
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def output(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def check_history(version, commits, tags):
+    current = tuple(map(int, version.split(".")))
+    for tag, commit in tags:
+        if tag.startswith("v") and VERSION.fullmatch(tag[1:]):
+            require(current > tuple(map(int, tag[1:].split("."))), f"Version must exceed {tag}.")
+            require(commit in commits[1:], f"Release from a newer main commit than {tag}.")
+
+
+def validate_release(version, check_remote):
+    require(VERSION.fullmatch(version), "Use a stable version such as 1.2.3.")
+    notes = ROOT / "releases" / f"{version}.md"
+    require(notes.is_file() and notes.read_text().strip(), f"Add release notes to {notes}")
+    require(not output("git", "status", "--porcelain"), "Commit all changes before releasing.")
+    require(output("git", "rev-parse", "--is-shallow-repository") == "false", "Fetch full history.")
+    commits = output("git", "rev-list", "--first-parent", "HEAD").splitlines()
+    if check_remote:
+        tip = output("gh", "api", f"repos/{REPO}/commits/main", "--jq", ".sha")
+        require(commits[0] == tip, "Release only from the current main commit.")
+        tags = output("gh", "api", f"repos/{REPO}/tags?per_page=100", "--paginate",
+                      "--jq", ".[] | [.name, .commit.sha] | @tsv")
+        check_history(version, commits, (row.split("\t") for row in tags.splitlines()))
+    return notes, str(len(commits))
+
+
+def archive(version, build):
+    run("tuist", "generate", "--no-open")
+    run("git", "diff", "--exit-code", "HEAD", "--", "Package.resolved")
+    run("xcodebuild", "-workspace", "moji-moji.xcworkspace", "-scheme", "MojiMoji",
+        "-configuration", "Release", "-destination", "generic/platform=macOS",
+        "-derivedDataPath", BUILD / "DerivedData", "-archivePath", ARCHIVE,
+        "-onlyUsePackageVersionsFromResolvedFile", "CODE_SIGN_IDENTITY=-",
+        f"MARKETING_VERSION={version}", f"CURRENT_PROJECT_VERSION={build}",
+        f"MOJI_UPDATE_FEED={FEED}", "-quiet", "archive")
+
+
+def distribution_identity():
+    identities = output("security", "find-identity", "-v", "-p", "codesigning")
+    matches = re.findall(r'([A-F0-9]{40}) "Developer ID Application: [^"]+ \(' + TEAM + r'\)"', identities)
+    require(len(matches) == 1, f"Expected one Developer ID Application identity for {TEAM}.")
+    return matches[0]
+
+
+def sign_app(app, identity):
+    frameworks = app / "Contents/Frameworks"
+    sparkle = frameworks / "Sparkle.framework"
+    helpers = sparkle / "Versions/Current"
+    downloader = helpers / "XPCServices/Downloader.xpc"
+    for component in (downloader, helpers / "XPCServices/Installer.xpc", helpers / "Autoupdate",
+                      helpers / "Updater.app", sparkle, frameworks / "AccessibilitySupport.framework", app):
+        preserve = ["--preserve-metadata=entitlements"] if component == downloader else []
+        timestamp = "--timestamp" if identity != "-" else "--timestamp=none"
+        run("codesign", "--force", "-s", identity, "--options", "runtime", timestamp, *preserve, component)
+        if identity != "-":
+            info = subprocess.check_output(["codesign", "-dvvv", component], stderr=subprocess.STDOUT, text=True)
+            require(f"TeamIdentifier={TEAM}" in info and "Authority=Developer ID Application:" in info and "Timestamp=" in info and
+                    "runtime" in info, f"Distribution signature missing on {component}")
+    run("codesign", "--verify", "--deep", "--strict", app)
+
+
+def notarize(identity):
+    run("codesign", "-s", identity, "--timestamp", "-i", BUNDLE + ".dmg", DMG)
+    profile = os.environ.get("NOTARY_PROFILE", "moji-moji")
+    keychain = ["--keychain", os.environ["NOTARY_KEYCHAIN"]] if "NOTARY_KEYCHAIN" in os.environ else []
+    receipt = json.loads(output("xcrun", "notarytool", "submit", DMG, "--keychain-profile", profile, *keychain,
+                                "--wait", "--output-format", "json"))
+    require(receipt["status"] == "Accepted", f"Notarization failed. Check submission {receipt['id']}.")
+    run("xcrun", "stapler", "staple", DMG)
+    run("xcrun", "stapler", "validate", DMG)
+    run("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", DMG)
+
+
+def make_feed(version, build, bundle, prefix, key_args):
+    run(TOOLS / "generate_appcast", *key_args, "--maximum-deltas", "0", "--embed-release-notes",
+        "--download-url-prefix", prefix, OUTPUT)
+    run(TOOLS / "sign_update", *key_args, "--verify", APPCAST)
+    channel = ET.parse(APPCAST).find("channel")
+    require(channel.findtext(SPARKLE + "bundleIdentifier") == bundle, "Wrong update bundle ID.")
+    item, = channel.findall("item")
+    enclosure = item.find("enclosure")
+    require(item.findtext(SPARKLE + "version") == build and
+            item.findtext(SPARKLE + "shortVersionString") == version and
+            item.findtext("description") and enclosure.get("url") == prefix + DMG.name and
+            enclosure.get("length") == str(DMG.stat().st_size), "Unexpected appcast contents.")
+    run(TOOLS / "sign_update", *key_args, "--verify", DMG, enclosure.attrib[SPARKLE + "edSignature"])
+
+
+def package(version, build, notes, rehearsal):
+    if OUTPUT.exists():
+        shutil.rmtree(OUTPUT)
+    OUTPUT.mkdir(parents=True)
+    with tempfile.TemporaryDirectory(dir=BUILD) as folder:
+        temp = Path(folder)
+        contents = temp / "disk"
+        contents.mkdir()
+        app = contents / "Moji Moji.app"
+        run("ditto", ARCHIVE / "Products/Applications" / app.name, app)
+        (contents / "Applications").symlink_to("/Applications")
+        plist = app / "Contents/Info.plist"
+        info = plistlib.loads(plist.read_bytes())
+        require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleVersion"] == build and
+                info["CFBundleShortVersionString"] == version and info["SUFeedURL"] == FEED and
+                info["SURequireSignedFeed"] and info["SURequireFeedBundleIdentifier"] and
+                info["SUVerifyUpdateBeforeExtraction"], "Unexpected release configuration.")
+        architectures = output("lipo", "-archs", app / "Contents/MacOS/MojiMoji").split()
+        require(set(architectures) == {"arm64", "x86_64"}, "Expected a universal application.")
+        identity = "-" if rehearsal else distribution_identity()
+        prefix = f"{RELEASES}/download/v{version}/"
+        key_args = ["--account", BUNDLE]
+        if rehearsal:
+            key = temp / "test-key"
+            info["SUPublicEDKey"] = output("swift", "-e", """
+import CryptoKit
+import Foundation
+let key = Curve25519.Signing.PrivateKey()
+try key.rawRepresentation.base64EncodedString().write(toFile: CommandLine.arguments[1], atomically: true, encoding: .utf8)
+print(key.publicKey.rawRepresentation.base64EncodedString())
+""", key)
+            info["CFBundleIdentifier"] += ".rehearsal"
+            prefix = "https://example.invalid/"
+            info["SUFeedURL"] = prefix + APPCAST.name
+            plist.write_bytes(plistlib.dumps(info))
+            key_args = ["--ed-key-file", key]
+        elif os.environ.get("SPARKLE_KEY_FILE"):
+            key_args = ["--ed-key-file", os.environ["SPARKLE_KEY_FILE"]]
+        sign_app(app, identity)
+        run("diskutil", "image", "create", "from", "--format", "UDZO",
+            "--volumeName", "Moji Moji", contents, DMG)
+        if not rehearsal:
+            notarize(identity)
+        DMG.with_suffix(".md").write_text(notes)
+        make_feed(version, build, info["CFBundleIdentifier"], prefix, key_args)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Prepare a signed Moji Moji draft release.")
+    parser.add_argument("version", nargs="?")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--archive-only", action="store_true")
+    mode.add_argument("--sign-only", action="store_true")
+    mode.add_argument("--rehearse", action="store_true")
+    args = parser.parse_args()
+    os.chdir(ROOT)
+    if args.rehearse:
+        require(not args.version, "Rehearsals use a disposable version.")
+        archive("0.0.1", "1")
+        package("0.0.1", "1", "Test update", True)
+        return
+    version = args.version or ""
+    notes, build = validate_release(version, check_remote=not args.sign_only)
+    if not args.sign_only:
+        if not args.archive_only:
+            run("scripts/check")
+        archive(version, build)
+    if not args.archive_only:
+        package(version, build, notes.read_text(), False)
+    if not args.archive_only and not args.sign_only:
+        run("gh", "release", "create", f"v{version}", DMG, APPCAST, "--repo", REPO,
+            "--target", output("git", "rev-parse", "HEAD"), "--draft", "--notes-file", notes,
+            "--title", f"Moji Moji {version}")
+
+
+if __name__ == "__main__":
+    main()

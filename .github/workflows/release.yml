@@ -1,0 +1,85 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version with release notes in releases/ (e.g. 1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: moji-moji-release
+
+jobs:
+  check:
+    if: github.repository == 'DimaMishchenko/moji-moji' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ inputs.version }}
+
+  sign:
+    needs: check
+    environment: release
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      VERSION: ${{ inputs.version }}
+    outputs:
+      assets: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.check.outputs.archive }}
+          path: ${{ runner.temp }}
+          merge-multiple: true
+          digest-mismatch: error
+      - run: scripts/ci-prepare-signing
+      - name: Sign, notarize and verify
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: scripts/ci-sign "$VERSION"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-release
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            build/distribution/assets/MojiMoji.dmg
+            build/distribution/assets/MojiMoji.md
+            build/distribution/assets/appcast.xml
+
+  draft:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.sign.outputs.assets }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Create draft for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq length)" = 0
+          gh release create "v$VERSION" MojiMoji.dmg appcast.xml --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --draft --title "Moji Moji $VERSION" --notes-file MojiMoji.md
