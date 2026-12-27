@@ -30,7 +30,7 @@ by the original Unicode validator have [replacement records](data/replacements.j
 ## Anthropic comparison · December 25, 2026
 
 The [extended results](results/with-anthropic.csv) keep the four Claude releases shown in
-the [main model menu](../apps/MojiMoji/AppSources/Search/CloudModelGroups.swift) for the test
+the [main model menu](../app/AppSources/Search/CloudModelGroups.swift) for the test
 key at the time of the run. Replay the
 [standard-speed journals](data/anthropic) alongside the nine OpenAI settings and the
 keyword control from the `benchmark` directory.

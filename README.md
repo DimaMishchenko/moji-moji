@@ -9,14 +9,14 @@ to choose a different language. Search still works in all 22.
 Optionally connect ChatGPT, OpenAI or Anthropic for additional suggestions.
 
 On first launch, grant full Accessibility access and choose whether to launch at login.
-Resume [setup](apps/MojiMoji/Documentation/Onboarding.md) from the menu bar at any time before you finish.
+Resume [setup](app/Documentation/Onboarding.md) from the menu bar at any time before you finish.
 To replay it later, open Settings → General and click Replay next to Onboarding.
 
-[Feature map](apps/MojiMoji/Documentation/FeatureMap.md) ·
-[Help](apps/MojiMoji/Resources/Help.md) ·
-[Privacy Policy](apps/MojiMoji/Resources/PrivacyPolicy.md) ·
-[Terms of Use](apps/MojiMoji/Resources/TermsOfUse.md) ·
-[Release guide](apps/MojiMoji/Documentation/Releases.md) ·
+[Feature map](app/Documentation/FeatureMap.md) ·
+[Help](app/Resources/Help.md) ·
+[Privacy Policy](app/Resources/PrivacyPolicy.md) ·
+[Terms of Use](app/Resources/TermsOfUse.md) ·
+[Release guide](app/Documentation/Releases.md) ·
 [Contributing](CONTRIBUTING.md)
 
 ## Install and update

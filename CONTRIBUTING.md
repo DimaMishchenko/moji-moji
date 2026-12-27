@@ -7,7 +7,7 @@ Use made-up text and remove private information, clipboard contents and credenti
 ## Send a change
 
 1. Fork the repository and create a branch from `main`. For larger changes, open an issue first to discuss the approach.
-2. Follow the [development setup](README.md#develop). App targets live in `apps/MojiMoji`.
+2. Follow the [development setup](README.md#develop). App targets live in `app`.
    Edit the Tuist manifest for target changes and regenerate the workspace.
 3. Run [the relevant checks](README.md#check-changes) and test the affected Mac schemes.
    For UI changes, try the flow with an isolated profile and a disposable document.

@@ -83,7 +83,7 @@ class InstallerTests(unittest.TestCase):
 
 
 class AppVersionTests(unittest.TestCase):
-    app = "apps/MojiMoji/AppSources/UI/Picker.swift"
+    app = "app/AppSources/UI/Picker.swift"
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -120,25 +120,28 @@ class AppVersionTests(unittest.TestCase):
 
     def test_only_shipped_changes_count_and_each_commit_counts_once(self):
         self.change("website/index.html", "README.md", ".github/workflows/ci.yml",
-                    "apps/MojiMoji/Documentation/FeatureMap.md", "apps/MojiMoji/Feature/MojiMojiTests/A.swift",
-                    "apps/MojiMoji/Feature/AccessibilitySupport/Tests/A.swift",
-                    "apps/MojiMoji/Feature/DesignSystem/Tests/A.swift",
+                    "app/Documentation/FeatureMap.md", "app/Feature/MojiMojiTests/A.swift",
+                    "app/Feature/AccessibilitySupport/Tests/A.swift",
+                    "app/Feature/DesignSystem/Tests/A.swift",
                     "dictionary/Sources/EmojiDictionaryDescriptions/Resources/en.bin", "scripts/release")
         self.assertEqual(self.plan(), ("0.1.0", "1", self.first))
-        self.change("apps/MojiMoji/Project.swift", ".package.resolved")
-        self.change("apps/MojiMoji/Resources/en.lproj/Symbols.strings")
-        self.change("apps/MojiMoji/Feature/AccessibilitySupport/Sources/Public/Access.swift")
-        self.change("apps/MojiMoji/Feature/DesignSystem/Sources/Public/Colors.swift")
+        self.change("app/Project.swift", ".package.resolved")
+        self.change("app/Resources/en.lproj/Symbols.strings")
+        self.change("app/Feature/AccessibilitySupport/Sources/Public/Access.swift")
+        self.change("app/Feature/DesignSystem/Sources/Public/Colors.swift")
         self.change("dictionary/Sources/EmojiDictionary/Resources/en.edp")
         latest = self.change("dictionary/Sources/EmojiDictionary/Search.swift", "dictionary/Package.swift")
         self.change("website/download.js")
         self.assertEqual(self.plan(), ("0.1.0", "7", latest))
 
-    def test_build_numbers_retain_root_package_history(self):
+    def test_build_numbers_retain_previous_app_and_package_history(self):
         self.change("Package.swift")
         self.change("Sources/DesignSystem/Public/Colors.swift")
-        current = self.change("apps/MojiMoji/Feature/DesignSystem/Sources/Public/Colors.swift")
-        self.assertEqual(self.plan(), ("0.1.0", "4", current))
+        self.change("apps/MojiMoji/AppSources/UI/Picker.swift")
+        self.change("apps/MojiMoji/Feature/DesignSystem/Sources/Public/Colors.swift")
+        self.change("apps/MojiMoji/Feature/DesignSystem/Tests/A.swift")
+        current = self.change("app/Feature/DesignSystem/Sources/Public/Colors.swift")
+        self.assertEqual(self.plan(), ("0.1.0", "6", current))
 
     def test_annotated_tags_and_numeric_minor_or_major_bump(self):
         self.git("tag", "v0.9.0")

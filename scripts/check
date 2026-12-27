@@ -7,7 +7,7 @@ if (( $# > 1 )) || [[ $# == 1 && $1 != --full ]]; then
   exit 2
 fi
 
-swift format lint --strict -r -p Workspace.swift apps scripts/dmg/Background.swift \
+swift format lint --strict -r -p Workspace.swift app scripts/dmg/Background.swift \
   dictionary/{Package.swift,Sources,tests}
 python3 -B -m unittest discover -s benchmark
 python3 -B -m unittest discover -s scripts

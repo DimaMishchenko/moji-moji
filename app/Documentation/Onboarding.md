@@ -177,14 +177,14 @@ alone cannot distinguish them. Offer Manage usage and Retry on Next Search. Load
 models leaves the retry pending until a search succeeds. A missing grant requires
 plan access and an expired or revoked session requires sign-in.
 
-The comparison uses 1,000 requests over 30 days. The [measured token mix](../../../benchmark/data/openai.jsonl.gz)
+The comparison uses 1,000 requests over 30 days. The [measured token mix](../../benchmark/data/openai.jsonl.gz)
 and [published rate card](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business)
 give roughly 0.664 and 13.642 credit equivalents for Luna and Sol. The illustrative weekly
 percentages use 7/30 of those amounts divided by a [sample Plus allowance](https://community.openai.com/t/please-keep-chatgpt-and-codex-usage-limits-separate-in-december-2026/1411466/3942)
 of 1,200. This is a third-party observation for a different workload. Verify the estimate using
 a consenting plan before release or omit percentages. The [Luna API rate](https://developers.openai.com/api/docs/models/gpt-6-luna)
-gives about 3 US cents. The [standard Sol run](../../../benchmark/results/scores.csv) gives about 55 cents.
-The [picker measurements](../../../benchmark/data/anthropic-picker.csv.gz) at
+gives about 3 US cents. The [standard Sol run](../../benchmark/results/scores.csv) gives about 55 cents.
+The [picker measurements](../../benchmark/data/anthropic-picker.csv.gz) at
 [Anthropic's standard rates](https://platform.claude.com/docs/en/about-claude/pricing)
 give about 5 cents for Haiku 5.5 and $1.29 for Sonnet 5.6. Other versions and speeds show
 the provider's billing label.

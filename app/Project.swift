@@ -14,7 +14,7 @@ let project = Project(
   name: "MojiMoji",
   organizationName: "dimasike",
   packages: [
-    .package(path: "../../dictionary"),
+    .package(path: "../dictionary"),
     .remote(url: "https://github.com/sparkle-project/Sparkle", requirement: .exact("2.11.1"))
   ],
   targets: [
