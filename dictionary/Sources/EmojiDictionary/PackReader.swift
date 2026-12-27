@@ -9,8 +9,8 @@ private func languageResource(_ locale: String) throws -> String {
   return locale
 }
 
-private func unpack(_ name: String) throws -> [UInt8] {
-  guard let url = Bundle.module.url(forResource: name, withExtension: "edp") else {
+private func unpack(_ name: String, in bundle: Bundle) throws -> [UInt8] {
+  guard let url = bundle.url(forResource: name, withExtension: "edp") else {
     throw CocoaError(.fileReadNoSuchFile)
   }
   let data = try Data(contentsOf: url)
@@ -33,16 +33,16 @@ private final class PackReader {
   private var offset: Int
   private var entryCount = 0
 
-  init(_ name: String) throws {
-    bytes = try unpack(name)
+  init(_ name: String, in bundle: Bundle = .module) throws {
+    bytes = try unpack(name, in: bundle)
     let idLength = 32
     guard bytes.count >= idLength else { throw CocoaError(.fileReadCorruptFile) }
     catalogID = Array(bytes.prefix(idLength))
     offset = idLength
   }
 
-  convenience init(locale: String, suffix: String = "") throws {
-    try self.init(languageResource(locale) + suffix)
+  convenience init(locale: String, suffix: String = "", in bundle: Bundle = .module) throws {
+    try self.init(languageResource(locale) + suffix, in: bundle)
     guard try catalogID == Catalog.shared.get().id, try text() == locale else {
       throw CocoaError(.fileReadCorruptFile)
     }
@@ -263,6 +263,7 @@ extension SearchPack {
 
   private init(locale: String, reader: PackReader, catalog: Catalog) throws {
     self.locale = locale
+    revision = try reader.text()
     unicode = catalog.unicode
     kinds = catalog.kinds
     groups = catalog.groups
@@ -324,15 +325,34 @@ extension SearchPack {
   }
 }
 
+struct LanguageVocabulary: Sendable {
+  let language: String
+  let terms: [String]
+  let weights: [UInt8]
+  let sensitive: Set<String>
+
+  init(_ language: String) throws {
+    self.language = language
+    let reader = try PackReader(locale: language, suffix: ".words")
+    sensitive = try Set(reader.texts())
+    var weights: [UInt8] = []
+    terms = try reader.list {
+      let word = try reader.text()
+      weights.append(UInt8(try reader.byte()))
+      return word
+    }
+    self.weights = weights
+    try reader.finish()
+  }
+}
+
 struct EntryPack: Sendable {
-  let locale: String
-  let unicode: String
   private let rows: [String: ArraySlice<UInt8>]
 
-  static func load(locale: String) throws -> Self {
-    let reader = try PackReader(locale: locale, suffix: ".entries")
-    let pack = try Self(
-      locale: locale, unicode: reader.text(), rows: reader.map(reader.text, reader.field))
+  static func load(for search: SearchPack, in bundle: Bundle) throws -> Self {
+    let reader = try PackReader(locale: search.locale, suffix: ".entries", in: bundle)
+    guard try reader.text() == search.revision else { throw CocoaError(.fileReadCorruptFile) }
+    let pack = try Self(rows: reader.map(reader.text, reader.field))
     try reader.finish()
     return pack
   }

@@ -12,7 +12,8 @@ import Testing
     defer { context.cleanUp() }
     let model = StickerLibraryModel(store: context.store(), copy: { _ in false })
     model.query = String(repeating: "👩🏿‍💻", count: 300)
-    #expect(model.query == String(repeating: "👩🏿‍💻", count: 256))
+    let maxCount = EmojiSearchQuery.maximumUTF16Length / "👩🏿‍💻".utf16.count
+    #expect(model.query == String(repeating: "👩🏿‍💻", count: maxCount))
   }
 
   @Test func liveClipboardDecoderReportsMalformedItemsAlongsideSuccesses() async throws {

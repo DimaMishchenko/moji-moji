@@ -184,22 +184,20 @@ struct LaunchAtLoginTests {
     }
   }
 
-  #if DEBUG
-    @Test func verificationLoginPreferenceStaysInItsOwnSuite() throws {
-      try withDefaults { defaults in
-        let login = LaunchAtLogin(verificationDefaults: defaults)
-        login.enableByDefaultIfNeeded()
-        #expect(LaunchAtLogin(verificationDefaults: defaults).isEnabled)
-        try withDefaults { other in
-          #expect(!LaunchAtLogin(verificationDefaults: other).isEnabled)
-        }
-        login.setEnabled(false)
-        let restored = LaunchAtLogin(verificationDefaults: defaults)
-        restored.enableByDefaultIfNeeded()
-        #expect(!restored.isEnabled)
+  @Test func verificationLoginPreferenceStaysInItsOwnSuite() throws {
+    try withDefaults { defaults in
+      let login = LaunchAtLogin(verificationDefaults: defaults)
+      login.enableByDefaultIfNeeded()
+      #expect(LaunchAtLogin(verificationDefaults: defaults).isEnabled)
+      try withDefaults { other in
+        #expect(!LaunchAtLogin(verificationDefaults: other).isEnabled)
       }
+      login.setEnabled(false)
+      let restored = LaunchAtLogin(verificationDefaults: defaults)
+      restored.enableByDefaultIfNeeded()
+      #expect(!restored.isEnabled)
     }
-  #endif
+  }
 
   private func launchAfterReopening(_ defaults: UserDefaults, _ items: LoginItems) {
     let restored = LaunchAtLogin(defaults: defaults, service: items.service)

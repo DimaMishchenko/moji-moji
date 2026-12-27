@@ -60,8 +60,7 @@ let project = Project(
       ],
       dependencies: [
         .package(product: "DesignSystem"),
-        .package(product: "EmojiDictionary"),
-        .package(product: "Emojis"),
+        .package(product: "EmojiDictionarySearch"),
         .package(product: "Sparkle"),
         .target(name: "AccessibilitySupport")
       ],

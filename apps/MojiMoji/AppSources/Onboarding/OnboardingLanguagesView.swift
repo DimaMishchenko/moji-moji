@@ -95,7 +95,7 @@ struct OnboardingLanguagesView: View {
         .onHover { hover(language, $0) }
         .task(id: language.id) {
           guard answers[language.id] == nil else { return }
-          let results = await language.results(for: language.cards)
+          let results = await OnboardingLanguage.results(for: language.cards, using: .shared)
           guard !Task.isCancelled else { return }
           withAnimation(reduceMotion ? nil : .easeOut(duration: .ds.motion.quick)) {
             answers[language.id] = results

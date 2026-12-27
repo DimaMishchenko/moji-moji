@@ -6,9 +6,12 @@ struct EmojiSearchRoute: Sendable {
 
   init(enabled: Set<EmojiSearchProvider>, query: String) {
     self.query = EmojiSearchQuery.normalized(query) ?? ""
-    providers =
-      enabled.isEmpty || self.query.isEmpty || EmojiSearchStore.literal(for: self.query) != nil
-      ? [] : enabled
+    let containsText = self.query.contains { character in
+      if character.isASCII { return !character.isWhitespace }
+      guard character.isLetter || character.isNumber else { return false }
+      return !character.unicodeScalars.contains { $0.properties.isEmoji }
+    }
+    providers = containsText ? enabled : []
   }
 
   func allows(_ provider: EmojiSearchProvider, for normalizedQuery: String) -> Bool {

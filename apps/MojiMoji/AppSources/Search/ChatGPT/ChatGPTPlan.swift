@@ -25,16 +25,21 @@ actor ChatGPTPlan {
   nonisolated let accounts: ChatGPTAccounts
   private let load: EmojiOnlineHTTP.Transport
   private let stream: ChatGPTInference.Stream
+  private let mapping: @Sendable () async throws -> EmojiCatalogMapping
   private var connections: [UUID: Connection] = [:]
 
   init(
     accounts: ChatGPTAccounts,
     load: @escaping EmojiOnlineHTTP.Transport = { try await EmojiOnlineHTTP.load($0) },
-    stream: @escaping ChatGPTInference.Stream = { try await ChatGPTInference.liveStream($0) }
+    stream: @escaping ChatGPTInference.Stream = { try await ChatGPTInference.liveStream($0) },
+    mapping: @escaping @Sendable () async throws -> EmojiCatalogMapping = {
+      try await EmojiCatalogMapping.current()
+    }
   ) {
     self.accounts = accounts
     self.load = load
     self.stream = stream
+    self.mapping = mapping
   }
 
   func invalidate(_ id: UUID) {
@@ -75,7 +80,7 @@ actor ChatGPTPlan {
   func matches(
     query: String, locale: String, accountID: UUID, model: String?,
     speed: SearchResponseSpeed = .standard
-  ) async throws -> [EmojiSearchMatch] {
+  ) async throws -> [EmojiSelection] {
     guard let input = try EmojiOnlineQuery.input(query, locale: locale) else { return [] }
     let current = try connection(for: accountID)
     let token = try await accessToken(for: accountID, revision: current.revision)
@@ -83,7 +88,7 @@ actor ChatGPTPlan {
     guard let slug = model ?? CloudSearchModel.preferred(in: models)?.id,
       let selected = models.first(where: { $0.id == slug })
     else { throw EmojiSearchIssue(.modelUnavailable) }
-    let mapper = try EmojiCatalogMapping.apple.get()
+    let mapper = try await mapping()
     let request = try ChatGPTInference.request(
       input: input, model: selected, speed: speed, accessToken: token)
     try await current.gate.waitToDispatch(credential: accountID.uuidString)

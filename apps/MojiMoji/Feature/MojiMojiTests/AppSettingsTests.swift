@@ -51,7 +51,7 @@ struct AppSettingsTests {
     #expect(accepted.error == nil)
   }
 
-  @Test func cloudIsOffForBothTypedAndSelectedTextOnFirstLaunch() throws {
+  @Test func offlineSearchRequiresNoSetupAndRespectsTheSensitiveTermsSwitch() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
       #expect(settings.onlineProviders.isEmpty)
@@ -60,6 +60,11 @@ struct AppSettingsTests {
       #expect(settings.searchProviders(prefilled: true).isEmpty)
       #expect(settings.searchCredentialService == "settings.search")
       #expect(defaults.dictionaryRepresentation().keys.allSatisfy { !$0.hasPrefix("settings.") })
+      #expect(settings.includeSensitiveTerms)
+      settings.includeSensitiveTerms = false
+      let restored = AppSettings(defaults: defaults, prefix: "settings")
+      #expect(!restored.includeSensitiveTerms)
+      #expect(restored.onlineProviders.isEmpty)
     }
   }
 

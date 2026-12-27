@@ -6,7 +6,8 @@ and synthetic evaluation cases under the Apache License, Version 2.0. AI
 systems wrote and reviewed vocabulary, explanations, examples and test cases.
 Source links document usage or technical context. Linked works and emoji
 artwork belong to their respective owners. The project includes no vendor
-font or rendered emoji artwork.
+font or rendered emoji artwork. Flag variants reflect a comparison of
+Apple Color Emoji 22.0d3e2 at 64 pt and the Unicode 18 sample images.
 
 Unicode Emoji 18.0, Unihan 18.0 and CLDR 49.0 annotations and territory names
 are used under the Unicode License v3. See licenses/Unicode-Data.txt and

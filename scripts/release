@@ -61,7 +61,7 @@ def validate_release(version, check_remote):
 
 def archive(version, build):
     run("tuist", "generate", "--no-open")
-    run("git", "diff", "--exit-code", "HEAD", "--", "Package.resolved")
+    run("git", "diff", "--exit-code", "HEAD", "--", ".package.resolved")
     run("xcodebuild", "-workspace", "moji-moji.xcworkspace", "-scheme", "MojiMoji",
         "-configuration", "Release", "-destination", "generic/platform=macOS",
         "-derivedDataPath", BUILD / "DerivedData", "-archivePath", ARCHIVE,

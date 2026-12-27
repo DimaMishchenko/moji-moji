@@ -1,41 +1,50 @@
+import EmojiDictionary
 import Foundation
 import Testing
 
 @testable import MojiMoji
 
 struct EmojiSearchFeedbackTests {
-  @Test func keywordSearchShowsOnlyOneUnlabelledSection() throws {
-    try withStore { store in
-      let immediate = MojiMojiContent(
-        query: "coffee", searchStore: EmojiSearchStore(), usageStore: store)
-      #expect(immediate.navigationLayout.items.first?.selection.value == "☕")
+  @Test func dictionaryMatchesAreAvailableWhileCloudSearchIsPending() throws {
+    try withStore { search, store in
+      let immediate = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
       #expect(immediate.sections.map(\.title) == [""])
       #expect(immediate.sections.first?.isLoading == false)
       #expect(immediate.sections.first?.isPending == false)
+      let pending = EmojiSearchProviderResult(provider: .openAI, matches: [], isPending: true)
+      let content = MojiMojiContent(
+        query: "coffee", searchStore: search, usageStore: store,
+        enabledSearchProviders: [.openAI], providerResults: [pending])
+      #expect(content.sections.first?.isPending == true)
+      #expect(content.navigationLayout.firstLocalItem?.selection.value == "☕")
+      #expect(content.navigationLayout.items == immediate.navigationLayout.items)
     }
   }
 
   @Test func onlyPendingCloudWorkReservesSpace() throws {
-    try withStore { store in
+    try withStore { search, store in
+      func content(_ result: EmojiSearchProviderResult) -> MojiMojiContent {
+        MojiMojiContent(
+          query: "qxxwvvq", searchStore: search, usageStore: store,
+          enabledSearchProviders: [.openAI], providerResults: [result])
+      }
       for result in [
         EmojiSearchProviderResult(provider: .openAI, matches: [], isPending: true),
         EmojiSearchProviderResult(provider: .openAI, matches: [], isLoading: true)
       ] {
-        let pending = content(store: store, results: [result])
+        let pending = content(result)
         #expect(pending.sections.count == 1)
         #expect(pending.sections.first?.isLoading == true)
         #expect(pending.sections.first?.isPending == result.isPending)
         #expect(pending.navigationLayout.items.isEmpty)
       }
-      let empty = content(
-        store: store, results: [.init(provider: .openAI, matches: [])])
-      #expect(empty.sections.isEmpty)
+      #expect(content(.init(provider: .openAI, matches: [])).sections.isEmpty)
     }
   }
 
   @Test func pendingOrProtectedSearchNeverSuggestsSetup() {
     let pending = EmojiSearchProviderResult(provider: .anthropic, matches: [], isPending: true)
-    let loading = EmojiSearchProviderResult(provider: .openAI, matches: [], isLoading: true)
+    let loading = EmojiSearchProviderResult(provider: .chatGPT, matches: [], isLoading: true)
     #expect(!feedback([pending]).canRecommend)
     #expect(!feedback([loading]).canRecommend)
     #expect(!feedback([], preparing: true).canRecommend)
@@ -69,13 +78,12 @@ struct EmojiSearchFeedbackTests {
     #expect(PickerHint.connectionHints(repairs) == repairs.map(PickerHint.repair))
     let three = feedback(answers + [failure(.anthropic, .quotaExceeded)]).repairs
     #expect(PickerHint.connectionHints(three) == [.reviewConnections(three)])
-    try withStore { store in
-      let search = EmojiSearchStore()
+    try withStore { search, store in
       let content = MojiMojiContent(
         query: "coffee", searchStore: search, usageStore: store,
         enabledSearchProviders: [.openAI, .chatGPT], providerResults: answers)
-      let keywords = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
-      #expect(content.navigationLayout.items == keywords.navigationLayout.items)
+      let local = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
+      #expect(content.navigationLayout.items == local.navigationLayout.items)
       #expect(content.navigationLayout.items.first?.selection.value == "☕")
       #expect(content.sections.map(\.title) == [""])
     }
@@ -98,16 +106,20 @@ struct EmojiSearchFeedbackTests {
       feedback([failure(.chatGPT, .planLimit)], hasMatches: true).repairs.map(\.action) == [.usage])
   }
 
-  @Test func cloudSuggestionWaitsADayAfterPresentationOrThirtyAfterDismissal() throws {
+  @Test func showingCloudSetupWaitsOneDayAndDismissingItWaitsThirty() throws {
     try withHistory { load, now in
       let day: TimeInterval = 86_400
-      #expect(load().canRecommendCloud(now: now))
-      load().didPresentCloudRecommendation(now: now)
-      #expect(!load().canRecommendCloud(now: now + day - 1))
-      #expect(load().canRecommendCloud(now: now + day))
-      load().snoozeCloudRecommendation(now: now)
-      #expect(!load().canRecommendCloud(now: now + 30 * day - 1))
-      #expect(load().canRecommendCloud(now: now + 30 * day))
+      let history = load()
+      #expect(history.canRecommend(now: now))
+      history.didPresentRecommendation(now: now)
+      #expect(!load().canRecommend(now: now + day - 1))
+      #expect(load().canRecommend(now: now + day))
+
+      let dismissed = now + 60
+      history.snoozeRecommendation(now: dismissed)
+      history.didPresentRecommendation(now: dismissed + 1)
+      #expect(!load().canRecommend(now: dismissed + 30 * day - 1))
+      #expect(load().canRecommend(now: dismissed + 30 * day))
     }
   }
 
@@ -171,30 +183,7 @@ struct EmojiSearchFeedbackTests {
     )
   }
 
-  @Test func rawInputLimitsCoverWordsWhitespaceAndCombiningSequences() {
-    #expect(EmojiSearchQuery.accepts(String(repeating: "a", count: 256)))
-    #expect(EmojiSearchQuery.accepts(String(repeating: "😀", count: 256)))
-    #expect(!EmojiSearchQuery.accepts(String(repeating: "a", count: 257)))
-    #expect(!EmojiSearchQuery.accepts(String(repeating: " ", count: 100_000)))
-    #expect(!EmojiSearchQuery.accepts(String(repeating: "e\u{301}", count: 1_001)))
-    #expect(EmojiSearchQuery.normalized("  coffee \n") == "coffee")
-  }
-
-  private func content(
-    store: EmojiUsageStore, results: [EmojiSearchProviderResult]
-  )
-    -> MojiMojiContent
-  {
-    MojiMojiContent(
-      query: "zzzzzz",
-      searchStore: EmojiSearchStore(
-        searchIndex: .init(availableLocaleIdentifiers: [], entries: [])),
-      usageStore: store,
-      enabledSearchProviders: [.openAI],
-      providerResults: results)
-  }
-
-  private func withStore(_ operation: (EmojiUsageStore) throws -> Void) throws {
+  private func withStore(_ operation: (EmojiSearchStore, EmojiUsageStore) throws -> Void) throws {
     let suite = "MojiMoji.SearchFeedback.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
@@ -202,6 +191,7 @@ struct EmojiSearchFeedbackTests {
       defaults.removePersistentDomain(forName: suite)
       try? FileManager.default.removeItem(at: directory)
     }
-    try operation(EmojiUsageStore(defaults: defaults, libraryDirectory: directory))
+    let search = try EmojiSearchStore(dictionary: EmojiDictionary(), catalog: EmojiBrowserCatalog())
+    try operation(search, EmojiUsageStore(defaults: defaults, libraryDirectory: directory))
   }
 }

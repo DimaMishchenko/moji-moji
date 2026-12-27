@@ -55,17 +55,15 @@ final class LaunchAtLogin {
         openLoginItems: SMAppService.openSystemSettingsLoginItems))
   }
 
-  #if DEBUG
-    convenience init(verificationDefaults defaults: UserDefaults) {
-      let key = "verification.launchAtLogin"
-      self.init(
-        defaults: defaults,
-        service: Service(
-          status: { defaults.bool(forKey: key) ? .enabled : .notRegistered },
-          setEnabled: { defaults.set($0, forKey: key) },
-          openLoginItems: {}))
-    }
-  #endif
+  convenience init(verificationDefaults defaults: UserDefaults) {
+    let key = "verification.launchAtLogin"
+    self.init(
+      defaults: defaults,
+      service: Service(
+        status: { defaults.bool(forKey: key) ? .enabled : .notRegistered },
+        setEnabled: { defaults.set($0, forKey: key) },
+        openLoginItems: {}))
+  }
 
   init(defaults: UserDefaults, service: Service) {
     self.defaults = defaults

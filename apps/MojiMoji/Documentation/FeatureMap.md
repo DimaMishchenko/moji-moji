@@ -7,7 +7,7 @@
 | Replay onboarding | Settings → General → Onboarding → Replay… |
 | Return to an open setup or Settings window | Click Moji Moji in the Dock |
 | Open the picker | Control-Command-Space (default) or menu bar → Open Moji Moji |
-| Search | Type in the picker or select text before opening it |
+| Search | Type in any of 22 languages offline or select text before opening the picker |
 | Browse | Clear search for Favorites, Recent and categories. Click › for symbols. |
 | More cloud results | Click More beside the provider, then Less to collapse |
 | Insert | Click an item or use the arrow keys and Return |
@@ -23,7 +23,7 @@
 | Launch at login | Setup → On this Mac or Settings → General → Launch at login |
 | Restore full access | Open the picker after access is revoked, or Settings → General → Accessibility → Restore Access… on macOS 27.3 and later |
 | Clear history | Settings → General → Recents → Clear… |
-| Multilingual keyword search | Type in any of 22 languages. Works offline. |
+| Adult slang | Settings → Search → Offline dictionary → Match adult slang |
 | Cloud search | Setup or Settings → Search → Cloud → ChatGPT plan, OpenAI API or Anthropic API |
 | Choose a cloud model | Setup → Cloud search → provider or Settings → Search → Cloud → Manage… → Model |
 | Response speed | Settings → Search → Cloud → Manage… → Response speed for supported OpenAI and ChatGPT models |

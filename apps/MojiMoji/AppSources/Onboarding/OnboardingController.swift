@@ -260,7 +260,6 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     let panel = MojiMojiPanel(
       contentSize: size,
       onClose: { [weak self] _ in
-        self?.searchStore.clearQuery()
         self?.practicePanel = nil
       }
     ) { [weak self] close in

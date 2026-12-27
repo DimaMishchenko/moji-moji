@@ -289,7 +289,7 @@ final class EmojiLibraryStorage {
           byteLimit: byteLimit, selection: selection)
       else { continue }
       files[selection.id] = file
-      titles[selection.id] = EmojiSearchNormalization.normalize(selection.value)
+      titles[selection.id] = PickerText.normalized(selection.value)
     }
     self.files = files
     self.titles = titles
@@ -428,7 +428,7 @@ final class EmojiLibraryStorage {
     next.favorites = next.favorites.map { $0 == selection ? renamed : $0 }
     next.preferences = next.preferences.mapValues { $0 == selection ? renamed : $0 }
     try save(next)
-    titles[renamed.id] = EmojiSearchNormalization.normalize(renamed.value)
+    titles[renamed.id] = PickerText.normalized(renamed.value)
     return renamed
   }
 

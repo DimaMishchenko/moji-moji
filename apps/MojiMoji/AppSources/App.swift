@@ -25,7 +25,8 @@ struct App: SwiftUI.App {
   @State private var sessionID = UUID()
   @State private var opening: Task<Void, Never>?
   @State private var genmojiCapture: GenmojiCaptureSession?
-  private let searchStore = EmojiSearchStore(preparingInBackground: true)
+  private let usesSystemIntegration: Bool
+  private let searchStore = EmojiSearchStore.shared
   private let usageStore: EmojiUsageStore
   private let systemShortcutMonitor = SystemShortcutMonitor()
   private let launchAtLogin: LaunchAtLogin
@@ -42,6 +43,21 @@ struct App: SwiftUI.App {
   #endif
 
   init() {
+    let environment = ProcessInfo.processInfo.environment
+    if environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil {
+      let name = "MojiMoji.HostTests." + UUID().uuidString
+      let directory = FileManager.default.temporaryDirectory.appending(path: name)
+      guard let defaults = UserDefaults(suiteName: name) else { preconditionFailure() }
+      usesSystemIntegration = false
+      launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
+      _settings = State(
+        initialValue: AppSettings(
+          defaults: defaults, prefix: name, credentialService: name, credentialDirectory: directory)
+      )
+      usageStore = EmojiUsageStore(
+        defaults: defaults, storageKey: name, libraryDirectory: directory)
+      return
+    }
     #if DEBUG
       let arguments = ProcessInfo.processInfo.arguments
       if let index = arguments.firstIndex(of: "--verification-directory"),
@@ -74,7 +90,8 @@ struct App: SwiftUI.App {
             verificationLaunch = .picker(arguments[queryIndex + 1])
           }
           let suite = AppIdentity.bundleID + ".verification." + directory.lastPathComponent
-          let defaults = UserDefaults(suiteName: suite) ?? .standard
+          guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure() }
+          usesSystemIntegration = false
           launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
           _settings = State(
             initialValue: AppSettings(
@@ -88,6 +105,7 @@ struct App: SwiftUI.App {
         }
       }
     #endif
+    usesSystemIntegration = true
     launchAtLogin = LaunchAtLogin()
     usageStore = EmojiUsageStore(preparesInBackground: true)
     _settings = State(initialValue: AppSettings())
@@ -146,6 +164,7 @@ struct App: SwiftUI.App {
           environment["XCTestBundlePath"] == nil
         else { return }
         started = true
+        searchStore.prepare()
         #if DEBUG
           if let verificationAppearance {
             NSApp.appearance = NSAppearance(named: verificationAppearance)
@@ -156,13 +175,15 @@ struct App: SwiftUI.App {
           prepareOnboarding()
         #endif
         TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
-        systemShortcutMonitor.onRegistrationChanged = { settings.registrationError = $0 }
-        systemShortcutMonitor.shortcut = settings.openShortcut
-        systemShortcutMonitor.onShortcutRestored = { settings.openShortcut = $0 }
-        systemShortcutMonitor.start { openMojiMoji() }
+        if usesSystemIntegration {
+          systemShortcutMonitor.onRegistrationChanged = { settings.registrationError = $0 }
+          systemShortcutMonitor.shortcut = settings.openShortcut
+          systemShortcutMonitor.onShortcutRestored = { settings.openShortcut = $0 }
+          systemShortcutMonitor.start { openMojiMoji() }
+          PickerPerformance.mark(
+            settings.registrationError == nil ? "ShortcutReady" : "ShortcutFailed")
+        }
         onboarding?.resumeIfNeeded()
-        PickerPerformance.mark(
-          settings.registrationError == nil ? "ShortcutReady" : "ShortcutFailed")
         #if DEBUG
           if !didOpenVerificationWindow, let verificationLaunch {
             didOpenVerificationWindow = true
@@ -174,7 +195,7 @@ struct App: SwiftUI.App {
             }
           }
         #endif
-        await EmojiBrowserCatalog.prepareForBrowsing()
+        await searchStore.waitUntilPrepared()
         PickerPerformance.mark("CatalogReady")
         await EmojiGlyph.prepareFirstPage()
       }
@@ -206,7 +227,6 @@ struct App: SwiftUI.App {
     genmojiCapture = nil
     panel?.close()
     panel = nil
-    searchStore.clearQuery()
   }
 
   private func openMojiMoji(queryOverride: String? = nil) {
@@ -266,7 +286,6 @@ struct App: SwiftUI.App {
         for model in searchModels { model.invalidate() }
         guard sessionID == request else { return }
         deliveryNotice.prepare(.inPicker(frame, anchor: appKitAnchor), recipient: recipient)
-        searchStore.clearQuery()
         self.panel = nil
       }
     ) { close in

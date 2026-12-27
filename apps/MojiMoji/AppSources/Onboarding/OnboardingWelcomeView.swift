@@ -17,7 +17,7 @@ struct OnboardingWelcomeView: View {
   private static let language = OnboardingLanguage.all.first
   private static let examples = language?.welcome ?? ["hello"]
   private static let rightToLeft =
-    Locale.Language(identifier: language?.language.profile ?? "en").characterDirection
+    Locale.Language(identifier: language?.profile ?? "en").characterDirection
     == .rightToLeft
   private var allowsAnimation: Bool { !reduceMotion && !voiceOver && OnboardingMotion.canAnimate }
   private var canRotate: Bool {
@@ -64,9 +64,8 @@ struct OnboardingWelcomeView: View {
       .padding(.bottom, .ds.spacing.xl)
     }
     .task {
-      guard let language = Self.language else { return }
       let queries = Self.examples.map(\.term) + Self.examples.compactMap(\.opening)
-      var loaded = await language.results(for: queries)
+      var loaded = await OnboardingLanguage.results(for: queries, using: .shared)
       guard !Task.isCancelled, let greeting = queries.first, let wave = loaded[greeting]?.first
       else { return }
       loaded[greeting] = [wave]

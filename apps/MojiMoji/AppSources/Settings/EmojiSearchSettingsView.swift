@@ -95,6 +95,13 @@ struct EmojiSearchSettingsView: View {
   private var searchForm: some View {
     Form {
       Section {
+        Toggle("Match adult slang", isOn: $settings.includeSensitiveTerms)
+      } header: {
+        Text("Offline dictionary · \(SearchLanguages.available.count) languages")
+      } footer: {
+        Text("Adult slang only matches complete search terms.")
+      }
+      Section {
         if guidance == .cloud {
           hint("Sign in or add an API key for more matches.", symbol: "sparkles", tone: .suggestion)
         } else if case .repairs(let pending) = guidance {

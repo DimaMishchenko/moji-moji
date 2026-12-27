@@ -84,8 +84,7 @@ struct MojiMojiView: View {
     let content = content(for: results)
     let hasMatches = content.sections.contains { !$0.items.isEmpty }
     let feedback = PickerSearchFeedback(
-      results: results, hasMatches: hasMatches,
-      preparing: searchStore.isPreparing || searchStore.isResolvingLanguage,
+      results: results, hasMatches: hasMatches, preparing: content.isPreparing,
       prefilled: prefilled)
     let canOffer =
       onOpenSettings != nil && feedback.canRecommend && !needsReload && !showsIntelligenceSetup
@@ -147,6 +146,12 @@ struct MojiMojiView: View {
       .padding(.top, EmojiPickerMetrics.topBarHeight)
       .frame(height: EmojiPickerMetrics.expandedHeight)
 
+      if content.isPreparing && !hasMatches {
+        ProgressView("Searching…")
+          .controlSize(.small)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .allowsHitTesting(false)
+      }
       topBar
     }
     .frame(
@@ -157,7 +162,14 @@ struct MojiMojiView: View {
     .onChange(of: needsReload, initial: true) { _, failed in
       guard failed, !retriedResources else { return }
       retriedResources = true
-      reloadResources()
+      searchStore.reload()
+    }
+    .task(
+      id: LocalInput(
+        query: query, preparing: searchStore.isPreparing,
+        includeSensitive: settings.includeSensitiveTerms)
+    ) {
+      await searchStore.prepareResults(for: query, includeSensitive: settings.includeSensitiveTerms)
     }
     .task(id: canOffer ? searchRevision : nil) {
       showsCloudRecommendation = false
@@ -182,6 +194,12 @@ struct MojiMojiView: View {
     .onChange(of: ObjectIdentifier(content), initial: true) { _, _ in
       navigation.update(for: content, newQuery: false, navigating: gridNavigationActive)
       PickerPerformance.mark("ResultsPublished")
+      if let selection = navigation.takePendingSelection(in: content), !isComposing,
+        !needsReload
+      {
+        PickerPerformance.mark("Submit")
+        onSelectEmoji(selection)
+      }
     }
     .task(
       id: SearchInput(
@@ -208,6 +226,7 @@ struct MojiMojiView: View {
       }
     }
     .onDisappear {
+      navigation = MojiMojiNavigationState()
       cancelSearches(clear: true)
       contentCache.clear()
       usageStore.failedDeletion = nil
@@ -280,16 +299,7 @@ struct MojiMojiView: View {
     }
   }
 
-  private var needsReload: Bool {
-    EmojiBrowserCatalog.shared.loadError != nil
-      || (!query.isEmpty && searchStore.loadError != nil)
-  }
-
-  private func reloadResources() {
-    let catalog = EmojiBrowserCatalog.shared
-    if catalog.loadError != nil { catalog.reload() }
-    if searchStore.loadError != nil { searchStore.reload() }
-  }
+  private var needsReload: Bool { searchStore.loadError != nil }
 
   private func hints(for feedback: PickerSearchFeedback, hasMatches: Bool) -> [PickerHint] {
     if usageStore.failedDeletion != nil { return [.retryDeletion] }
@@ -300,25 +310,27 @@ struct MojiMojiView: View {
     guard onOpenSettings != nil else { return [] }
     let repairs = feedback.repairs.filter { settings.pickerHints.isVisible($0) }
     if !repairs.isEmpty { return PickerHint.connectionHints(repairs) }
-    if feedback.canRecommend && showsCloudRecommendation { return [.recommendCloud] }
+    if feedback.canRecommend && showsCloudRecommendation { return [.recommendation] }
     return []
   }
 
   private func offerRecommendation() async {
     guard !query.isEmpty, !isComposing,
       query.lazy.filter(\.isLetter).prefix(3).count == 3,
-      settings.canRecommendCloud, settings.pickerHints.canRecommendCloud()
+      settings.canRecommendCloud, settings.pickerHints.canRecommend()
     else { return }
     do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
-    guard !Task.isCancelled, !isComposing, settings.canRecommendCloud else { return }
+    guard !Task.isCancelled, !isComposing, settings.canRecommendCloud,
+      settings.pickerHints.canRecommend()
+    else { return }
     showsCloudRecommendation = true
-    settings.pickerHints.didPresentCloudRecommendation()
+    settings.pickerHints.didPresentRecommendation()
   }
 
   private func dismiss(_ hint: PickerHint) {
     switch hint {
-    case .recommendCloud:
-      settings.pickerHints.snoozeCloudRecommendation()
+    case .recommendation:
+      settings.pickerHints.snoozeRecommendation()
       showsCloudRecommendation = false
     case .reviewConnections(let repairs):
       settings.pickerHints.snooze(repairs)
@@ -335,8 +347,8 @@ struct MojiMojiView: View {
 
   private func perform(_ hint: PickerHint) {
     switch hint {
-    case .recommendCloud:
-      settings.pickerHints.snoozeCloudRecommendation()
+    case .recommendation:
+      settings.pickerHints.snoozeRecommendation()
       onOpenSettings?(.search, .cloud)
     case .reviewConnections(let repairs):
       onOpenSettings?(.search, .repairs(repairs))
@@ -354,7 +366,7 @@ struct MojiMojiView: View {
       usageStore.retryDeletion()
       presentation?.restoreSearchFocus()
     case .reload:
-      reloadResources()
+      searchStore.reload()
       presentation?.restoreSearchFocus()
     }
   }
@@ -379,12 +391,9 @@ struct MojiMojiView: View {
     showsCloudRecommendation = false
     usageStore.failedDeletion = nil
     PickerPerformance.mark("Edit")
-    // A rapid edit and Undo can coalesce into the same visible string. A new
-    // task must replace the requests cancelled by the intervening edit.
     searchRevision &+= 1
     let clearing = value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     cancelSearches(clear: clearing)
-    if clearing { searchStore.clearQuery() }
     route = EmojiSearchRoute(enabled: enabledSearchProviders, query: value)
     query = value
     gridNavigationActive = false
@@ -442,9 +451,9 @@ struct MojiMojiView: View {
   }
 
   private func submit() {
-    guard !isComposing else { return }
-    guard let selection = navigation.resolvedSelection(in: currentLayout) else { return }
-
+    guard !isComposing,
+      let selection = navigation.submit(in: currentContent, navigating: gridNavigationActive)
+    else { return }
     PickerPerformance.mark("Submit")
     onSelectEmoji(selection)
   }
@@ -452,17 +461,17 @@ struct MojiMojiView: View {
   private var currentContent: MojiMojiContent { content(for: providerResults) }
 
   private func content(for providerResults: [EmojiSearchProviderResult]) -> MojiMojiContent {
-    let catalog = EmojiBrowserCatalog.shared
     let key = MojiMojiContent.Cache.Key(
       query: query, page: categoryPage,
       indexRevision: searchStore.revision, preparing: searchStore.isPreparing,
-      catalogRevision: catalog.revision, libraryRevision: usageStore.revision,
-      localeIdentifier: locale.identifier, providers: eligibleProviders, responses: providerResults)
+      libraryRevision: usageStore.revision,
+      includeSensitive: settings.includeSensitiveTerms, providers: eligibleProviders,
+      responses: providerResults)
     return contentCache.snapshot(for: key) {
       MojiMojiContent(
-        query: query, searchStore: searchStore, usageStore: usageStore, catalog: catalog,
+        query: query, searchStore: searchStore, usageStore: usageStore,
         page: categoryPage, allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone,
-        enabledSearchProviders: eligibleProviders,
+        includeSensitive: key.includeSensitive, enabledSearchProviders: key.providers,
         providerResults: key.responses)
     }
   }
@@ -480,6 +489,12 @@ struct MojiMojiView: View {
     for source in searchModels {
       if clear { source.clear() } else { source.cancel() }
     }
+  }
+
+  private struct LocalInput: Equatable {
+    let query: String
+    let preparing: Bool
+    let includeSensitive: Bool
   }
 
   private struct SearchInput: Hashable {
@@ -512,7 +527,7 @@ struct MojiMojiView: View {
 
   private func requestVariants() -> KeyPress.Result {
     guard let item = currentLayout.items.first(where: { $0.id == navigation.selectedItemID }),
-      EmojiBrowserCatalog.shared.hasVariants(for: item.selection)
+      searchStore.catalog.hasVariants(for: item.selection)
     else { return .handled }
     variantRequestID = item.id
     return .handled
@@ -574,7 +589,7 @@ struct MojiMojiView: View {
     MojiMojiView(
       contentWidth: EmojiPickerMetrics.contentWidth,
       settings: AppSettings(),
-      searchStore: EmojiSearchStore(),
+      searchStore: .shared,
       usageStore: EmojiUsageStore(),
       onSelectEmoji: { _ in },
       onCreateGenmoji: { _ in },

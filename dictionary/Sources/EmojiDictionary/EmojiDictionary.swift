@@ -6,7 +6,7 @@ public enum EmojiDictionaryError: Error, Equatable, Sendable {
 }
 
 public struct EmojiDictionary: Sendable {
-  private let primary: SearchIndex
+  fileprivate let primary: SearchIndex
   private let fallbacks: [SearchIndex]
 
   public static var availableLanguages: [String] {
@@ -22,6 +22,7 @@ public struct EmojiDictionary: Sendable {
   public var languages: [String] { [locale] + fallbacks.map(\.region) }
   public var unicodeVersion: String { primary.pack.unicode }
   public var count: Int { primary.entries.count }
+  public var entries: [EmojiEntry] { primary.entries.indices.map(primary.info) }
 
   public init(locale: String = "en", fallbacks: [String] = []) throws {
     var packs: [String: SearchPack] = [:]
@@ -58,11 +59,15 @@ public struct EmojiDictionary: Sendable {
   }
 
   public func search(
-    _ query: String, options: EmojiSearchOptions = EmojiSearchOptions()
+    _ query: String, options: EmojiSearchOptions = EmojiSearchOptions(),
+    additionalLanguages: [EmojiDictionary] = []
   ) -> [EmojiSearchResult] {
     let local = primary.rankQuery(query, options, true)
-    guard !fallbacks.isEmpty, query.utf16.count <= 512, options.limit > 0 else { return local }
-    return primary.multilingual(query, options, local, fallbacks)
+    guard !fallbacks.isEmpty || !additionalLanguages.isEmpty,
+      query.utf16.count <= 512, options.limit > 0
+    else { return local }
+    return primary.multilingual(
+      query, options, local, fallbacks + additionalLanguages.map(\.primary))
   }
 
   public func lookup(_ glyph: String) -> EmojiEntry? {
@@ -73,8 +78,12 @@ public struct EmojiDictionary: Sendable {
     primary.variants(glyph)
   }
 
-  public func loadDescriptions() throws -> EmojiDescriptions {
-    try EmojiDescriptions(primary)
+  public func variant(_ glyph: String, tone: String) -> EmojiEntry? {
+    guard (1...2).contains(tone.unicodeScalars.count), tone.unicodeScalars.allSatisfy(skinTone),
+      let id = primary.direct[baseForm(glyph)],
+      let variant = primary.families[primary.entries[id].base]?[toneKey(tone)]
+    else { return nil }
+    return primary.info(variant)
   }
 }
 
@@ -92,14 +101,11 @@ public struct EmojiDescriptions: Sendable {
   private let index: SearchIndex
   private let pack: EntryPack
 
-  init(_ index: SearchIndex) throws {
-    self.index = index
+  package init(_ dictionary: EmojiDictionary, bundle: Bundle) throws {
+    index = dictionary.primary
     do {
-      pack = try EntryPack.load(locale: index.locale)
+      pack = try EntryPack.load(for: index.pack, in: bundle)
     } catch {
-      throw EmojiDictionaryError.invalidData(index.region)
-    }
-    guard pack.locale == index.locale, pack.unicode == index.pack.unicode else {
       throw EmojiDictionaryError.invalidData(index.region)
     }
   }

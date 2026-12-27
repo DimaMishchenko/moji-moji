@@ -1,3 +1,4 @@
+import EmojiDictionary
 import Foundation
 
 nonisolated struct OnboardingSearchExample: ExpressibleByStringLiteral, Equatable {
@@ -21,53 +22,69 @@ nonisolated struct OnboardingSearchExample: ExpressibleByStringLiteral, Equatabl
   }
 }
 
-nonisolated struct OnboardingLanguage: Identifiable, Equatable {
-  let language: EmojiSearchLanguage
+struct OnboardingLanguage: Identifiable, Equatable {
+  let id: String
+  let profile: String
   let name: String
   let flag: String
 
-  var id: String { language.id }
+  static let all = makeCatalog(SearchLanguages.preferred)
 
-  static let all = makeCatalog(EmojiSearchLanguage.preferred)
-
-  static func makeCatalog(_ languages: [EmojiSearchLanguage]) -> [Self] {
+  static func makeCatalog(_ preferences: [String]) -> [Self] {
     var seen = Set<String>()
-    return languages.compactMap { language in
-      guard let base = labels[language.id] else { return nil }
-      let traditional = language.profile.hasPrefix("zh-Hant")
-      let territory = (traditional ? "zh-Hant" : language.id) + "-" + (language.region ?? "")
-      let local = regionalFlags[territory] ?? regionalFlags[language.profile] ?? base.flag
-      let conflicts =
-        seen.contains(local) || labels.contains { $0.key != language.id && $0.value.flag == local }
+    let locales = SearchLanguages.resolve(preferences + labels.map(\.id))
+    return locales.compactMap { identifier in
+      let locale = Locale.Components(identifier: identifier).languageComponents
+      guard let id = locale.languageCode?.identifier,
+        let base = labels.first(where: { $0.id == id })
+      else { return nil }
+      let traditional = id == "zh" && locale.script?.identifier == "Hant"
+      let baseProfile = traditional ? "zh-Hant" : id
+      let territory = baseProfile + "-" + (locale.region?.identifier ?? "")
+      let profile = exampleProfile(territory, base: baseProfile)
+      let local = regionalFlags[territory] ?? regionalFlags[profile] ?? base.flag
+      let conflicts = seen.contains(local) || labels.contains { $0.id != id && $0.flag == local }
       let flag = conflicts ? base.flag : local
       seen.insert(flag)
-      return Self(language: language, name: traditional ? "繁體中文" : base.name, flag: flag)
+      return Self(id: id, profile: profile, name: traditional ? "繁體中文" : base.name, flag: flag)
     }
   }
 
-  private static let labels: [String: (name: String, flag: String)] = [
-    "ar": ("العربية", "🇪🇬"),
-    "bn": ("বাংলা", "🇧🇩"),
-    "zh": ("中文", "🇨🇳"),
-    "cs": ("Čeština", "🇨🇿"),
-    "nl": ("Nederlands", "🇳🇱"),
-    "en": ("English", "🇺🇸"),
-    "fil": ("Filipino", "🇵🇭"),
-    "fr": ("Français", "🇫🇷"),
-    "de": ("Deutsch", "🇩🇪"),
-    "hi": ("हिन्दी", "🇮🇳"),
-    "id": ("Bahasa Indonesia", "🇮🇩"),
-    "it": ("Italiano", "🇮🇹"),
-    "ja": ("日本語", "🇯🇵"),
-    "ko": ("한국어", "🇰🇷"),
-    "pl": ("Polski", "🇵🇱"),
-    "pt": ("Português", "🇧🇷"),
-    "ru": ("Русский", "🇷🇺"),
-    "es": ("Español", "🇪🇸"),
-    "th": ("ไทย", "🇹🇭"),
-    "tr": ("Türkçe", "🇹🇷"),
-    "uk": ("Українська", "🇺🇦"),
-    "vi": ("Tiếng Việt", "🇻🇳")
+  private static func exampleProfile(_ territory: String, base: String) -> String {
+    switch territory {
+    case "en-GB", "en-IN", "en-AU", "de-CH", "es-MX", "fr-CA", "pt-PT", "zh-Hant-HK":
+      territory
+    case "es-419", "es-AR", "es-BO", "es-CL", "es-CO", "es-CR", "es-CU", "es-DO", "es-EC",
+      "es-GT", "es-HN", "es-NI", "es-PA", "es-PE", "es-PR", "es-PY", "es-SV", "es-UY", "es-VE":
+      "es-419"
+    default:
+      base
+    }
+  }
+
+  private static let labels: [(id: String, name: String, flag: String)] = [
+    ("en", "English", "🇺🇸"),
+    ("es", "Español", "🇪🇸"),
+    ("ja", "日本語", "🇯🇵"),
+    ("fr", "Français", "🇫🇷"),
+    ("de", "Deutsch", "🇩🇪"),
+    ("pt", "Português", "🇧🇷"),
+    ("zh", "中文", "🇨🇳"),
+    ("it", "Italiano", "🇮🇹"),
+    ("ko", "한국어", "🇰🇷"),
+    ("hi", "हिन्दी", "🇮🇳"),
+    ("uk", "Українська", "🇺🇦"),
+    ("pl", "Polski", "🇵🇱"),
+    ("ru", "Русский", "🇷🇺"),
+    ("tr", "Türkçe", "🇹🇷"),
+    ("ar", "العربية", "🇪🇬"),
+    ("nl", "Nederlands", "🇳🇱"),
+    ("id", "Bahasa Indonesia", "🇮🇩"),
+    ("cs", "Čeština", "🇨🇿"),
+    ("fil", "Filipino", "🇵🇭"),
+    ("th", "ไทย", "🇹🇭"),
+    ("bn", "বাংলা", "🇧🇩"),
+    ("vi", "Tiếng Việt", "🇻🇳")
   ]
 
   private static let regionalFlags = [
@@ -94,17 +111,21 @@ nonisolated struct OnboardingLanguage: Identifiable, Equatable {
     "nl-BE": "🇧🇪"
   ]
 
-  @concurrent func results(for queries: [String]) async -> [String: [String]] {
-    guard !Task.isCancelled,
-      let dictionary = try? EmojiDictionaryIndex.load(profile: language.profile)
-    else { return [:] }
-    return queries.reduce(into: [:]) { results, term in
-      results[term] = dictionary.search(term).matches.all.prefix(3).map(\.value)
+  static func results(
+    for queries: [String], using store: EmojiSearchStore
+  ) async -> [String: [String]] {
+    var results: [String: [String]] = [:]
+    for query in queries {
+      await store.prepareResults(for: query, includeSensitive: false)
+      guard !Task.isCancelled else { return [:] }
+      let matches = store.results(for: query, includeSensitive: false).matches
+      results[query] = matches.prefix(3).map(\.emoji)
     }
+    return results
   }
 
   var welcome: [OnboardingSearchExample] {
-    switch language.profile {
+    switch profile {
     case "ru":
       [
         "привет", "кот", "пальчики оближешь", .init("морские животные", from: "животные"),
@@ -134,7 +155,7 @@ nonisolated struct OnboardingLanguage: Identifiable, Equatable {
     case "bn":
       ["হ্যালো", "বিড়াল", "শুভ জন্মদিন", .init("শীতের পোশাক", from: "শীত"), "হেসে শেষ"]
     case "cs":
-      ["ahoj", "kočka", "držím palce", .init("létající hmyz", from: "hmyz"), "to je trapas"]
+      ["ahoj", "kočka", "hodně štěstí", .init("létající hmyz", from: "hmyz"), "to je trapas"]
     case "nl":
       ["hoi", "kat", "gefeliciteerd", .init("winterkleding", from: "winter"), "ik ga stuk"]
     case "zh":
@@ -148,11 +169,11 @@ nonisolated struct OnboardingLanguage: Identifiable, Equatable {
     case "pt":
       ["olá", "gatos", .init("meus parabéns", from: "parabéns"), "coisas que voam", "que mico"]
     case "it":
-      ["ciao", "gatto", .init("in bocca al lupo", from: "lupo"), "cose che volano", "che figura"]
+      ["ciao", "gatto", .init("in bocca al lupo", from: "lupo"), "cose che volano", "mamma mia"]
     case "id":
       ["halo", "kucing", "selamat malam", .init("buah merah", from: "buah"), "wkwk"]
     case "pl":
-      ["cześć", "kot", "trzymam kciuki", .init("czerwone owoce", from: "czerwone"), "ale wstyd"]
+      ["cześć", "kotek", "trzymam kciuki", .init("czerwone owoce", from: "czerwone"), "ale wstyd"]
     case "th":
       ["สวัสดี", "แมว", "คิดถึง", .init("ผลไม้สีแดง", from: "ผลไม้"), "555"]
     case "tr":
@@ -184,27 +205,27 @@ nonisolated struct OnboardingLanguage: Identifiable, Equatable {
   }
 
   var cards: [String] {
-    switch language.profile {
+    switch profile {
     case "ru": ["ни пуха ни пера", "чай с лимоном", "зажигаем"]
     case "uk": ["смачного", "бажаю удачі", "на добраніч"]
-    case "es": ["qué calor", "mil gracias", "tengo sueño"]
+    case "es": ["qué calor", "buenos días", "tengo sueño"]
     case "ja": ["夏祭り", "初日の出", "お花見"]
-    case "fr": ["à table", "bonne chance", "j’ai froid"]
+    case "fr": ["à table", "félicitations", "j’ai froid"]
     case "de": ["Fernweh", "Guten Morgen", "gute Nacht"]
     case "ar": ["صباح الخير", "شكرا", "أحلام سعيدة"]
     case "bn": ["ভালোবাসা", "শুভ রাত্রি", "শুভ সকাল"]
-    case "cs": ["držím palce", "jaro", "dobrou noc"]
+    case "cs": ["hodně štěstí", "jaro", "dobrou noc"]
     case "nl": ["fijne vakantie", "goedemorgen", "welterusten"]
     case "zh": ["好饿", "太热了", "晚安"]
-    case "fil": ["kilig", "ang saya", "salamat"]
+    case "fil": ["kilig", "magandang gabi", "maraming salamat"]
     case "hi": ["चाय", "बहुत गर्मी है", "बारिश"]
     case "ko": ["화이팅", "잘 자", "여름 휴가"]
-    case "pt": ["boa sorte", "obrigado", "boa noite"]
-    case "it": ["che fame", "che caldo", "buonanotte"]
+    case "pt": ["saudades", "obrigado", "bom dia"]
+    case "it": ["grazie mille", "estate", "buonanotte"]
     case "id": ["semangat", "terima kasih", "lapar"]
     case "pl": ["dobranoc", "powodzenia", "tęcza"]
     case "th": ["สู้ๆ", "ฝันดี", "เที่ยวทะเล"]
-    case "tr": ["kolay gelsin", "çay saati", "özledim"]
+    case "tr": ["kolay gelsin", "tebrikler", "özledim"]
     case "vi": ["cố lên", "ngủ ngon", "nóng quá"]
     case "de-CH": ["Znüni", "Schoggi", "Wandern"]
     case "en-GB": ["fancy a cuppa", "bank holiday", "fingers crossed"]
@@ -216,12 +237,12 @@ nonisolated struct OnboardingLanguage: Identifiable, Equatable {
     case "pt-PT": ["pequeno-almoço", "autocarro", "férias"]
     case "zh-Hant": ["好餓", "恭喜", "晚安"]
     case "zh-Hant-HK": ["飲茶", "好味", "晚安"]
-    default: ["movie night", "wish me luck", "over the moon"]
+    default: ["movie night", "wish me luck", "mind blown"]
     }
   }
 }
 
-nonisolated struct OnboardingLanguageGallery {
+struct OnboardingLanguageGallery {
   private(set) var languages: [OnboardingLanguage]
   private var indices: [String: Int] = [:]
 

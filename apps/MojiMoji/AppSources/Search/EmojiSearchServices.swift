@@ -3,6 +3,7 @@ import Foundation
 final class EmojiSearchServices {
   typealias ReadKey = @MainActor @Sendable (String, EmojiSearchProvider) async throws -> String?
 
+  private let mapping: @Sendable () async throws -> EmojiCatalogMapping
   private let transport: EmojiOnlineHTTP.Transport
   private let readKey: ReadKey
   private let openAIGate: EmojiOnlineDispatchGate
@@ -15,8 +16,12 @@ final class EmojiSearchServices {
       try await EmojiSearchCredentials.keychain(service: $0).read($1)
     },
     openAIGate: EmojiOnlineDispatchGate = EmojiOnlineDispatchGate(),
-    now: @escaping @Sendable () -> Date = { Date() }
+    now: @escaping @Sendable () -> Date = { Date() },
+    mapping: @escaping @Sendable () async throws -> EmojiCatalogMapping = {
+      try await EmojiCatalogMapping.current()
+    }
   ) {
+    self.mapping = mapping
     self.transport = transport
     self.readKey = readKey
     self.openAIGate = openAIGate
@@ -97,15 +102,11 @@ final class EmojiSearchServices {
     let currentTime: @Sendable () -> Date = self.now
     return EmojiAsyncSearchModel(
       provider: provider,
-      search: { query, locale in
+      search: { [mapping] query, locale in
         let (savedKey, selection, speed) = try await Self.apiKey(
           settings: settings, provider: provider, prefilled: prefilled, read: readCredential)
-        let mapper: EmojiCatalogMapping
-        do {
-          mapper = try EmojiCatalogMapping.apple.get()
-        } catch {
-          throw EmojiSearchIssue(.modelUnavailable)
-        }
+        let mapper = try await mapping()
+        try Task.checkCancellation()
         let api = EmojiAPIKeySearchProvider(
           api: provider == .openAI ? .openAI : .anthropic, apiKey: savedKey, mapper: mapper,
           model: selection, speed: speed, transport: transport, gate: gate, now: currentTime)

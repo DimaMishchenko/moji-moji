@@ -43,6 +43,7 @@ struct WordSpellings: Sendable {
 
 struct SearchPack: Sendable {
   let locale: String
+  let revision: String
   let unicode: String
   let kinds: [String]
   let groups: [String: String]

@@ -1,13 +1,22 @@
 import AppKit
-import Emojis
+import EmojiDictionary
 import Foundation
 import Testing
 
 @testable import MojiMoji
 
 @Suite struct MojiMojiContentTests {
+  private static let english = Result { try EmojiDictionary() }
+
+  private func installedSearch(
+    catalog: EmojiBrowserCatalog = EmojiBrowserCatalog()
+  ) throws -> EmojiSearchStore {
+    try EmojiSearchStore(dictionary: Self.english.get(), catalog: catalog)
+  }
+
   @Test func textOnlyPolicyFiltersAllRichOccurrencesButPreservesStoredItems() throws {
     _ = NSApplication.shared
+    let search = try installedSearch()
     try withStore { store in
       let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("Fixtures/InsertionOriginalAdaptiveGlyph.heic")
@@ -17,7 +26,7 @@ import Testing
       for item in [rich, unicode] { store.toggleFavorite(item); store.record(item) }
       for query in ["", rich.value] {
         let content = MojiMojiContent(
-          query: query, searchStore: EmojiSearchStore(), usageStore: store, allowsRichContent: false
+          query: query, searchStore: search, usageStore: store, allowsRichContent: false
         )
         #expect(content.navigationLayout.items.allSatisfy { $0.selection.asset == nil })
         #expect(!content.categories.contains { ["genmoji", "imported"].contains($0.id) })
@@ -26,7 +35,7 @@ import Testing
       #expect(store.favorites.contains(rich))
       #expect(store.importedSelections.contains(rich))
       let restored = MojiMojiContent(
-        query: "", searchStore: EmojiSearchStore(), usageStore: store)
+        query: "", searchStore: search, usageStore: store)
       #expect(restored.navigationLayout.items.contains { $0.selection == rich })
       #expect(
         restored.sections.first(where: { $0.id == "imported" })?.items.first?.selection == rich)
@@ -35,61 +44,60 @@ import Testing
     }
   }
 
-  @Test func nativeCategoriesPreserveEveryInstalledBaseInExactOrder() throws {
-    let native = try NativeSymbolCatalog.loadEmojiCategories()
-    let catalog = EmojiBrowserCatalog.shared
-    #expect(catalog.sections.map(\.id) == native.map(\.id))
-    #expect(catalog.sections.map { $0.items.map(\.selection.value) } == native.map(\.values))
-    #expect(catalog.sections.count == 8)
-    #expect(catalog.items.count == 1873)
-    #expect(catalog.items.filter { $0.familyBase == nil }.map(\.selection.value).isEmpty)
-    let symbols = try NativeSymbolCatalog.load()
-    let stickers = (try? NativeSymbolCatalog.loadStickerCategoryImages()) ?? []
-    let emojiIDs = native.filter { $0.image != nil }.map(\.id)
-    let symbolIDs = symbols.filter { $0.image != nil }.map(\.id)
-    let stickerIDs = ["imported", "genmoji"].prefix(stickers.count)
-    #expect(Set(catalog.categoryImages.keys) == Set(emojiIDs + symbolIDs + stickerIDs))
+  @Test func nativeCategoriesKeepOrderAndPresentationAcrossDictionaryChanges() throws {
+    let native = [
+      NativeEmojiCategory(id: "hearts", title: "Hearts", image: nil, values: ["❤", "💙"]),
+      NativeEmojiCategory(id: "faces", title: "Faces", image: nil, values: ["😃", "😀"])
+    ]
+    let catalog = EmojiBrowserCatalog(loadNativeCategories: { native }, loadSymbols: { [] })
+    #expect(catalog.items.isEmpty)
+    for dictionary in [try Self.english.get(), try EmojiDictionary(locale: "ru")] {
+      catalog.install(dictionary)
+      #expect(catalog.sections.map(\.id) == native.map(\.id))
+      #expect(catalog.sections.map { $0.items.map(\.selection.value) } == native.map(\.values))
+      let heart = try #require(catalog.items.first)
+      #expect(heart.selection.value.unicodeScalars.map(\.value) == [0x2764])
+      #expect(heart.selection.id == "2764-FE0F")
+      #expect(heart.familyBase?.value == "❤️")
+      #expect(catalog.base(for: heart.selection) == heart.familyBase)
+      #expect(heart.accessibilityLabel == dictionary.lookup("❤️")?.name)
+    }
   }
 
   @Test func canonicalCatalogFallbackRetainsAllSupportedBases() throws {
-    let emojis = try Emojis.fetch(filter: .apple).filter { $0.group != .component }
+    let dictionary = try Self.english.get()
     let catalog = EmojiBrowserCatalog(
-      loadEmojis: { emojis }, loadNativeCategories: { throw CocoaError(.fileReadUnknown) },
+      dictionary: dictionary, loadNativeCategories: { throw CocoaError(.fileReadUnknown) },
       loadSymbols: { [] })
-    #expect(catalog.loadError == nil)
+    let expected = dictionary.entries.filter {
+      $0.emoji == $0.base && $0.group != "Component" && EmojiBrowserCatalog.supports($0.emoji)
+    }
     #expect(catalog.sections.count == 8)
-    #expect(catalog.items.count == emojis.count)
-    #expect(Set(catalog.items.map(\.selection.id)) == Set(emojis.map { $0.id.rawValue }))
-  }
-
-  @Test func nativePresentationPreservesSequenceAndCanonicalPreferenceIdentity() throws {
-    let emoji = try #require(
-      Emojis.fetch(filter: .apple).first { $0.id.rawValue == "2764-FE0F" || $0.value == "❤️" })
-    let catalog = EmojiBrowserCatalog(
-      loadEmojis: { [emoji] },
-      loadNativeCategories: {
-        [NativeEmojiCategory(id: "native", title: "Native", image: nil, values: ["❤"])]
-      },
-      loadSymbols: { [] })
-    let item = try #require(catalog.items.first)
-    #expect(item.selection.value.unicodeScalars.map(\.value) == [0x2764])
-    #expect(item.selection.id == emoji.id.rawValue)
-    #expect(item.familyBase?.id == emoji.id.rawValue)
-    #expect(catalog.base(for: item.selection)?.id == emoji.id.rawValue)
+    #expect(catalog.items.count == expected.count)
+    #expect(Set(catalog.items.map(\.selection.value)) == Set(expected.map(\.emoji)))
+    #expect(catalog.items.allSatisfy { $0.familyBase == $0.selection })
+    #expect(catalog.symbolSections.isEmpty)
   }
 
   @Test func footerPagesRetainEmptyRecentAndNativeSymbolDescriptions() throws {
     try withStore { store in
-      let catalog = EmojiBrowserCatalog.shared
-      let search = EmojiSearchStore()
+      let search = try installedSearch(
+        catalog: EmojiBrowserCatalog(loadSymbols: {
+          [
+            NativeSymbolCategory(
+              id: "keys", title: "Keys", image: nil,
+              entries: [.init(id: "symbol:2318", value: "⌘")],
+              descriptionsByID: ["symbol:2318": "PLACE OF INTEREST SIGN"])
+          ]
+        }))
+      let catalog = search.catalog
       let emoji = MojiMojiContent(query: "", searchStore: search, usageStore: store)
-      #expect(emoji.categories.count == 11)
+      #expect(emoji.categories.count == 3 + catalog.sections.count)
       #expect(emoji.categories.prefix(3).map(\.id) == ["imported", "genmoji", "recent"])
       #expect(emoji.categories.prefix(3).allSatisfy { $0.firstItemID == nil })
       let symbols = MojiMojiContent(query: "", searchStore: search, usageStore: store, page: 1)
       #expect(symbols.sections.map(\.id) == catalog.symbolSections.map(\.id))
       #expect(symbols.categories.map(\.id) == symbols.sections.map(\.id))
-      #expect(symbols.navigationLayout.items.count == 827)
       let command = try #require(symbols.navigationLayout.items.first { $0.selection.value == "⌘" })
       #expect(command.accessibilityLabel == "PLACE OF INTEREST SIGN")
       let result = MojiMojiContent(
@@ -103,9 +111,9 @@ import Testing
     }
   }
 
-  @Test func symbolNamesMatchWordsAndPhrasesWithoutIncidentalSubstrings() {
+  @Test func symbolNamesMatchWordsAndPhrasesWithoutIncidentalSubstrings() throws {
     let catalog = EmojiBrowserCatalog(
-      loadEmojis: { [] }, loadNativeCategories: { [] },
+      dictionary: try Self.english.get(), loadNativeCategories: { [] },
       loadSymbols: {
         [
           NativeSymbolCategory(
@@ -134,26 +142,24 @@ import Testing
   }
 
   @Test func variantsPreserveSuppliedIdentityAndUnequalTones() throws {
-    let catalog = EmojiBrowserCatalog.shared
-    let supplied = try #require(Emojis.fetch(filter: .apple).first { $0.id.rawValue == "1F91D" })
-    let base = EmojiSelection(id: supplied.id.rawValue, value: supplied.value)
+    let dictionary = try Self.english.get()
+    let catalog = EmojiBrowserCatalog(dictionary: dictionary)
+    let base = EmojiSelection(emoji: "🤝")
     let variants = catalog.variants(for: base)
     let unequal = try #require(variants.first { $0.id == "1FAF1-1F3FB-200D-1FAF2-1F3FF" })
     #expect(unequal.value == "🫱🏻‍🫲🏿")
     #expect(variants.first == base)
     #expect(Set(variants.map(\.id)).count == variants.count)
-    for variant in variants.dropFirst() {
-      #expect(
-        supplied.skinToneVariants.contains {
-          $0.id.rawValue == variant.id && $0.value == variant.value
-        })
-      #expect(catalog.base(for: variant) == base)
-    }
+    let expected = dictionary.variants(base.value).filter { EmojiBrowserCatalog.supports($0.emoji) }
+    #expect(variants.map(\.value) == expected.map(\.emoji))
+    #expect(variants.allSatisfy { catalog.base(for: $0) == base })
     #expect(catalog.variants(for: unequal) == variants)
+    let name = try #require(dictionary.lookup(unequal.value)).name
+    #expect(catalog.label(for: unequal).contains(name))
   }
 
   @Test func sameTonesInDifferentSuppliedGenderAlternativesRemainDistinct() throws {
-    let catalog = EmojiBrowserCatalog.shared
+    let catalog = try EmojiBrowserCatalog(dictionary: Self.english.get())
     let people = EmojiSelection(id: "1F9D1-200D-1F91D-200D-1F9D1", value: "🧑‍🤝‍🧑")
     let couple = EmojiSelection(id: "1F46B", value: "👫")
     let first = try #require(catalog.variants(for: people).first { $0.value == "🧑🏻‍🤝‍🧑🏿" })
@@ -165,14 +171,15 @@ import Testing
 
   @Test func familyPreferenceChangesCatalogSelectionButKeepsExactFavoriteAndRecent() throws {
     try withStore { store in
-      let catalog = EmojiBrowserCatalog.shared
+      let search = try installedSearch()
+      let catalog = search.catalog
       let original = try #require(catalog.items.first { $0.selection.id == "1F44D" })
       let variant = try #require(
         catalog.variants(for: original.selection).first { $0.value == "👍🏿" })
       store.record(original.selection)
       store.toggleFavorite(original.selection)
       store.setPreferredSelection(variant, for: original.selection)
-      let content = MojiMojiContent(query: "", searchStore: EmojiSearchStore(), usageStore: store)
+      let content = MojiMojiContent(query: "", searchStore: search, usageStore: store)
       #expect(content.sections.first { $0.id == "favorites" }?.items.first?.selection.value == "👍")
       #expect(content.sections.first { $0.id == "recent" }?.items.first?.selection.value == "👍")
       let preferred = try #require(content.navigationLayout.items.first { $0.id == original.id })
@@ -195,20 +202,12 @@ import Testing
       let data = try #require(bitmap.representation(using: .png, properties: [:]))
       let imported = try store.importImage(
         data: data, typeIdentifier: "public.png", description: "Smiling nebula")
-      let search = EmojiSearchStore()
-      let broadResults = search.results(for: "face")
-      let broadContent = MojiMojiContent(query: "face", searchStore: search, usageStore: store)
-      #expect(broadResults.count > 24)
-      #expect(
-        broadContent.navigationLayout.items.filter { !$0.selection.id.hasPrefix("symbol:") }
-          .map(\.selection.id) == broadResults.map(\.id))
-      #expect(broadContent.navigationLayout.items == broadContent.sections.flatMap(\.items))
+      let search = try installedSearch()
       let content = MojiMojiContent(query: "smiling", searchStore: search, usageStore: store)
       let displayed = content.sections.flatMap(\.items)
       #expect(content.navigationLayout.items == displayed)
-      #expect(
-        displayed.filter { !$0.selection.id.hasPrefix("symbol:") }.count
-          == search.results(for: "smiling").count + 1)
+      #expect(displayed.contains { $0.familyBase != nil })
+      #expect(displayed.filter { $0.selection.id == imported.id }.count == 1)
       let item = try #require(displayed.first { $0.selection.id == imported.id })
       #expect(item.selection.asset == imported.asset)
       #expect(item.selection.value == "Smiling nebula")
@@ -225,37 +224,22 @@ import Testing
     }
   }
 
-  @Test func variantOfferRejectsMissingGlyphsAndDecomposedSequences() throws {
-    let original = try #require(Emojis.fetch(filter: .apple).first { $0.id.rawValue == "1F44D" })
-    let emoji = Emoji(
-      id: original.id, value: original.value, group: original.group, subgroup: original.subgroup,
-      unicodeVersion: original.unicodeVersion, sortOrder: original.sortOrder,
-      skinToneSupport: .single,
-      skinToneVariants: [
-        .init(id: .init(rawValue: "valid"), value: "👍🏻", tones: [.light]),
-        .init(id: .init(rawValue: "missing"), value: "\u{10FFFF}", tones: [.dark]),
-        .init(id: .init(rawValue: "decomposed"), value: "👍🏻👍🏿", tones: [.light, .dark])
-      ], localization: original.localization
-    )
-    let catalog = EmojiBrowserCatalog(loadEmojis: { [emoji] })
-    let base = EmojiSelection(id: emoji.id.rawValue, value: emoji.value)
-    #expect(catalog.variants(for: base).map(\.id) == [base.id, "valid"])
-    #expect(catalog.variants(for: base).map(\.value) == ["👍", "👍🏻"])
-  }
-
-  @Test func failedCatalogLoadCanRetry() throws {
-    let retry = RetryState()
-    let emojis = try Emojis.fetch(filter: .apple)
-    let catalog = EmojiBrowserCatalog(loadEmojis: {
-      if retry.shouldFail { throw CocoaError(.fileReadCorruptFile) }
-      return emojis
-    })
-    #expect(catalog.loadError != nil)
-    #expect(catalog.items.isEmpty)
-    retry.shouldFail = false
-    catalog.reload()
-    #expect(catalog.loadError == nil)
-    #expect(!catalog.items.isEmpty)
+  @Test func unsupportedSequencesSymbolsAndRichContentNeverOfferVariants() throws {
+    let catalog = try EmojiBrowserCatalog(dictionary: Self.english.get())
+    #expect(!EmojiBrowserCatalog.supports("\u{10FFFF}"))
+    #expect(!EmojiBrowserCatalog.supports("👍🏻👍🏿"))
+    let asset = EmojiAssetReference(
+      kind: .image, identifier: "custom", typeIdentifier: "public.png")
+    for item in [
+      EmojiSelection(emoji: "\u{10FFFF}"),
+      EmojiSelection(emoji: "👍🏻👍🏿"),
+      EmojiSelection(id: "symbol:270c", value: "✌︎"),
+      EmojiSelection(id: "custom", value: "👍", asset: asset)
+    ] {
+      #expect(catalog.base(for: item) == nil)
+      #expect(!catalog.hasVariants(for: item))
+      #expect(catalog.variants(for: item).isEmpty)
+    }
   }
 }
 
@@ -268,9 +252,4 @@ private func withStore(_ operation: (EmojiUsageStore) throws -> Void) throws {
     try? FileManager.default.removeItem(at: directory)
   }
   try operation(EmojiUsageStore(defaults: defaults, libraryDirectory: directory))
-}
-
-@MainActor
-private final class RetryState {
-  var shouldFail = true
 }

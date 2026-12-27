@@ -1,3 +1,4 @@
+import EmojiDictionary
 import Foundation
 
 final class MojiMojiContent {
@@ -19,22 +20,19 @@ final class MojiMojiContent {
 
   let sections: [Section]
   let categories: [Category]
-  private(set) var hasLeadingMatch = false
+  private(set) var isPreparing = false
 
   private(set) lazy var navigationLayout = MojiMojiNavigationLayout(
     sections: sections, columnCount: EmojiPickerMetrics.columnCount)
 
-  /// Each picker owns one snapshot. Arrow keys, submission and drawing consume the
-  /// same items until the query, source results, page or underlying data changes.
   final class Cache {
     struct Key: Equatable {
       let query: String
       let page: Int
       let indexRevision: UInt
       let preparing: Bool
-      let catalogRevision: UInt
       let libraryRevision: UInt
-      let localeIdentifier: String
+      let includeSensitive: Bool
       let providers: Set<EmojiSearchProvider>
       let responses: [EmojiSearchProviderResult]
     }
@@ -42,9 +40,7 @@ final class MojiMojiContent {
     private var last: (key: Key, content: MojiMojiContent)?
 
     func snapshot(for key: Key, make: () -> MojiMojiContent) -> MojiMojiContent {
-      if let last, last.key == key {
-        return last.content
-      }
+      if let last, last.key == key { return last.content }
       let content = make()
       last = (key, content)
       return content
@@ -55,11 +51,11 @@ final class MojiMojiContent {
 
   init(
     query: String, searchStore: EmojiSearchStore, usageStore: EmojiUsageStore,
-    catalog: EmojiBrowserCatalog = .shared, page: Int = 0, allowsRichContent: Bool = true,
-    defaultSkinTone: DefaultSkinTone = .yellow,
-    enabledSearchProviders: Set<EmojiSearchProvider> = [],
+    page: Int = 0, allowsRichContent: Bool = true, defaultSkinTone: DefaultSkinTone = .yellow,
+    includeSensitive: Bool = true, enabledSearchProviders: Set<EmojiSearchProvider> = [],
     providerResults: [EmojiSearchProviderResult] = []
   ) {
+    let catalog = searchStore.catalog
     categories = Self.categories(
       catalog: catalog, usageStore: usageStore, page: page, allowsRichContent: allowsRichContent)
     guard let query = EmojiSearchQuery.normalized(query) else {
@@ -67,88 +63,66 @@ final class MojiMojiContent {
       return
     }
     if !query.isEmpty {
-      let keywords = searchStore.lookup(query)
-      let imported: [MojiMojiItem]
-      if allowsRichContent {
-        let term = EmojiSearchNormalization.normalize(query)
-        let matchWordBoundaries =
-          !keywords.strong.isEmpty && term.utf8.allSatisfy { (97...122).contains($0) || $0 == 32 }
-        let wordQuery = keywords.isWordPrefix ? " \(term)" : " \(term) "
-        imported = usageStore.matchingImports(term)
-          .compactMap { selection in
-            let title = EmojiSearchNormalization.normalize(selection.value)
-            if matchWordBoundaries && title != term {
-              let words = EmojiSearchNormalization.tokens(inNormalized: title)
-                .joined(separator: " ")
-              guard " \(words) ".contains(wordQuery) else { return nil }
-            }
-            return MojiMojiItem(
-              id: "search:\(selection.id)", selection: selection,
-              accessibilityLabel: selection.value)
-          }
-      } else {
-        imported = []
-      }
-      let cloud =
-        keywords.literal == nil
-        ? EmojiSearchProvider.allCases.filter(enabledSearchProviders.contains) : []
-      let hasStrongKeywords = !keywords.strong.isEmpty
-      hasLeadingMatch = hasStrongKeywords || !imported.isEmpty
+      let response = searchStore.results(for: query, includeSensitive: includeSensitive)
+      isPreparing = response.isPending
+      let hits = response.matches
+      let literal = hits.first?.kind == "emoji"
+      let hasWholeMatch = hits.contains { $0.via == nil }
 
-      func item(for result: EmojiSearchResult) -> MojiMojiItem {
-        var item = MojiMojiItem.searchResult(result)
-        item.familyBase = catalog.base(for: item.selection)
-        if result.id == keywords.literal?.id {
-          guard item.familyBase != nil else { return item }
-          return MojiMojiItem(
-            id: item.id, selection: item.selection,
-            accessibilityLabel: catalog.label(for: item.selection), familyBase: item.familyBase)
-        }
-        return catalog.preferredItem(
-          item, usageStore: usageStore, defaultSkinTone: defaultSkinTone)
+      func item(
+        _ glyph: String, base: String, name: String, source: String, exact: Bool
+      ) -> MojiMojiItem {
+        let selection = EmojiSelection(emoji: glyph)
+        let item = MojiMojiItem(
+          id: "\(source):\(selection.id)", selection: selection,
+          accessibilityLabel: "\(name) \(glyph)",
+          familyBase: EmojiSelection(emoji: base))
+        if exact || glyph != base { return item }
+        return catalog.preferredItem(item, usageStore: usageStore, defaultSkinTone: defaultSkinTone)
       }
 
       func cloudSection(_ provider: EmojiSearchProvider) -> Section? {
         let result = providerResults.first { $0.provider == provider }
         guard result?.issue == nil else { return nil }
-        var seenFamilies = Set<String>()
-        var seenSelections = Set<String>()
+        let source = "provider:\(provider.rawValue)"
+        var seen = Set<String>()
         let items = (result?.matches ?? [])
           .compactMap { match -> MojiMojiItem? in
-            guard let found = searchStore.result(id: match.id) else { return nil }
-            let hit = item(for: found)
-            guard seenFamilies.insert(hit.familyBase?.id ?? found.id).inserted,
-              seenSelections.insert(hit.selection.id).inserted
+            guard let entry = searchStore.dictionary?.lookup(match.value),
+              entry.group != "Component", seen.insert(entry.base).inserted,
+              EmojiBrowserCatalog.supports(entry.emoji)
             else { return nil }
-            return MojiMojiItem(
-              id: "provider:\(provider.rawValue):\(hit.id)", selection: hit.selection,
-              accessibilityLabel: hit.accessibilityLabel, familyBase: hit.familyBase)
+            return item(
+              entry.emoji, base: entry.base, name: entry.name, source: source, exact: false)
           }
         let pending = result?.isPending ?? true
-        let waitingForIndex = searchStore.isPreparing && result?.matches.isEmpty == false
-        guard !items.isEmpty || pending || result?.isLoading == true || waitingForIndex else {
-          return nil
-        }
+        guard !items.isEmpty || pending || result?.isLoading == true else { return nil }
         return Section(
-          id: "provider:\(provider.rawValue)", title: provider.sourceName,
-          items: items, cloudProvider: provider, isLoading: items.isEmpty,
-          isPending: items.isEmpty && pending)
+          id: source, title: provider.sourceName, items: items, cloudProvider: provider,
+          isLoading: items.isEmpty, isPending: items.isEmpty && pending)
       }
 
-      var searchSections = cloud.compactMap(cloudSection)
-      var local = keywords.all.map(item(for:))
-      if !imported.isEmpty {
-        local.insert(contentsOf: imported, at: min(keywords.exact.count, local.count))
+      var searchSections =
+        literal
+        ? []
+        : EmojiSearchProvider.allCases
+          .filter(enabledSearchProviders.contains).compactMap(cloudSection)
+      var local = hits.map { hit in
+        let name = searchStore.dictionary?.lookup(hit.emoji)?.name ?? hit.name
+        return item(hit.emoji, base: hit.base, name: name, source: "search", exact: literal)
       }
-      if keywords.literal == nil {
-        local.append(
-          contentsOf: catalog.symbols(
-            matching: query, hasStrongKeywords: hasStrongKeywords && !keywords.isWordPrefix))
+      if !literal {
+        if allowsRichContent {
+          let saved = Self.savedItems(
+            query, usageStore: usageStore,
+            hasHits: !hits.isEmpty, hasWholeMatch: hasWholeMatch)
+          local.insert(contentsOf: saved, at: hits.prefix { $0.via == nil }.count)
+        }
+        local.append(contentsOf: catalog.symbols(matching: query, hasStrongKeywords: hasWholeMatch))
       }
-      if !local.isEmpty || searchStore.isResolvingLanguage {
+      if !local.isEmpty {
         let title = searchSections.isEmpty ? "" : String(localized: "Local")
-        searchSections.append(
-          Section(id: "search", title: title, items: local, isLoading: local.isEmpty))
+        searchSections.append(Section(id: "search", title: title, items: local))
       }
       sections = searchSections
       return
@@ -190,6 +164,27 @@ final class MojiMojiContent {
       imports.filter(usageStore.isGenmoji))
     sections += catalogSections
     self.sections = sections
+  }
+
+  private static func savedItems(
+    _ query: String, usageStore: EmojiUsageStore, hasHits: Bool, hasWholeMatch: Bool
+  ) -> [MojiMojiItem] {
+    let term = PickerText.normalized(query)
+    let words = PickerText.words(term)
+    let matchBoundaries =
+      hasHits && !words.isEmpty
+      && words.utf8.allSatisfy {
+        (97...122).contains($0) || $0 == 32
+      }
+    let phrase = hasWholeMatch ? " \(words) " : " \(words)"
+    return usageStore.matchingImports(term)
+      .compactMap { selection in
+        if matchBoundaries && !" \(PickerText.words(selection.value)) ".contains(phrase) {
+          return nil
+        }
+        return MojiMojiItem(
+          id: "search:\(selection.id)", selection: selection, accessibilityLabel: selection.value)
+      }
   }
 
   private static func categories(

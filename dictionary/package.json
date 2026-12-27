@@ -1,0 +1,37 @@
+{
+  "name": "emoji-dictionary",
+  "version": "1.0.0",
+  "description": "A searchable, offline, multilingual emoji lexicon",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/dictionary.mjs",
+    "./multilingual": "./src/multilingual.mjs",
+    "./node": "./tools/load.mjs",
+    "./packs/*.json.gz": "./build/*.json.gz",
+    "./notices": "./build/NOTICES.txt"
+  },
+  "files": [
+    "src/*.mjs",
+    "tools/load.mjs",
+    "tools/search.mjs",
+    "build/??.json.gz",
+    "build/???.json.gz",
+    "build/??.entries.json.gz",
+    "build/???.entries.json.gz",
+    "build/NOTICES.txt",
+    "NOTICE",
+    "LICENSE",
+    "licenses/*.txt"
+  ],
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build-swift": "node tools/swift-pack.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run build && npm test && node tools/swift-pack.mjs --check && node tests/package.mjs",
+    "check-swift": "swift test -c release && node tests/parity.mjs",
+    "prepack": "npm run build",
+    "search": "node tools/search.mjs"
+  }
+}

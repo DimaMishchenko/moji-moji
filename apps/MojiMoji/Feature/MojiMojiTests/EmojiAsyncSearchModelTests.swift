@@ -386,8 +386,8 @@ extension EmojiAsyncSearchModel {
     #expect(model.matches(for: "cat", localeIdentifier: "en") == [Self.cat])
   }
 
-  private static let cat = EmojiSearchMatch(id: "1F408", value: "🐈", score: 0.9)
-  private static let dog = EmojiSearchMatch(id: "1F415", value: "🐕", score: 0.8)
+  private static let cat = EmojiSelection(emoji: "🐈")
+  private static let dog = EmojiSelection(emoji: "🐕")
 
   private func waitUntil(_ condition: () -> Bool) async throws {
     let deadline = ContinuousClock.now + .seconds(2)
@@ -414,13 +414,13 @@ private final class SearchClockFixture {
 
 private actor SearchRecorder {
   private(set) var calls: [SearchCall] = []
-  private let result: [EmojiSearchMatch]
+  private let result: [EmojiSelection]
 
-  init(result: [EmojiSearchMatch]) {
+  init(result: [EmojiSelection]) {
     self.result = result
   }
 
-  func search(_ query: String, _ locale: String) -> [EmojiSearchMatch] {
+  func search(_ query: String, _ locale: String) -> [EmojiSelection] {
     calls.append(SearchCall(query: query, locale: locale))
     return result
   }
@@ -428,15 +428,15 @@ private actor SearchRecorder {
 
 private actor SearchProviderFixture {
   private(set) var calls: [SearchCall] = []
-  private var continuations: [Int: CheckedContinuation<[EmojiSearchMatch], Error>] = [:]
+  private var continuations: [Int: CheckedContinuation<[EmojiSelection], Error>] = [:]
 
-  func search(_ query: String, _ locale: String) async throws -> [EmojiSearchMatch] {
+  func search(_ query: String, _ locale: String) async throws -> [EmojiSelection] {
     let index = calls.count
     calls.append(SearchCall(query: query, locale: locale))
     return try await withCheckedThrowingContinuation { continuations[index] = $0 }
   }
 
-  func complete(_ index: Int, with result: Result<[EmojiSearchMatch], Error>) {
+  func complete(_ index: Int, with result: Result<[EmojiSelection], Error>) {
     continuations.removeValue(forKey: index)?.resume(with: result)
   }
 

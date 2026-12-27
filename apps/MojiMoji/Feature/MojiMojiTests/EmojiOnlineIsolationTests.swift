@@ -24,7 +24,7 @@ struct EmojiOnlineIsolationTests {
             body: ["error": ["code": "subscription_sharing_usage_limit_exceeded"]])
         }
         return #"{"emojis":["☕"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
     settings.selectChatGPTAccount(account.id)
     settings.enable(EmojiSearchConnection(chatGPTAccount: account.id))
@@ -276,7 +276,8 @@ struct EmojiOnlineIsolationTests {
       },
       readKey: { _, _ in
         calls.withLock { $0.isEmpty ? "original-key" : "replacement-key" }
-      }, openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0))
+      }, openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0),
+      mapping: { try EmojiCatalogMapping.test })
     let model = try #require(
       services.models(settings: settings, prefilled: true).first { $0.provider == .openAI })
     await model.request(query: "cat", localeIdentifier: "en")
@@ -317,7 +318,7 @@ struct EmojiOnlineIsolationTests {
         #expect(input["model"] as? String == "fixture-balanced")
         await paused.block()
         return #"{"emojis":["🔬"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
     settings.selectChatGPTAccount(account.id)
     settings.chatGPTModel = "fixture-balanced"
@@ -339,7 +340,8 @@ struct EmojiOnlineIsolationTests {
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(request.value(forHTTPHeaderField: "x-api-key") == "anthropic-key")
         return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
-      }, readKey: { _, provider in "\(provider.rawValue)-key" })
+      }, readKey: { _, provider in "\(provider.rawValue)-key" },
+      mapping: { try EmojiCatalogMapping.test })
     let sources = services.models(settings: settings, prefilled: true)
     #expect(sources.map(\.provider) == [.chatGPT, .openAI, .anthropic])
     let tasks = sources.map { source in
@@ -436,7 +438,7 @@ struct EmojiOnlineIsolationTests {
       readKey: { _, provider in
         reads.append(provider)
         return provider == .openAI ? "openai-fixture" : "anthropic-fixture"
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     for provider in [EmojiSearchProvider.openAI, .chatGPT, .anthropic, .openAI] {
       if provider == .chatGPT {
         settings.configureTestConnections([])
@@ -477,7 +479,7 @@ struct EmojiOnlineIsolationTests {
       stream: { _ in
         await paused.block()
         return #"{"emojis":["☕"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
     settings.configureTestConnections([provider])
     if provider == .chatGPT {
@@ -489,7 +491,7 @@ struct EmojiOnlineIsolationTests {
         await paused.block()
         return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
       },
-      readKey: { _, _ in "fixture-key" })
+      readKey: { _, _ in "fixture-key" }, mapping: { try EmojiCatalogMapping.test })
     let model = try #require(
       services.models(settings: settings).first { $0.provider == provider })
     let first = Task { await model.request(query: "coffee", localeIdentifier: "en") }

@@ -1,0 +1,55 @@
+general	věc|věci|věcí|předmět|předměty|předmětů|objekt|objekty|symbol|symboly|znak|znaky|ikona|ikony|ikonka|ikonky|emoji|emodži|emotikona|emotikony|nápad|nápady|něco|cokoli|cokoliv|ukaž|ukaž mi|najdi|hledám|chci
+link	který|která|které|kteří|kterých|kterým|co|které jsou|která jsou|které žijí v|žijící v|žije v|žijí v|a|i|nebo|s|se|pro|v|ve|na|pod|nad|od|z|ze|do|o|jako
+animal	zvíře|zvířata|zvířat|zvířátko|zvířátka|zvířátek|živočich|živočichové|živočichů|tvor|tvorové|fauna|divoká zvířata
+mammal	savec|savci|savců|savce
+bird	pták|ptáci|ptáků|ptáček|ptáčci|ptáčky|ptáčků|ptactvo
+reptile	plaz|plazi|plazů|plazy|reptilie
+bug	hmyz|hmyzu|brouk|brouci|brouky|brouků|brouček|broučci|hmyzák
+fish	ryba|ryby|ryb|rybka|rybky|rybička|rybičky|rybiček
+pet	mazlíček|mazlíčci|mazlíčků|domácí mazlíček|domácí mazlíčci|domácí mazlíčky|domácích mazlíčků|domácí zvíře|domácí zvířata|domácích zvířat
+farm	farma|farmy|farmě|farem|statek|statky|statku|hospodářské zvíře|hospodářská zvířata|hospodářských zvířat|dobytek|farmářský|farmářská|farmářské
+forest	les|lesy|lesů|lese|lesní|lesních|hvozd|hvozdy|lesní porost
+sea	moře|moří|mořský|mořská|mořské|mořských|oceán|oceány|oceánů|oceánu|oceánský|oceánská|oceánské|pod vodou|podvodní|podmořský|podmořská|podmořské|vodní|vodních
+fly	létá|létají|lítá|lítají|létající|lítající|umí létat|umějí létat|dokáže létat|dokážou létat|může létat|mohou létat|schopný létat|schopná létat|schopné létat|létavý|létavá|létavé|umějící létat|zvládá létat|zvládají létat
+plant	rostlina|rostliny|rostlin|rostlinka|rostlinky|zeleň|flóra|vegetace|rostlinný|rostlinná|rostlinné
+flower	květina|květiny|květin|kytka|kytky|kytek|květ|květy|květů|květinový|květinová|květinové
+tree	strom|stromy|stromů|stromek|stromky|stromků|stromeček|stromečky
+fruit	ovoce|plod|plody|plodů|ovocný|ovocná|ovocné
+vegetable	zelenina|zeleniny|zelenin|zeleninový|zeleninová|zeleninové
+food	jídlo|jídla|jídel|potrava|potraviny|potravina|pokrm|pokrmy|jedlý|jedlá|jedlé|k jídlu|něco k jídlu
+drink	nápoj|nápoje|nápojů|pití|k pití|něco k pití
+sweet	sladkost|sladkosti|sladkostí|sladké|sladká|sladký|sladkého|dezert|dezerty|dezertů|moučník|moučníky
+baking	pečivo|pečiva|pekařský výrobek|pekařské výrobky|pekárna|pekárny|chléb|chleba|sladké pečivo|pečené výrobky
+vehicle	vozidlo|vozidla|vozidel|dopravní prostředek|dopravní prostředky|dopravních prostředků|doprava|přeprava|vozidlem|auto|auta
+boat	loď|lodě|lodí|loďka|loďky|loděk|člun|čluny|plavidlo|plavidla|plavidel
+building	budova|budovy|budov|stavba|stavby|staveb|stavení|architektura|dům|domy
+weather	počasí|povětrnostní podmínky|povětrnostní jevy|meteorologické jevy
+space	vesmír|vesmíru|vesmírný|vesmírná|vesmírné|kosmos|kosmický|kosmická|kosmické|astronomie|astronomický|astronomická|astronomické|kosmický prostor
+sport	sport|sporty|sportů|sportovní|sportovní disciplína|sportovní disciplíny|sportovní hry
+ball	míč|míče|míčů|míček|míčky|míčků|balón na hraní|balon na hraní
+game	hra|hry|her|desková hra|deskové hry|videohra|videohry|počítačová hra|počítačové hry|herní
+instrument	hudební nástroj|hudební nástroje|hudebních nástrojů
+music	hudba|hudby|muzika|muziky|hudební|melodie|písnička|písničky
+clothes	oblečení|oděv|oděvy|oděvů|šaty|šatstvo|ošacení|svršek|svršky|oděvní doplněk|oděvní doplňky
+shoes	bota|boty|bot|botička|botičky|obuv|obuvi|obutí
+hat	pokrývka hlavy|pokrývky hlavy|pokrývek hlavy|čepice|čepic|klobouk|klobouky|klobouků
+bag	taška|tašky|tašek|kabelka|kabelky|kabelek|brašna|brašny|zavazadlo|zavazadla
+tool	nástroj|nástroje|nástrojů|nářadí|náčiní|pracovní nástroj|pracovní nástroje
+tech	technika|technologie|technologií|elektronika|elektronický|elektronická|elektronické|zařízení|přístroj|přístroje|přístrojů|gadget|gadgety|elektronická zařízení
+office	kancelář|kanceláře|kanceláří|kancelářský|kancelářská|kancelářské|kancelářské potřeby|kancelářské pomůcky
+school	škola|školy|škol|škole|školní|školní potřeby|školní pomůcky|učební pomůcky
+science	věda|vědy|vědecký|vědecká|vědecké|vědecký výzkum
+medical	medicína|lékařství|lékařský|lékařská|lékařské|zdravotnictví|zdravotnický|zdravotnická|zdravotnické|zdravotní péče|lék|léky|léčiva
+money	peníze|peněz|peníz|penízky|hotovost|finance|finanční|peněžní|prachy
+heart	srdce|srdcí|srdíčko|srdíčka|srdíček
+face	obličej|obličeje|obličejů|tváře|tváří|smajlík|smajlíky|smajlíků|výraz tváře|výrazy tváře|výraz obličeje|výrazy obličeje|mimika
+hand	ruka|ruce|rukou|dlaň|dlaně|dlaní|gesto|gesta|gest|gesto rukou|gesta rukou|gesto ruky
+person	člověk|lidé|lidí|lidi|osoba|osoby|osob|postava|postavy|postavička|postavičky
+job	práce|povolání|profese|profesí|zaměstnání|kariéra|kariéry|pracovní pozice|řemeslo|řemesla
+clock	hodiny|hodin|hodinky|hodinek|nástěnné hodiny|náramkové hodinky
+shape	tvar|tvary|tvarů|geometrický tvar|geometrické tvary|geometrický útvar|geometrické útvary
+arrow	šipka|šipky|šipek|směrová šipka|směrové šipky
+summer	léto|v létě|letní|letního|letní období
+winter	zima|v zimě|zimní|zimního|zimní období|chladné počasí
+spring	jaro|na jaře|jarní|jarního|jarní období
+autumn	podzim|na podzim|podzimní|podzimního|podzimní období

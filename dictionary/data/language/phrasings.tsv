@@ -1,0 +1,402 @@
+ar	start	أنا مش|مش
+ar	start	أنا مو|مو
+ar	start	أنا عندي|عندي
+ar	start	أنا عايز|عايز
+ar	start	أنا عايزة|عايزة
+ar	start	أنا بدي|بدي
+ar	start	أنا حاسس|حاسس
+ar	start	أنا حاسة|حاسة
+ar	word	مش|مو|مب
+ar	word	ما في|مافي|ما فيه|مافيه
+ar	word	مفيش|مافيش|ما فيش
+ar	word	النهارده|النهاردة
+ar	word	دلوقتي|دلوقت
+ar	word	علشان|عشان
+ar	word	كده|كدا
+ar	degree	جدا|كتير|أوي
+bn	start	আমার একটা|আমার একটি
+bn	word	একটা|একটি
+bn	word	এত|এতো
+bn	word	কোনো|কোনও
+bn	word	ভালো|ভাল
+bn	word	নাই|নেই
+bn	word	amar|amr
+bn	word	ami|aami
+bn	word	tumi|tmi
+bn	word	tomar|tmr
+bn	word	khub|khoob
+bn	word	bhalo|valo
+bn	word	lagche|lagchhe
+bn	degree	খুব|খুবই|একটু|অনেক|একদম|khub|khoob|ektu
+cs	start	já jsem|jsem
+cs	start	já mám|mám
+cs	start	já nemám|nemám
+cs	start	já chci|chci
+cs	start	já nechci|nechci
+cs	start	já jdu|jdu
+cs	start	já už|už
+cs	start	já nevím|nevím
+cs	word	jsi|seš
+cs	word	potřebuji|potřebuju
+cs	word	miluji|miluju
+cs	word	děkuji|děkuju
+cs	word	pracuji|pracuju
+cs	word	dnes|dneska
+cs	word	teď|teďka
+cs	word	taky|také
+cs	word	pořád|furt
+cs	degree	fakt|opravdu|strašně|hrozně|hodně|trochu|trošku|moc
+de	start	ich bin|bin
+de	start	ich habe|ich hab|habe|hab
+de	start	ich hätte|ich hätt
+de	start	ich fühle|ich fühl
+de	start	ich freue|ich freu
+de	start	ich brauche|ich brauch
+de	start	ich möchte|ich möcht
+de	start	ich denke|ich denk
+de	start	ich liebe|ich lieb
+de	start	ich glaube|ich glaub
+de	start	ich stehe|ich steh
+de	start	ich mache|ich mach
+de	start	ich gehe|ich geh
+de	start	ich komme|ich komm
+de	start	wie geht es|wie geht's
+de	start	geht es|geht's
+de	start	das ist|das is
+de	word	nicht|nich|net
+de	word	gerade|grad
+de	word	ein bisschen|n bisschen
+de	word	auf dem|aufm
+de	word	auf das|aufs
+de	word	in das|ins
+de	word	zu dem|zum
+de	word	zu der|zur
+de	word	bei dem|beim
+de	word	von dem|vom
+de	degree	sehr|total|echt|so|richtig|ziemlich|ein bisschen
+en	start	I am feeling|I'm feeling|I feel|feeling|feel
+en	start	I am|I'm
+en	start	I am not|I'm not|I ain't|ain't|am not
+en	start	I do not feel|I don't feel|not feeling
+en	start	I have|I've
+en	start	I will|I'll
+en	start	I would|I'd
+en	start	you are|you're|ur
+en	start	you have|you've
+en	start	you will|you'll
+en	start	he is|he's
+en	start	she is|she's
+en	start	we are|we're
+en	start	we have|we've
+en	start	we will|we'll
+en	start	they are|they're
+en	start	they have|they've
+en	start	they will|they'll
+en	start	it is|it's
+en	start	it will|it'll
+en	start	that is|that's
+en	start	what is|what's
+en	start	there is|there's
+en	start	here is|here's
+en	start	who is|who's
+en	start	how is|how's
+en	start	where is|where's
+en	start	let us|let's
+en	start	let me|lemme
+en	start	give me|gimme
+en	word	cannot|can not|can't
+en	word	could not|couldn't
+en	word	will not|won't
+en	word	would not|wouldn't
+en	word	should not|shouldn't
+en	word	do not|don't
+en	word	does not|doesn't
+en	word	did not|didn't
+en	word	is not|isn't
+en	word	was not|wasn't
+en	word	are not|aren't
+en	word	were not|weren't
+en	word	have not|haven't
+en	word	has not|hasn't
+en	word	had not|hadn't
+en	word	must not|mustn't
+en	word	could have|could've
+en	word	would have|would've
+en	word	should have|should've
+en	word	going to|gonna
+en	word	want to|wanna
+en	word	got to|gotta
+en	word	kind of|kinda
+en	word	sort of|sorta
+en	word	a lot|alot
+en	word	right now|rn
+en	word	please|pls|plz
+en	word	okay|ok
+en	word	because|bc|cuz
+en	degree	very|really|so|super|a little|a little bit|a bit|quite
+es	start	yo estoy|estoy
+es	start	yo soy|soy
+es	start	yo quiero|quiero
+es	start	yo tengo|tengo
+es	start	yo voy|voy
+es	start	yo me siento|me siento
+es	start	yo necesito|necesito
+es	start	yo no|no
+es	start	yo te|te
+es	start	yo me|me
+es	word	por favor|porfa|porfi
+es	word	también|tmb|tb
+es	word	para el|pa'l
+es	word	para|pa
+es	word	porque|pq|xq
+es	word	que|q
+es	degree	muy|tan|súper|re|un poco|un poquito
+fil	start	ikaw ay|ika'y
+fil	start	ako ay|ako'y
+fil	start	tayo ay|tayo'y
+fil	start	ito ay|ito'y
+fil	start	anong|ano ang
+fil	start	sinong|sino ang
+fil	start	nasaan ang|nasa'n ang|asan ang
+fil	start	sa akin|sa'kin
+fil	word	hindi|di
+fil	word	huwag|wag
+fil	word	iyan|yan
+fil	word	iyang|yang
+fil	word	iyon|yun|yon
+fil	word	iyong|yung
+fil	word	rin|din
+fil	word	daw|raw
+fil	word	sa iyo|sa'yo
+fil	word	sa atin|sa'tin
+fil	word	lang|lamang
+fil	word	naman|nmn
+fil	word	kasi|kc
+fil	word	bakit|bkt
+fil	word	puwede|pwede
+fil	word	kuwento|kwento
+fil	degree	sobrang|napaka|talagang|medyo
+fr	start	je suis|j'suis|chuis
+fr	start	je vais|j'vais
+fr	start	je veux|j'veux
+fr	start	je peux|j'peux
+fr	start	je dois|j'dois
+fr	start	je sais|j'sais
+fr	start	tu as|t'as
+fr	start	tu es|t'es
+fr	start	il y a|y a|y'a
+fr	word	s'il te plaît|stp
+fr	word	s'il vous plaît|svp
+fr	word	quelque chose|qqch|qqchose
+fr	word	beaucoup|bcp
+fr	word	toujours|tjrs|tjs
+fr	word	maintenant|mtn
+fr	word	vraiment|vrmt
+fr	word	pourquoi|pk|pq
+fr	degree	très|tellement|vraiment|trop|super|un peu
+hi	start	मुझे|मेरे को|मुझको
+hi	start	तुम्हें|तुमको
+hi	start	ये तो|यह तो
+hi	start	मुझसे|मेरे से
+hi	start	mujhe|muje|mujhey|mere ko|mujhko|mjhe
+hi	start	tumhe|tumko|tumhein
+hi	start	main|mein|mai
+hi	word	यह|ये
+hi	word	वह|वो
+hi	word	क्यों|क्यूँ
+hi	word	nahi|nahin|nhi|nahee
+hi	word	bahut|bohot|bohut|bahot|bhot|bht
+hi	word	hai|h
+hi	word	hoon|hu|hun
+hi	word	kyun|kyu|kyon|kyoun
+hi	word	kya|kyaa
+hi	word	chahiye|chahie|chahiyeh|chaiye
+hi	word	raha|rha
+hi	word	rahi|rhi
+hi	word	gaya|gya
+hi	word	gayi|gai|gyi
+hi	word	aaj|aj
+hi	word	yaar|yar
+hi	degree	बहुत|बेहद|थोड़ा|एकदम|bahut|bohot|bhot|thoda
+id	start	saya|aku|gue|gua|gw
+id	start	kamu|lu|lo|loe|elu|engkau|kau
+id	start	aku lagi|gue lagi|saya sedang|gw lg
+id	start	aku ingin|aku mau|saya mau|aku pengin|aku pengen|gue pengen
+id	word	tidak|nggak|gak|enggak|ga|ngga|gk|tdk
+id	word	yang|yg
+id	word	dengan|dgn
+id	word	sudah|udah|udh|sdh
+id	word	belum|blm|belom
+id	word	lagi|lg
+id	word	sekarang|skrg
+id	word	jangan|jgn
+id	word	kalau|kalo|kl|klo
+id	word	bisa|bsa|bs
+id	word	karena|karna|krn
+id	word	banget|bgt|bangett
+id	word	untuk|utk
+id	word	ingin|pengen|pengin
+id	word	sama|sma|sm
+id	word	bagaimana|gimana|gmn
+id	word	begitu|gitu
+id	word	begini|gini
+id	word	saja|aja
+id	degree	sangat|agak|sedikit|beneran|benar benar|lumayan
+it	start	io sono|sono
+it	start	io non|non
+it	start	io mi|mi
+it	start	io ho|ho
+it	start	io voglio|voglio
+it	start	io sto|sto
+it	start	io ti|ti
+it	start	io vado|vado
+it	start	io lo|lo
+it	start	io devo|devo
+it	start	io posso|posso
+it	word	non|nn
+it	word	anche|anke
+it	word	che|ke
+it	word	perché|xché|xke|xk
+it	word	comunque|cmq
+it	word	tutto|tt
+it	word	grazie|grz
+it	word	bene|bn
+it	degree	davvero|molto|troppo|così|proprio|un po|tanto|veramente
+ko	start	나는|난|나
+ko	start	저는|전|저
+ko	start	너는|넌|너
+ko	start	내가|제가
+ko	start	우리는|우린
+ko	start	이건|이것은
+ko	start	그건|그것은
+ko	word	조금|좀
+ko	word	정말|진짜|진심
+ko	word	다 같이|다같이
+ko	word	같이|함께
+ko	word	어떻게|어케
+ko	degree	아주|매우|너무|정말|진짜|완전|엄청|조금
+nl	start	ik ben|'k ben|kben
+nl	start	ik heb|'k heb|kheb
+nl	start	ik ga|'k ga
+nl	start	ik wil|'k wil
+nl	start	ik weet|'k weet
+nl	start	ik moet|'k moet
+nl	start	ik voel me|ik voel mij
+nl	start	ik kan|'k kan
+nl	start	het is|'t is|tis
+nl	start	ik vind het|ik vind 't
+nl	word	het|'t
+nl	word	een|'n
+nl	word	mijn|m'n
+nl	word	zijn|z'n
+nl	word	even|effe|ff|eventjes
+nl	word	niet|nie
+nl	word	alsjeblieft|alsjeblief|alsje|ajb
+nl	word	alstublieft|aub
+nl	word	fijn|fijne
+nl	word	dank je|dankje
+nl	word	vandaag|vndg
+nl	word	misschien|mss
+nl	degree	heel|erg|echt|zo|super|een beetje|behoorlijk|heel erg
+pl	start	ja jestem|jestem
+pl	start	ja mam|mam
+pl	start	ja chcę|chcę
+pl	start	ja nie|nie
+pl	start	ja też|też
+pl	start	ja idę|idę
+pl	start	ja już|już
+pl	word	dziś|dzisiaj
+pl	word	dzięki|dziękuję
+pl	word	proszę|plis|plz
+pl	word	okej|ok
+pl	degree	bardzo|tak|naprawdę|trochę|strasznie|mega|super|mocno
+pt	start	eu estou|estou|tô|tou|eu tô|eu tou
+pt	start	eu sou|sou
+pt	start	eu quero|quero
+pt	start	eu tenho|tenho
+pt	start	eu vou|vou
+pt	start	eu sinto|sinto
+pt	start	eu preciso|preciso
+pt	start	eu não|não
+pt	start	eu te|te
+pt	start	você|cê|vc
+pt	start	vocês|vcs
+pt	word	está|tá
+pt	word	estamos|tamos
+pt	word	também|tb|tbm
+pt	word	por favor|pfv|pf
+pt	word	não|naum
+pt	degree	muito|bem|tão|super|um pouco|um pouquinho
+ru	start	я не|не
+ru	start	я уже|уже
+ru	start	я хочу|хочу
+ru	start	я могу|могу
+ru	start	я буду|буду
+ru	start	я жду|жду
+ru	start	я иду|иду
+ru	start	я люблю|люблю
+ru	word	сейчас|щас|щаз|счас
+ru	word	что|чё|чо
+ru	word	сегодня|сёдня
+ru	word	чтобы|чтоб
+ru	word	пожалуйста|пж|плиз|пжлст
+ru	word	спасибо|спс|спасиб
+ru	word	тебя|тя
+ru	word	вообще|ваще|вобще
+ru	word	окей|ок
+ru	degree	очень|оч|так|прям|прямо|немного|чуть чуть|реально
+tr	start	ben bir|ben bi
+tr	word	bir|bi
+tr	word	bir şey|bi şey|bişey|birşey
+tr	word	şu an|şuan
+tr	word	her şey|herşey
+tr	word	hiçbir şey|hiç bir şey
+tr	word	biraz|bir az|bi az
+tr	word	değil|deil|diil
+tr	word	değilim|deilim|diilim
+tr	word	tamam|tmm
+tr	word	teşekkürler|tşk|tşkler
+tr	word	lütfen|ltfn
+tr	word	selam|slm
+tr	word	merhaba|mrb
+tr	word	iyi ki|iyiki
+tr	word	geliyorum|geliyom
+tr	word	istiyorum|istiyom
+tr	degree	çok|bayağı|baya|biraz|gerçekten|aşırı
+uk	start	я не|не
+uk	start	я вже|вже|я уже|уже
+uk	start	я хочу|хочу
+uk	start	я можу|можу
+uk	start	я буду|буду
+uk	start	я чекаю|чекаю
+uk	start	я йду|йду|я іду|іду
+uk	start	я люблю|люблю
+uk	word	у мене|в мене
+uk	word	у нас|в нас
+uk	word	що|шо
+uk	word	щоб|щоби
+uk	word	зараз|зара
+uk	word	сьогодні|сьодні
+uk	word	дякую|дяки
+uk	word	будь ласка|пліз|будьласка
+uk	word	окей|ок
+uk	degree	дуже|так|трохи|трішки|прямо|аж|справді|реально
+vi	start	tôi|tui|mình|tớ
+vi	start	tôi muốn|tui muốn|mình muốn|tớ muốn
+vi	start	cho tôi|cho tui|cho mình|cho tớ
+vi	start	hôm nay|hôm ni|nay
+vi	word	không|ko|khg|khum|k
+vi	word	được|đc
+vi	word	bây giờ|bây h|bgiờ|bg
+vi	word	mọi người|mn
+vi	word	người yêu|ny
+vi	word	bình thường|bt
+vi	word	nhưng|nhg
+vi	word	nhiều|nhìu|nh
+vi	word	rồi|rùi|r
+vi	word	gì|j
+vi	word	với|vs
+vi	word	vậy|v
+vi	word	biết|bít
+vi	word	cảm ơn nhé|cảm ơn nha
+vi	degree	rất|hơi|cực kỳ|thật sự|thật|quá|cực kì|siêu

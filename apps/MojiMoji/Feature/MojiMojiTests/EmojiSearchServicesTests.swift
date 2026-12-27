@@ -1,3 +1,4 @@
+import EmojiDictionary
 import Foundation
 import Synchronization
 import Testing
@@ -6,9 +7,7 @@ import Testing
 
 struct EmojiSearchServicesTests {
   @Test(arguments: EmojiSearchProvider.allCases)
-  func onlyEnabledConnectionsCreateSearchTasks(
-    online: EmojiSearchProvider
-  ) async throws {
+  func prefilledPickerUsesOnlyAuthorizedConnections(provider: EmojiSearchProvider) async throws {
     try await withSettings { settings in
       let services = EmojiSearchServices(readKey: { _, _ in
         Issue.record("Opening the picker must not read a credential before a search")
@@ -16,15 +15,36 @@ struct EmojiSearchServicesTests {
       })
       #expect(settings.searchProviders(prefilled: true).isEmpty)
       #expect(services.models(settings: settings, prefilled: true).isEmpty)
-      settings.configureTestConnections([online])
-      #expect(settings.searchProviders(prefilled: true) == [online])
+      settings.configureTestConnections([provider])
+      #expect(settings.searchProviders(prefilled: true) == [provider])
       for prefilled in [false, true] {
         let models = services.models(settings: settings, prefilled: prefilled)
-        #expect(models.map(\.provider) == [online])
+        #expect(models.map(\.provider) == [provider])
         #expect(models.first?.debounce == .milliseconds(300))
       }
-      settings.disable(online)
+      settings.disable(provider)
       #expect(services.models(settings: settings, prefilled: true).isEmpty)
+    }
+  }
+
+  @Test func disablingWhileLoadingDictionaryPreventsDispatch() async throws {
+    try await withSettings { settings in
+      settings.configureTestConnections([.openAI])
+      let services = EmojiSearchServices(
+        transport: { _ in
+          Issue.record("A disabled provider received a query")
+          throw CancellationError()
+        },
+        readKey: { _, _ in "fixture-key" },
+        mapping: {
+          settings.disable(.openAI)
+          return try EmojiCatalogMapping.test
+        })
+      let model = try #require(services.models(settings: settings, prefilled: true).first)
+      await model.request(query: "fixture selection", localeIdentifier: "en")
+      #expect(model.invalidated)
+      #expect(model.issue == nil)
+      #expect(settings.onlineProviders.isEmpty)
     }
   }
 
@@ -39,12 +59,14 @@ struct EmojiSearchServicesTests {
           Issue.record("Keyword search requested credentials")
           return nil
         })
-      let store = EmojiSearchStore(preparingInBackground: true)
-      await store.waitUntilPrepared()
+      let store = EmojiSearchStore()
+      store.prepare(preferred: ["en", "ja"])
+      await store.prepareResults(for: "猫", includeSensitive: false)
       for prefilled in [false, true] {
         #expect(services.models(settings: settings, prefilled: prefilled).isEmpty)
-        #expect(store.results(for: "coffee").first?.value == "☕")
-        #expect(store.results(for: "猫").contains { $0.value == "🐈" || $0.value == "🐱" })
+        #expect(store.results(for: "coffee", includeSensitive: false).matches.first?.emoji == "☕")
+        let cats = store.results(for: "猫", includeSensitive: false).matches
+        #expect(cats.contains { $0.emoji == "🐈" || $0.emoji == "🐱" })
       }
     }
   }
@@ -72,8 +94,8 @@ struct EmojiSearchServicesTests {
           #expect(body["service_tier"] == nil)
           #expect(body["speed"] == nil)
           return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
-        }, readKey: { _, _ in "fixture-key" })
-      let sources = services.models(settings: settings).filter { $0.provider.usesAPIKey }
+        }, readKey: { _, _ in "fixture-key" }, mapping: { try EmojiCatalogMapping.test })
+      let sources = services.models(settings: settings)
       #expect(sources.count == 2)
       for source in sources {
         #expect(source.debounce == .milliseconds(300))
@@ -96,7 +118,7 @@ struct EmojiSearchServicesTests {
           readKey: { _, _ in
             if unreadable { throw URLError(.noPermissionsToReadFile) }
             return nil
-          })
+          }, mapping: { try EmojiCatalogMapping.test })
         let model = try #require(
           services.models(settings: settings).first { $0.provider == .openAI })
         await model.request(query: "cat", localeIdentifier: "en")
@@ -128,7 +150,7 @@ struct EmojiSearchServicesTests {
           readKey: { _, source in
             #expect(source == provider)
             return key
-          })
+          }, mapping: { try EmojiCatalogMapping.test })
         let models = services.models(settings: settings, prefilled: true)
         let model = try #require(models.first { $0.provider == provider })
         let unaffected = try #require(models.first { $0.provider == other })
@@ -150,17 +172,17 @@ struct EmojiSearchServicesTests {
     try await withSettings { settings in
       let connection = try #require(EmojiSearchConnection(apiKey: "saved-key", provider: .openAI))
       settings.enable(connection)
-      let calls = CandidateCalls()
+      let calls = RequestLog()
       let readable = Mutex(false)
       let services = EmojiSearchServices(
         transport: { request in
-          await calls.record(request.value(forHTTPHeaderField: "Authorization") ?? "", ids: [])
+          await calls.record(request.value(forHTTPHeaderField: "Authorization") ?? "")
           return try OnlineHTTPFixture.response(request, OnlineHTTPFixture.openAI(values: ["🐱"]))
         },
         readKey: { _, _ in
           guard readable.withLock({ $0 }) else { throw URLError(.noPermissionsToReadFile) }
           return "saved-key"
-        })
+        }, mapping: { try EmojiCatalogMapping.test })
       func openPicker() throws -> EmojiAsyncSearchModel {
         try #require(
           services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }
@@ -174,7 +196,7 @@ struct EmojiSearchServicesTests {
       readable.withLock { $0 = true }
       let unlocked = try openPicker()
       await unlocked.request(query: "fixture edit", localeIdentifier: "en")
-      #expect(await calls.requests.map(\.0) == ["Bearer saved-key"])
+      #expect(await calls.requests == ["Bearer saved-key"])
       #expect(unlocked.matches(for: "fixture edit", localeIdentifier: "en").first?.value == "🐱")
     }
   }
@@ -193,7 +215,7 @@ struct EmojiSearchServicesTests {
           settings.credentialsWillChange(for: .openAI)
           settings.enable(new)
           throw URLError(.noPermissionsToReadFile)
-        })
+        }, mapping: { try EmojiCatalogMapping.test })
       let model = try #require(
         services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }
       )
@@ -209,10 +231,10 @@ struct EmojiSearchServicesTests {
       let credential = OpenAICredentialFixture()
       settings.enable(
         try #require(EmojiSearchConnection(apiKey: credential.key, provider: .openAI)))
-      let requests = CandidateCalls()
+      let requests = RequestLog()
       let services = EmojiSearchServices(
         transport: { request in
-          await requests.record(request.value(forHTTPHeaderField: "Authorization") ?? "", ids: [])
+          await requests.record(request.value(forHTTPHeaderField: "Authorization") ?? "")
           let url = try #require(request.url)
           let response = try #require(
             HTTPURLResponse(
@@ -220,7 +242,8 @@ struct EmojiSearchServicesTests {
           return (Data("private server message".utf8), response)
         },
         readKey: { _, _ in credential.key },
-        openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0))
+        openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0),
+        mapping: { try EmojiCatalogMapping.test })
       for query in ["cat", "dog", "bird"] {
         let model = try #require(
           services.models(settings: settings).first { $0.provider == .openAI })
@@ -241,7 +264,7 @@ struct EmojiSearchServicesTests {
         services.models(settings: settings).first { $0.provider == .openAI })
       await model.request(query: "fish", localeIdentifier: "en")
       #expect(await requests.requests.count == 3)
-      #expect(await requests.requests.last?.0 == "Bearer synthetic-changed-key")
+      #expect(await requests.requests.last == "Bearer synthetic-changed-key")
     }
   }
 
@@ -249,11 +272,11 @@ struct EmojiSearchServicesTests {
     try await withSettings { settings in
       settings.enable(
         try #require(EmojiSearchConnection(apiKey: "synthetic-test-key", provider: .openAI)))
-      let requests = CandidateCalls()
+      let requests = RequestLog()
       let instant = Date(timeIntervalSince1970: 1000)
       let services = EmojiSearchServices(
         transport: { request in
-          await requests.record("dispatch", ids: [])
+          await requests.record("dispatch")
           let url = try #require(request.url)
           let response = try #require(
             HTTPURLResponse(
@@ -262,7 +285,8 @@ struct EmojiSearchServicesTests {
           return (Data(), response)
         },
         readKey: { _, _ in "synthetic-test-key" },
-        openAIGate: EmojiOnlineDispatchGate(now: { instant }), now: { instant })
+        openAIGate: EmojiOnlineDispatchGate(now: { instant }), now: { instant },
+        mapping: { try EmojiCatalogMapping.test })
       for query in ["cat", "dog"] {
         if query == "dog" { await services.apiGate(for: .openAI).credentialsDidChange() }
         let model = try #require(
@@ -279,18 +303,16 @@ struct EmojiSearchServicesTests {
     var key = "synthetic-initial-key"
   }
 
-  private actor CandidateCalls {
-    private(set) var requests: [(String, [String])] = []
+  private actor RequestLog {
+    private(set) var requests: [String] = []
 
-    func record(_ query: String, ids: [String]) { requests.append((query, ids)) }
+    func record(_ value: String) { requests.append(value) }
   }
 
   private func withSettings(_ operation: (AppSettings) async throws -> Void) async throws {
-    let suite = "MojiMoji.ModelComposition.\(UUID().uuidString)"
+    let suite = "MojiMoji.CloudServices.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
-    let settings = AppSettings(defaults: defaults, prefix: "settings")
-    try await operation(settings)
+    try await operation(AppSettings(defaults: defaults, prefix: "settings"))
   }
-
 }

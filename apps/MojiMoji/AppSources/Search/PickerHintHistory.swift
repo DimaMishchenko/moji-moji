@@ -21,8 +21,7 @@ struct PickerRepair: Hashable {
   let action: Action
 
   init?(_ result: EmojiSearchProviderResult, allowRetry: Bool) {
-    guard let issue = result.issue, !result.isPending, !result.isLoading
-    else { return nil }
+    guard let issue = result.issue, !result.isPending, !result.isLoading else { return nil }
     provider = result.provider
     switch (result.provider, issue.kind) {
     case (.chatGPT, .signIn): action = .signIn
@@ -78,16 +77,17 @@ final class PickerHintHistory {
       } ?? State()
   }
 
-  func canRecommendCloud(now: Date = .now) -> Bool {
+  func canRecommend(now: Date = .now) -> Bool {
     state.nextRecommendation.map { now >= $0 } ?? true
   }
 
-  func didPresentCloudRecommendation(now: Date = .now) {
+  func didPresentRecommendation(now: Date = .now) {
+    guard canRecommend(now: now) else { return }
     state.nextRecommendation = now.addingTimeInterval(Self.day)
     save()
   }
 
-  func snoozeCloudRecommendation(now: Date = .now) {
+  func snoozeRecommendation(now: Date = .now) {
     state.nextRecommendation = now.addingTimeInterval(30 * Self.day)
     save()
   }

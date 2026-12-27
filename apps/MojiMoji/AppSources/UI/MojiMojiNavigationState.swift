@@ -11,9 +11,11 @@ struct MojiMojiNavigationState: Equatable, Sendable {
   private(set) var selectedItemID: String?
   private(set) var expandedProviders: Set<EmojiSearchProvider> = []
   private var preservesTarget = false
+  private var waitingForLocalResult = false
 
   mutating func update(for content: MojiMojiContent, newQuery: Bool, navigating: Bool) {
     let layout = content.navigationLayout
+    if newQuery || navigating { waitingForLocalResult = false }
     if newQuery {
       expandedProviders.removeAll()
     } else if !expandedProviders.isEmpty {
@@ -27,7 +29,7 @@ struct MojiMojiNavigationState: Equatable, Sendable {
     }
     preservesTarget =
       selectedItemID != nil
-      && (keepsSelection || content.hasLeadingMatch || layout.firstLocalItem == nil)
+      && (keepsSelection || !content.isPreparing)
   }
 
   mutating func selectItemID(_ selectedItemID: String?) {
@@ -86,6 +88,17 @@ struct MojiMojiNavigationState: Equatable, Sendable {
     let didMove = nextID != selectedItemID
     selectedItemID = nextID
     return didMove
+  }
+
+  mutating func submit(in content: MojiMojiContent, navigating: Bool) -> EmojiSelection? {
+    waitingForLocalResult = content.isPreparing && !navigating
+    return waitingForLocalResult ? nil : resolvedSelection(in: content.navigationLayout)
+  }
+
+  mutating func takePendingSelection(in content: MojiMojiContent) -> EmojiSelection? {
+    guard waitingForLocalResult, !content.isPreparing else { return nil }
+    waitingForLocalResult = false
+    return content.navigationLayout.firstLocalItem?.selection
   }
 
   func returnTargetID(in layout: MojiMojiNavigationLayout) -> String? {

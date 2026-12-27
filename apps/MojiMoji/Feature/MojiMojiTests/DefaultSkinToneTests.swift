@@ -1,10 +1,12 @@
-import Emojis
+import EmojiDictionary
 import Foundation
 import Testing
 
 @testable import MojiMoji
 
 struct DefaultSkinToneTests {
+  private static let english = Result { try EmojiDictionary() }
+
   @Test func persistsEveryToneAndFallsBackForInvalidPreference() throws {
     try withToneStore { defaults, _, _ in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
@@ -20,19 +22,16 @@ struct DefaultSkinToneTests {
   }
 
   @Test func defaultsUseSupportedSuppliedVariantsAndPreserveStructure() throws {
-    let catalog = EmojiBrowserCatalog.shared
+    let dictionary = try Self.english.get()
+    let catalog = EmojiBrowserCatalog(dictionary: dictionary)
     let bases = ["👍", "🤝", "👫", "👭", "🧑‍🤝‍🧑", "👩‍❤️‍👨", "🧑‍⚕️"]
-    let emojis = try Emojis.fetch(filter: .apple)
     for value in bases {
-      let emoji = try #require(emojis.first { $0.value == value })
-      let base = EmojiSelection(id: emoji.id.rawValue, value: emoji.value)
+      let base = EmojiSelection(emoji: value)
       #expect(catalog.defaultVariant(for: base, tone: .yellow) == nil)
       for tone in DefaultSkinTone.allCases where tone != .yellow {
         let variant = try #require(catalog.defaultVariant(for: base, tone: tone))
-        #expect(
-          emoji.skinToneVariants.contains {
-            $0.value == variant.value && $0.id.rawValue == variant.id
-          })
+        #expect(dictionary.lookup(variant.value)?.base == value)
+        #expect(EmojiBrowserCatalog.supports(variant.value))
         #expect(catalog.variants(for: base).contains(variant))
         let modifiers = variant.value.unicodeScalars.filter {
           (0x1F3FB...0x1F3FF).contains($0.value)
@@ -41,29 +40,26 @@ struct DefaultSkinToneTests {
         #expect(modifiers.allSatisfy { $0 == tone.modifier })
       }
     }
-    let face = EmojiSelection(id: "1F600", value: "😀")
+    let face = EmojiSelection(emoji: "😀")
     #expect(catalog.defaultVariant(for: face, tone: .dark) == nil)
   }
 
-  @Test func matchingTonesCannotSelectDifferentGenderStructureOrUnsupportedGlyph() throws {
-    let original = try #require(Emojis.fetch(filter: .apple).first { $0.value == "💑" })
-    let emoji = Emoji(
-      id: original.id, value: original.value, group: original.group, subgroup: original.subgroup,
-      unicodeVersion: original.unicodeVersion, sortOrder: original.sortOrder,
-      skinToneSupport: original.skinToneSupport,
-      skinToneVariants: [
-        .init(id: .init(rawValue: "different-structure"), value: "👩🏿‍❤️‍👨🏿", tones: [.dark, .dark]),
-        .init(id: .init(rawValue: "unsupported"), value: "💑🏿\u{10FFFF}", tones: [.dark])
-      ], localization: original.localization)
-    let catalog = EmojiBrowserCatalog(
-      loadEmojis: { [emoji] }, loadNativeCategories: { [] }, loadSymbols: { [] })
-    let base = EmojiSelection(id: emoji.id.rawValue, value: emoji.value)
-    #expect(catalog.defaultVariant(for: base, tone: .dark) == nil)
+  @Test func unrelatedOrMissingPreferencesCannotReplaceACoupleWithAnotherFamily() throws {
+    try withToneStore { _, _, store in
+      let catalog = try EmojiBrowserCatalog(dictionary: Self.english.get())
+      let item = try #require(catalog.items.first { $0.selection.value == "💑" })
+      let base = try #require(item.familyBase)
+      for value in ["👩🏿‍❤️‍👨🏿", "💑🏿\u{10FFFF}"] {
+        #expect(store.setPreferredSelection(EmojiSelection(emoji: value), for: base))
+        let preferred = catalog.preferredItem(item, usageStore: store, defaultSkinTone: .dark)
+        #expect(preferred.selection.value == "💑🏿")
+      }
+    }
   }
 
   @Test func explicitYellowAndMixedTonesOverrideDefaultAndSurviveReload() throws {
     try withToneStore { defaults, directory, store in
-      let catalog = EmojiBrowserCatalog.shared
+      let catalog = try EmojiBrowserCatalog(dictionary: Self.english.get())
       let item = try #require(catalog.items.first { $0.selection.value == "🤝" })
       let base = try #require(item.familyBase)
       #expect(store.explicitPreferredSelection(for: base) == nil)
@@ -91,8 +87,9 @@ struct DefaultSkinToneTests {
       let base = EmojiSelection(id: "1F44D", value: "👍")
       store.toggleFavorite(base)
       store.record(base)
-      let searchStore = EmojiSearchStore()
-      let catalog = EmojiBrowserCatalog.shared
+      let searchStore = try EmojiSearchStore(
+        dictionary: Self.english.get(), catalog: EmojiBrowserCatalog())
+      let catalog = searchStore.catalog
       let item = try #require(catalog.items.first { $0.selection.id == base.id })
       let browse = MojiMojiContent(
         query: "", searchStore: searchStore, usageStore: store, defaultSkinTone: .medium)

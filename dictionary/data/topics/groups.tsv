@@ -1,0 +1,50 @@
+face-smiling	face
+face-affection	face
+face-tongue	face
+face-hand	face
+face-neutral-skeptical	face
+face-sleepy	face
+face-unwell	face
+face-hat	face
+face-glasses	face
+face-concerned	face
+face-negative	face
+cat-face	face
+monkey-face	face
+hands	hand
+hand-fingers-open	hand
+hand-fingers-partial	hand
+hand-single-finger	hand
+hand-fingers-closed	hand
+person	person
+person-gesture	person
+person-role	person
+person-activity	person
+person-resting	person
+person-sport	person sport
+animal-mammal	animal mammal
+animal-bird	animal bird
+animal-amphibian	animal
+animal-reptile	animal
+animal-bug	animal
+animal-marine	animal sea
+plant-flower	plant flower
+food-fruit	food fruit
+food-vegetable	food
+food-prepared	food
+food-asian	food
+food-sweet	food sweet
+drink	drink
+sport	sport
+musical-instrument	music instrument
+music	music
+phone	tech
+computer	tech
+money	money
+currency	money
+office	office
+science	science
+medical	medical
+arrow	arrow
+geometric	shape
+heart	heart

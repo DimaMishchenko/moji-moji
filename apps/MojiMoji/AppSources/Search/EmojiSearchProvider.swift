@@ -44,7 +44,7 @@ nonisolated enum EmojiSearchProvider: String, CaseIterable, Identifiable, Sendab
 
 nonisolated struct EmojiSearchProviderResult: Equatable, Sendable {
   let provider: EmojiSearchProvider
-  let matches: [EmojiSearchMatch]
+  let matches: [EmojiSelection]
   var isLoading = false
   var isPending = false
   var issue: EmojiSearchIssue?

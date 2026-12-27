@@ -29,6 +29,11 @@ struct EmojiSelection: Identifiable, Codable, Sendable {
     asset == nil && !isSymbol && EmojiBrowserCatalog.supports(value)
   }
 
+  nonisolated init(emoji: String, displayedAs value: String? = nil) {
+    let code = emoji.unicodeScalars.map { String($0.value, radix: 16, uppercase: true) }
+    self.init(id: code.joined(separator: "-"), value: value ?? emoji)
+  }
+
   nonisolated init(id: String, value: String, asset: EmojiAssetReference? = nil) {
     self.id = id
     self.value = value

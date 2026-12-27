@@ -37,7 +37,7 @@ jobs:
       - run: scripts/check
       - run: |
           tuist generate --no-open
-          git diff --exit-code -- Package.resolved
+          git diff --exit-code -- .package.resolved
       - name: Run both Mac test suites
         shell: bash
         run: |

@@ -1,0 +1,101 @@
+face	cara|caras|rostro|rostros|carita|caritas
+eye	ojo|ojos|ojitos|globo ocular|ojazos
+brow	ceja|cejas|entrecejo
+mouth	boca|bocas|labio|labios
+tooth	diente|dientes|dentadura|mostrando los dientes|dientes apretados
+tongue	lengua|lenguas|sacando la lengua|lengua afuera|lengua fuera
+nose	nariz|narices|fosas nasales
+ear	oreja|orejas
+head	cabeza|cabezas|cabecita
+cheek	mejilla|mejillas|cachete|cachetes
+forehead	frente|frentes
+smile	sonrisa|sonrisas|sonriente|sonriendo|sonríe|sonreír
+laugh	risa|risas|riendo|carcajada|carcajadas|reír
+sad	triste|tristes|tristeza|apenado|apenada|boca hacia abajo|tristona|tristón
+angry	enojado|enojada|enfadado|enfadada|furioso|furiosa
+cry	llorar|llorando|llanto|sollozo|sollozando|llora
+tear	lágrima|lágrimas|lagrimita|ojos llorosos
+sweat	sudor|sudando|sudado|sudoroso|transpirando|gota de sudor
+drop	gota|gotas|gotita|gotitas|goteando|salpicadura
+water	agua|mojado|mojada|empapado|empapada
+drool	baba|babas|babeando|babear|saliva
+blush	sonrojo|sonrojado|sonrojada|ruborizado|ruborizada|mejillas rojas
+wink	guiño|guiños|guiñando|guiñar|guiña|un ojo cerrado
+closed	cerrado|cerrada|cerrados|cerradas|cerrando
+open	abierto|abierta|abiertos|abiertas|abriendo
+wide	ancho|ancha|grande|grandes|enorme|gigante
+small	pequeño|pequeña|pequeños|pequeñas|chiquito|chiquita
+sleep	dormido|dormida|durmiendo|sueño|dormir|zzz
+dizzy	mareado|mareada|mareo|aturdido|aturdida|vértigo
+melting	derretido|derretida|derritiéndose|deshaciéndose|fundido|charco
+slant	inclinado|inclinada|torcido|torcida|diagonal|ladeado|chueco|chueca
+dots	punto|puntos|puntitos|punteado|punteada|línea discontinua
+spiral	espiral|espirales|remolino|remolinos
+flip	boca abajo|al revés|patas arriba|invertido|invertida|cabeza abajo
+hide	tapando|tapado|tapada|cubriendo|escondido|oculto
+peek	asomándose|asomado|asomada|espiando|mirando entre los dedos
+zip	cremallera|cierre|zíper|cierre relámpago|cierre de cremallera
+halo	aureola|aureolas|halo|halos
+horn	cuerno|cuernos|cuernito|cuernitos
+glasses	gafas|lentes|anteojos|espejuelos
+shades	gafas de sol|lentes de sol|anteojos de sol|gafas oscuras|lentes oscuros
+lens	monóculo|monóculos|lente|una sola lente
+cloud	nube|nubes|niebla|neblina|humo|nebuloso
+fire	fuego|llama|llamas|ardiendo|en llamas|quemándose
+broken	roto|rota|partido|partida|quebrado|resquebrajado
+bandage	venda|vendado|vendada|tirita|curita|apósito
+ribbon	lazo|lazos|cinta|cintas|moño de cinta|pajarita
+sparkle	destello|destellos|brillo|brillos|brillante|chispa
+heart	corazón|corazones|corazoncito|forma de corazón|corazoncitos
+star	estrella|estrellas|estrellita|forma de estrella
+lightning	rayo|rayos|relámpago|relámpagos|eléctrico
+moon	luna|lunas|media luna|luna creciente
+sun	sol|soleado|soleada|luz solar
+rain	lluvia|lloviendo|llueve|lluvioso
+flower	flor|flores|florecita|floración
+leaf	hoja|hojas|hojita|rama|ramita
+cat	gato|gata|gatos|gatito|gatita|felino
+monkey	mono|mona|monos|monito|simio|chango
+bird	pájaro|pájaros|pajarito|ave|aves|paloma
+hand	mano|manos|manita|palma|palmas
+finger	dedo|dedos|dedito
+thumb	pulgar|pulgares|dedo gordo
+index	índice|dedo índice|dedo de señalar
+middle	dedo medio|dedo corazón|dedo del medio|dedo central
+pinky	meñique|meñiques|dedo meñique|dedo chiquito
+fist	puño|puños|puño cerrado|mano empuñada
+crossed	cruzado|cruzada|cruzados|cruzadas|entrecruzados|entrecruzadas|cruzan|cruzándose|cruzando|se cruzan|cruza
+together	junto|junta|juntos|juntas|unidos|unidas
+point	señalar|señalando|apuntando|apuntar|indicar
+up	arriba|hacia arriba|levantado|levantada|levantados|alzado
+down	abajo|hacia abajo|bajado|bajada
+left	izquierda|a la izquierda|hacia la izquierda|izquierdo
+right	derecha|a la derecha|hacia la derecha|derecho
+arrow	flecha|flechas|flechita
+curved	curvo|curva|curvado|curvada|doblado|en curva
+circle	círculo|circular|redondo|redonda|disco|anillo|bola|redondito|bolita
+square	cuadrado|cuadrada|cuadrados|cuadradas
+triangle	triángulo|triángulos|triangular
+diamond	rombo|rombos|diamante|forma de rombo
+check	marca de verificación|marca de visto|palomita|tilde de verificación|cotejo|visto bueno
+cross	cruz|cruces|equis|forma de cruz|forma de equis
+line	línea|líneas|raya|rayas|barra|trazo
+across	horizontal|horizontales|horizontalmente|de lado a lado
+slash	barra diagonal|raya diagonal|tachado|tachada|tachón
+plus	más|signo más|signo de suma|signo positivo
+minus	menos|signo menos|signo de resta|signo negativo
+question	interrogación|signo de interrogación|signos de interrogación|pregunta
+exclamation	exclamación|signo de exclamación|signos de exclamación|signo de admiración
+envelope	sobre|sobres|carta|cartas|correo
+balloon	globo|globos|burbuja|bocadillo|burbuja de diálogo|globo de pensamiento
+money	dinero|plata|efectivo|dólar|moneda|monedas
+crown	corona|coronas|coronado|coronada
+hat	sombrero|sombreros|gorro|gorra|sombrerito|cachucha
+mask	máscara|máscaras|mascarilla|cubrebocas|barbijo|tapabocas
+skull	calavera|calaveras|cráneo|cráneos
+wing	ala|alas|alado|alada
+one	uno|una|un|solo uno|único|1
+two	dos|doble|par|ambos|ambas|2
+three	tres|triple|trío|3
+four	cuatro|4
+five	cinco|5

@@ -18,12 +18,13 @@ struct EmojiSearchQueryTests {
   func capsWholeCharactersWithoutSplittingSequences(_ character: String) {
     let value = String(repeating: character, count: 257)
     let limited = EmojiSearchQuery.limited(value)
-    #expect(limited == String(repeating: character, count: 256))
+    let count = min(256, 512 / character.utf16.count)
+    #expect(limited == String(repeating: character, count: count))
     #expect(EmojiSearchQuery.accepts(limited))
     #expect(!EmojiSearchQuery.accepts(value))
   }
 
-  @Test func pathologicalSingleCharacterStillRespectsScalarAndByteBounds() {
+  @Test func pathologicalSingleCharacterStillRespectsDictionaryBound() {
     let value = "a" + String(repeating: "\u{301}", count: 8_000)
     #expect(value.count == 1)
     #expect(!EmojiSearchQuery.accepts(value))

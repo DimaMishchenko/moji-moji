@@ -340,7 +340,7 @@ struct OnboardingCloudTests {
           var message = EmojiAnthropicSearchTests.message()
           message["model"] = option.id
           return try OnlineHTTPFixture.response(request, message)
-        }, readKey: { _, _ in "example" })
+        }, readKey: { _, _ in "example" }, mapping: { try EmojiCatalogMapping.test })
       var stored: String?
       let key = EmojiSearchCredentialModel(
         credentials: .init(read: { _ in stored }, write: { _, value in stored = value }),

@@ -5,7 +5,7 @@ nonisolated extension EmojiAPIKeySearchProvider.API {
     switch provider {
     case .openAI: self = .openAI
     case .anthropic: self = .anthropic
-    default: return nil
+    case .chatGPT: return nil
     }
   }
 

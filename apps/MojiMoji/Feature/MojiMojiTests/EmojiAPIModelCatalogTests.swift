@@ -365,7 +365,7 @@ struct EmojiAPIModelCatalogTests {
           ["type": "text", "text": #"{"emojis":["🍋"]}"#]
         ]
         return try OnlineHTTPFixture.response(request, message)
-      }, readKey: { _, _ in "example" })
+      }, readKey: { _, _ in "example" }, mapping: { try EmojiCatalogMapping.test })
     for provider in [EmojiSearchProvider.openAI, .anthropic] {
       let key = try #require(EmojiSearchConnection(apiKey: "example", provider: provider))
       settings.enable(key)
@@ -405,7 +405,7 @@ struct EmojiAPIModelCatalogTests {
       transport: { _ in
         Issue.record("A missing selection cannot switch to another model")
         throw CancellationError()
-      }, readKey: { _, _ in "fixture" })
+      }, readKey: { _, _ in "fixture" }, mapping: { try EmojiCatalogMapping.test })
     let search = try #require(
       services.models(settings: reopened, prefilled: true).first { $0.provider == .openAI })
     await search.request(query: "fruit", localeIdentifier: "en")
@@ -436,7 +436,8 @@ struct EmojiAPIModelCatalogTests {
         #expect(body["model"] as? String == "gpt-6.2-sol")
         return try OnlineHTTPFixture.response(
           request, OnlineHTTPFixture.openAI(model: "gpt-6.2-sol"))
-      }, readKey: { _, _ in "fixture" }, openAIGate: gate)
+      }, readKey: { _, _ in "fixture" }, openAIGate: gate, mapping: { try EmojiCatalogMapping.test }
+    )
     let credentials = EmojiSearchCredentials(
       read: { _ in "fixture" },
       write: { _, _ in
@@ -485,7 +486,7 @@ struct EmojiAPIModelCatalogTests {
         #expect(body["model"] as? String == "gpt-6-luna")
         #expect(body["service_tier"] == nil)
         return #"{"emojis":["🍋"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let matches = try await plan.matches(
       query: "fruit", locale: "en", accountID: account.id, model: nil)
     #expect(matches.first?.value == "🍋")

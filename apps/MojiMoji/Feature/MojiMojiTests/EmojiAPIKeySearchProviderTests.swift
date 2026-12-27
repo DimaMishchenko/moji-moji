@@ -1,4 +1,3 @@
-import Emojis
 import Foundation
 import Testing
 
@@ -115,7 +114,7 @@ import Testing
     let gate = EmojiOnlineDispatchGate(minimumSpacing: 0)
     let counter = APIRequestCounter()
     let source = EmojiAPIKeySearchProvider(
-      api: .openAI, apiKey: "fixture", mapper: try EmojiCatalogMapping.apple.get(),
+      api: .openAI, apiKey: "fixture", mapper: try EmojiCatalogMapping.test,
       transport: { request in
         await counter.increment()
         return try OnlineHTTPFixture.response(
@@ -408,8 +407,7 @@ nonisolated private func provider(
 ) throws -> EmojiAPIKeySearchProvider {
   EmojiAPIKeySearchProvider(
     api: .openAI, apiKey: "synthetic-test-key",
-    mapper: EmojiCatalogMapping(
-      emojis: try Emojis.fetch(locale: Locale(identifier: "en"), filter: .none)),
+    mapper: try EmojiCatalogMapping.test,
     transport: transport, now: { Date(timeIntervalSince1970: 1000) })
 }
 

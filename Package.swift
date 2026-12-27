@@ -12,62 +12,11 @@ let package = Package(
     .visionOS(.v26)
   ],
   products: [
-    .library(
-      name: "DesignSystem",
-      targets: ["DesignSystem"]
-    ),
-    .library(
-      name: "EmojiKit",
-      targets: ["EmojiKit"]
-    ),
-    .library(
-      name: "Emojis",
-      targets: ["Emojis"]
-    ),
-    .executable(
-      name: "emoji",
-      targets: ["emoji"]
-    )
-  ],
-  dependencies: [
-    .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.7.1"),
-    .package(url: "https://github.com/apple/swift-crypto.git", from: "4.3.1")
+    .library(name: "DesignSystem", targets: ["DesignSystem"])
   ],
   targets: [
     .target(name: "DesignSystem"),
-    .testTarget(
-      name: "DesignSystemTests",
-      dependencies: ["DesignSystem"]
-    ),
-    .target(
-      name: "Emojis",
-      resources: [
-        .process("Resources")
-      ]
-    ),
-    .target(
-      name: "EmojiKit",
-      dependencies: [
-        .product(name: "ArgumentParser", package: "swift-argument-parser"),
-        .product(name: "Crypto", package: "swift-crypto")
-      ]
-    ),
-    .executableTarget(
-      name: "emoji",
-      dependencies: ["EmojiKit"]
-    ),
-    .testTarget(
-      name: "EmojisTests",
-      dependencies: ["Emojis"]
-    ),
-    .testTarget(
-      name: "EmojiKitTests",
-      dependencies: ["EmojiKit"]
-    ),
-    .testTarget(
-      name: "EmojiKitIntegrationTests",
-      dependencies: ["EmojiKit"]
-    )
+    .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"])
   ],
   swiftLanguageModes: [.v6]
 )

@@ -53,7 +53,7 @@ struct EmojiAnthropicSearchTests {
     let model = CloudSearchModel(
       id: "claude-fable-5-2", name: "Claude Fable 5.2", serviceTiers: ["fast"])
     let provider = EmojiAPIKeySearchProvider(
-      api: .anthropic, apiKey: "fixture-only", mapper: try EmojiCatalogMapping.apple.get(),
+      api: .anthropic, apiKey: "fixture-only", mapper: try EmojiCatalogMapping.test,
       model: model, speed: .fast,
       transport: { request in
         let data = try #require(request.httpBody)
@@ -178,7 +178,7 @@ struct EmojiAnthropicSearchTests {
     transport: @escaping EmojiOnlineHTTP.Transport
   ) throws -> EmojiAPIKeySearchProvider {
     EmojiAPIKeySearchProvider(
-      api: .anthropic, apiKey: "fixture-only", mapper: try EmojiCatalogMapping.apple.get(),
+      api: .anthropic, apiKey: "fixture-only", mapper: try EmojiCatalogMapping.test,
       transport: transport)
   }
 

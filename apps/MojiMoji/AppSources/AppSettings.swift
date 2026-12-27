@@ -89,6 +89,10 @@ final class AppSettings {
     didSet { defaults.set(prefillSelectedText, forKey: prefix + ".prefill") }
   }
 
+  var includeSensitiveTerms: Bool {
+    didSet { defaults.set(includeSensitiveTerms, forKey: prefix + ".includeSensitiveTerms") }
+  }
+
   private struct APIChoice: Codable, Equatable {
     let keyID: String
     let modelID: String
@@ -407,5 +411,7 @@ final class AppSettings {
       defaults.string(forKey: prefix + ".defaultSkinTone")
       .flatMap(DefaultSkinTone.init(rawValue:)) ?? .yellow
     prefillSelectedText = defaults.object(forKey: prefix + ".prefill") as? Bool ?? true
+    includeSensitiveTerms =
+      defaults.object(forKey: prefix + ".includeSensitiveTerms") as? Bool ?? true
   }
 }

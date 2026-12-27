@@ -10,14 +10,15 @@ struct EmojiSearchRouteTests {
     "Ранкова кава", "кіт", "дом", "おはよう", "猫", "생일", "مرحبا", "नमस्ते",
     "buenos días", "schönen guten Morgen", "wesołych świąt", "bonjour", "hola", "123"
   ])
-  func textInAnyLanguageUsesOnlyEnabledProviders(_ query: String) {
+  func multilingualQueriesReachOnlyTheEnabledCloudProviders(_ query: String) {
     for enabled in [
       Set(EmojiSearchProvider.allCases), [.chatGPT], [.openAI, .anthropic], []
     ] {
       let route = EmojiSearchRoute(enabled: enabled, query: "  " + query + " \n")
-      #expect(route.providers == enabled)
+      let expected = enabled
+      #expect(route.providers == expected)
       for provider in EmojiSearchProvider.allCases {
-        #expect(route.allows(provider, for: query) == enabled.contains(provider))
+        #expect(route.allows(provider, for: query) == expected.contains(provider))
         #expect(!route.allows(provider, for: query + "!"))
       }
     }
@@ -34,7 +35,7 @@ struct EmojiSearchRouteTests {
   }
 
   @Test func recognizedLiteralAndItsRepeatsAlwaysStayLocal() {
-    for query in ["😀", " 😀😀 ", "👍🏽", "👩🏿‍💻", "🫱🏼‍🫲🏿"] {
+    for query in ["😀", " 😀😀 ", "👍🏽", "👩🏿‍💻", "🫱🏼‍🫲🏿", "😎 😍", "2️⃣", "🧡\n💙", "Ⓜ️", "ℹ️"] {
       let route = EmojiSearchRoute(enabled: Set(EmojiSearchProvider.allCases), query: query)
       #expect(route.providers.isEmpty)
     }
