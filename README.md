@@ -17,9 +17,11 @@ To replay it later, open Settings → General and click Replay next to Onboardin
 Download `MojiMoji.dmg` from the [latest Mac release](https://github.com/DimaMishchenko/moji-moji/releases)
 when available. Drag Moji Moji into Applications and open it there.
 Requires a Mac with Apple silicon running macOS 26 or later.
-The app checks for updates automatically and installs downloaded updates when you quit.
-Choose **Check for Updates…** from the Moji Moji menu or its menu bar icon to install and relaunch right away.
-Change either preference in **Settings → General → Updates**.
+Moji Moji checks for updates daily. In the picker, choose **Update…** to review a new version
+or click **×** to hide the reminder for 24 hours.
+You can always choose **Check for Updates…** from the Moji Moji menu, its menu bar icon or
+**Settings → General → Updates**. Automatic installation is off by default. Turn it on in
+Updates to download new versions in the background and install them when you quit.
 
 ## Develop
 

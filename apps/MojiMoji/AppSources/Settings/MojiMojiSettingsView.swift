@@ -182,11 +182,17 @@ struct MojiMojiSettingsView: View {
           HStack {
             VStack(alignment: .leading, spacing: .zero) {
               Text("Moji Moji \(updater.installedVersion)")
-              if let lastCheck = updater.lastCheck {
-                Text("Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))")
-                  .font(.caption)
-                  .foregroundStyle(Color.ds.textSecondary)
+              Group {
+                if let lastCheck = updater.lastCheck {
+                  Text(
+                    "Checks daily · Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))"
+                  )
+                } else {
+                  Text("Checks for updates daily")
+                }
               }
+              .font(.caption)
+              .foregroundStyle(Color.ds.textSecondary)
             }
             .accessibilityElement(children: .combine)
             Spacer()
@@ -194,14 +200,13 @@ struct MojiMojiSettingsView: View {
               .disabled(!updater.canCheck)
           }
           Toggle(
-            "Automatically check for updates",
-            isOn: Binding(get: { updater.automaticChecks }, set: updater.setAutomaticChecks))
-          Toggle(
-            "Automatically install updates",
             isOn: Binding(get: { updater.automaticInstalls }, set: updater.setAutomaticInstalls)
-          )
-          .disabled(!updater.automaticChecks)
-          .help("Download updates in the background and install them when Moji Moji quits.")
+          ) {
+            Text("Automatically install updates")
+            Text("Download updates in the background and install them when Moji Moji quits.")
+          }
+          .accessibilityLabel("Automatically install updates")
+          .accessibilityHint("Updates download in the background and install when Moji Moji quits.")
         }
       }
     }

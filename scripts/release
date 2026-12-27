@@ -180,7 +180,8 @@ def package(version, build, notes, rehearsal):
                 info["CFBundleShortVersionString"] == version and info["SUFeedURL"] == FEED and
                 info["SURequireSignedFeed"] and info["SURequireFeedBundleIdentifier"] and
                 info["SUVerifyUpdateBeforeExtraction"] and not info["SUAllowsPackageUpdates"] and
-                info["SUEnableAutomaticChecks"] and info["SUAutomaticallyUpdate"] and info["SUPublicEDKey"],
+                info["SUEnableAutomaticChecks"] is True and info["SUAutomaticallyUpdate"] is False and
+                info["SUPublicEDKey"],
                 "Unexpected release configuration.")
         identity = "-" if rehearsal else distribution_identity()
         prefix = f"{RELEASES}/download/v{version}/"

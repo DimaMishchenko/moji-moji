@@ -3,17 +3,21 @@ import Foundation
 import Observation
 import Sparkle
 
+struct AppUpdate: Hashable {
+  let version: String
+  let installsOnQuit: Bool
+}
+
 @Observable
 final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
   @ObservationIgnored private lazy var controller = SPUStandardUpdaterController(
-    startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
+    startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
   @ObservationIgnored private var observations = Set<AnyCancellable>()
 
   private(set) var canCheck = false
-  private(set) var automaticChecks = false
   private(set) var automaticInstalls = false
   private(set) var lastCheck: Date?
-  private(set) var availableVersion: String?
+  private(set) var availableUpdate: AppUpdate?
   let installedVersion: String
 
   static func startIfConfigured() -> AppUpdater? {
@@ -28,8 +32,11 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDeleg
   private init(installedVersion: String) {
     self.installedVersion = installedVersion
     super.init()
+    if !controller.updater.automaticallyChecksForUpdates {
+      controller.updater.automaticallyChecksForUpdates = true
+    }
+    controller.startUpdater()
     observe(\.canCheckForUpdates, as: \.canCheck)
-    observe(\.automaticallyChecksForUpdates, as: \.automaticChecks)
     observe(\.automaticallyDownloadsUpdates, as: \.automaticInstalls)
     observe(\.lastUpdateCheckDate, as: \.lastCheck)
   }
@@ -43,17 +50,13 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDeleg
   }
 
   var actionTitle: String {
-    if let availableVersion { return String(localized: "Update to \(availableVersion)…") }
+    if let availableUpdate { return String(localized: "Update to \(availableUpdate.version)…") }
     return String(localized: "Check for Updates…")
   }
 
   func checkForUpdates() {
     guard canCheck else { return }
     controller.checkForUpdates(nil)
-  }
-
-  func setAutomaticChecks(_ enabled: Bool) {
-    controller.updater.automaticallyChecksForUpdates = enabled
   }
 
   func setAutomaticInstalls(_ enabled: Bool) {
@@ -71,18 +74,20 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDeleg
   func standardUserDriverWillHandleShowingUpdate(
     _ handled: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
   ) {
-    if !handled { availableVersion = update.displayVersionString }
+    guard !handled else { return }
+    availableUpdate = AppUpdate(
+      version: update.displayVersionString, installsOnQuit: state.stage == .installing)
   }
 
   func standardUserDriverWillFinishUpdateSession() {
-    availableVersion = nil
+    availableUpdate = nil
   }
 
   func updater(
     _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
     immediateInstallationBlock: @escaping () -> Void
   ) -> Bool {
-    availableVersion = item.displayVersionString
+    availableUpdate = AppUpdate(version: item.displayVersionString, installsOnQuit: true)
     return false
   }
 }

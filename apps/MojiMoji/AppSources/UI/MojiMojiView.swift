@@ -6,6 +6,7 @@ import SwiftUI
 struct MojiMojiView: View {
   let contentWidth: CGFloat
   let settings: AppSettings
+  let updater: AppUpdater?
   let searchStore: EmojiSearchStore
   let usageStore: EmojiUsageStore
   let onSelectEmoji: (EmojiSelection) -> Void
@@ -45,6 +46,7 @@ struct MojiMojiView: View {
   init(
     contentWidth: CGFloat,
     settings: AppSettings,
+    updater: AppUpdater? = nil,
     searchStore: EmojiSearchStore,
     usageStore: EmojiUsageStore,
     onSelectEmoji: @escaping (EmojiSelection) -> Void,
@@ -59,6 +61,7 @@ struct MojiMojiView: View {
   ) {
     let initialQuery = EmojiSearchQuery.limited(initialQuery)
     self.settings = settings
+    self.updater = updater
     self.creation = allowsRichContent ? NativeGenmoji.availability : .unavailable
     self.defaultSkinTone = defaultSkinTone
     self.allowsRichContent = allowsRichContent
@@ -311,6 +314,11 @@ struct MojiMojiView: View {
     let repairs = feedback.repairs.filter { settings.pickerHints.isVisible($0) }
     if !repairs.isEmpty { return PickerHint.connectionHints(repairs) }
     if feedback.canRecommend && showsCloudRecommendation { return [.recommendation] }
+    if let updater, updater.canCheck, let update = updater.availableUpdate,
+      settings.pickerHints.canShowUpdate()
+    {
+      return [.update(update)]
+    }
     return []
   }
 
@@ -329,6 +337,8 @@ struct MojiMojiView: View {
 
   private func dismiss(_ hint: PickerHint) {
     switch hint {
+    case .update:
+      settings.pickerHints.snoozeUpdate()
     case .recommendation:
       settings.pickerHints.snoozeRecommendation()
       showsCloudRecommendation = false
@@ -347,6 +357,10 @@ struct MojiMojiView: View {
 
   private func perform(_ hint: PickerHint) {
     switch hint {
+    case .update:
+      guard let updater, updater.canCheck else { return }
+      onClose()
+      updater.checkForUpdates()
     case .recommendation:
       settings.pickerHints.snoozeRecommendation()
       onOpenSettings?(.search, .cloud)

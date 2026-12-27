@@ -164,13 +164,13 @@ struct App: SwiftUI.App {
         else { return }
         started = true
         searchStore.prepare()
+        updater = AppUpdater.startIfConfigured()
         #if DEBUG
           if let verificationAppearance {
             NSApp.appearance = NSAppearance(named: verificationAppearance)
           }
           if verificationLaunch == nil { prepareOnboarding() }
         #else
-          updater = AppUpdater.startIfConfigured()
           prepareOnboarding()
         #endif
         TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
@@ -301,6 +301,7 @@ struct App: SwiftUI.App {
       MojiMojiView(
         contentWidth: size.width,
         settings: settings,
+        updater: updater,
         searchStore: searchStore,
         usageStore: usageStore,
         onSelectEmoji: { selection in

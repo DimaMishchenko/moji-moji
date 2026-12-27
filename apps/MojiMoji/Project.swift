@@ -47,7 +47,7 @@ let project = Project(
           "SUFeedURL": .string("$(MOJI_UPDATE_FEED)"),
           "SUPublicEDKey": .string("dP0rVI+yotaCvX79My9Wzhu3pEvK5njlhErUr23XQUE="),
           "SUEnableAutomaticChecks": .boolean(true),
-          "SUAutomaticallyUpdate": .boolean(true),
+          "SUAutomaticallyUpdate": .boolean(false),
           "SUVerifyUpdateBeforeExtraction": .boolean(true),
           "SURequireSignedFeed": .boolean(true),
           "SURequireFeedBundleIdentifier": .boolean(true),

@@ -6,6 +6,17 @@ Packaging verifies that every executable is arm64 and the appcast requires arm64
 It signs a test update with a disposable key and verifies both the disk image and the Sparkle feed.
 It has read-only repository access and receives no release secrets.
 
+## Check update behavior
+
+The app checks daily with no switch to turn checks off. Automatic installation starts off.
+Open the picker after a scheduled check finds an update. **Update…** opens the standard
+update window. The **×** button hides just the picker reminder for 24 hours, including across
+restarts. The menu and Settings still let you update during that time.
+
+Enable **Automatically install updates** in Settings → General → Updates to download future
+updates in the background. Once a download is ready, the picker says it will install on quit.
+Snoozing the reminder leaves the pending installation in place.
+
 ## Ship a stable version
 
 1. Add `releases/<version>.md` with user-facing notes, for example [0.1.0](../../../releases/0.1.0.md).
