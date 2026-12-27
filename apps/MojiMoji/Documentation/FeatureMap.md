@@ -13,6 +13,7 @@
 | Insert | Click an item or use the arrow keys and Return |
 | Skin tones and variants | Hold an emoji, right-click → Variants…, or press Space in the grid |
 | Copy or favorite | Right-click an item → Copy or Add to Favorites |
+| Copy as Image | Right-click an emoji → Copy as Image or press Shift-Command-C on a highlighted emoji |
 | Copy after a failed paste | Copy in the notice or menu bar → Copy Last Selection |
 | Create Genmoji | Picker → button beside search, or Settings → Genmoji → Create Genmoji |
 | Open Settings | Menu bar → Settings… |

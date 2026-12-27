@@ -1,11 +1,22 @@
 import AppKit
 import SwiftUI
 
+enum CopyImageShortcut {
+  static let key = "c"
+  static let modifiers: NSEvent.ModifierFlags = [.command, .shift]
+
+  static func matches(_ event: NSEvent) -> Bool {
+    event.modifierFlags.intersection([.command, .control, .option, .shift]) == modifiers
+      && event.characters(byApplyingModifiers: .command)?.lowercased() == key
+  }
+}
+
 struct NativeEmojiSearchField: NSViewRepresentable {
   @Environment(\.mojiMojiPresentation) private var presentation
   @Binding var text: String
   let onFocusSearch: () -> Void
   let onKeyDown: (NSEvent, NSTextView) -> Bool
+  let onCopyImage: () -> Bool
 
   func makeCoordinator() -> Coordinator {
     Coordinator(parent: self)
@@ -88,6 +99,10 @@ struct NativeEmojiSearchField: NSViewRepresentable {
             (field as? EmojiSearchField)?.previousSelection = editor.selectedRange()
           }
           return event
+        }
+        if CopyImageShortcut.matches(event) {
+          if event.isARepeat { return nil }
+          return parent.onCopyImage() ? nil : event
         }
         guard let editor = field.currentEditor() as? NSTextView,
           window.firstResponder === editor

@@ -6,6 +6,66 @@ import Testing
 @testable import MojiMoji
 
 @Suite struct TextPasteControllerTests {
+  @Test(arguments: ["😀", "👩🏿‍🚀", "🇨🇿", "❤️", "1️⃣"])
+  func copyAsImageWritesOneTransparentRetinaPNGWithoutPasting(_ value: String) async throws {
+    let harness = PasteHarness()
+    defer { harness.board.releaseGlobally() }
+    let selection = EmojiSelection(id: value, value: value)
+    let request = harness.session.beginRequest()
+    let payload = try #require(
+      await TextPasteController.Payload.prepare(selection, data: nil, format: .image))
+    #expect(harness.session.copy(payload, request: request))
+    #expect(harness.board.pasteboardItems?.count == 1)
+    #expect(harness.board.pasteboardItems?.first?.types == [.png])
+    let png = try #require(harness.board.data(forType: .png))
+    let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+    #expect(CGImageSourceGetType(source) as String? == "public.png")
+    let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    #expect(image.width == 160)
+    #expect(image.height == 160)
+    let rgba = try pixels(of: image)
+    let alpha = stride(from: 3, to: rgba.count, by: 4).lazy.map { rgba[$0] }
+    #expect(alpha.contains(0))
+    #expect(alpha.contains(255))
+    let native = try #require(NSImage(data: png))
+    #expect(abs(native.size.width - 80) < 0.01)
+    #expect(abs(native.size.height - 80) < 0.01)
+    #expect(harness.events.isEmpty)
+    #expect(harness.callbacks.isEmpty)
+
+    let original = try #require(await TextPasteController.Payload.prepare(selection, data: nil))
+    #expect(harness.session.copy(original, request: harness.session.beginRequest()))
+    #expect(harness.board.string(forType: .string) == value)
+    #expect(harness.board.data(forType: .png) == nil)
+  }
+
+  @Test func copyAsImageRejectsSymbolsAssetNamesAndNonEmojiText() async {
+    let asset = EmojiAssetReference(
+      kind: .image, identifier: "custom", typeIdentifier: "public.png")
+    for selection in [
+      EmojiSelection(id: "symbol:2764", value: "❤️"),
+      EmojiSelection(id: "sticker", value: "😀", asset: asset),
+      EmojiSelection(id: "text", value: "A"),
+      EmojiSelection(id: "multiple", value: "😀😀")
+    ] {
+      #expect(!selection.canCopyAsImage)
+      #expect(
+        await TextPasteController.Payload.prepare(selection, data: nil, format: .image) == nil)
+    }
+  }
+
+  @Test func imageCopyLeavesANewerClipboardOwnerAlone() async throws {
+    let harness = PasteHarness()
+    defer { harness.board.releaseGlobally() }
+    let request = harness.session.beginRequest()
+    harness.board.clearContents()
+    #expect(harness.board.setString("newer", forType: .string))
+    let payload = try #require(
+      await TextPasteController.Payload.prepare(emoji, data: nil, format: .image))
+    #expect(!harness.session.copy(payload, request: request))
+    #expect(harness.board.string(forType: .string) == "newer")
+  }
+
   @Test func staticImageCopyAndPasteDeliverInlineGlyphWithStableIdentityAndImageFallback() throws {
     _ = NSApplication.shared
     let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

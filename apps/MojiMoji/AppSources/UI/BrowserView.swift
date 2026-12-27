@@ -17,7 +17,7 @@ struct BrowserView: View {
   let followsSelection: Bool
   let onSelectItemID: (String) -> Void
   let onSelectEmoji: (EmojiSelection) -> Void
-  let onCopySelection: ((EmojiSelection) -> Void)?
+  let onCopySelection: EmojiCopyAction?
   let content: MojiMojiContent
   let footer: PickerFooter
   @Binding var categoryPage: Int
