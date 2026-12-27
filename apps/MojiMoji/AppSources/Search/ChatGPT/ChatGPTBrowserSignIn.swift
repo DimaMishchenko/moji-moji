@@ -124,8 +124,8 @@ final class ChatGPTBrowserSignIn {
     let status = accepted ? "200 OK" : "400 Bad Request"
     let text =
       accepted
-      ? "Return to Moji Moji to finish connecting. You can close this tab."
-      : "Sign-in did not finish. Return to Moji Moji to try again."
+      ? localized("Return to Moji Moji to finish connecting. You can close this tab.")
+      : localized("Sign-in did not finish. Return to Moji Moji to try again.")
     let response =
       "HTTP/1.1 \(status)\r\nContent-Type: text/plain; charset=utf-8\r\n"
       + "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n"

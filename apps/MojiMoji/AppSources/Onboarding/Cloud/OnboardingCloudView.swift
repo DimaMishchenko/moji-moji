@@ -48,14 +48,17 @@ private struct CloudIntro: View {
 
   var body: some View {
     VStack(spacing: .ds.spacing.xs) {
-      OnboardingHeading("Cloud search", subtitle: "For the oddly specific stuff.")
+      OnboardingHeading(
+        localized("Cloud search"), subtitle: localized("For the oddly specific stuff."))
       VStack(spacing: .ds.spacing.md) {
         if secondPair {
-          example("nah bro is straight up cappin", emoji: "🤥")
-          example("o7 in the squad chat", emoji: "🫡", outgoing: true)
+          example(localized("nah bro is straight up cappin"), emoji: "🤥")
+          example(localized("o7 in the squad chat"), emoji: "🫡", outgoing: true)
         } else {
-          example("just here for the drama, give me the spectator snack", emoji: "🍿")
-          example("matched, texted for a week, then completely ghosted", emoji: "👻", outgoing: true)
+          example(localized("just here for the drama, give me the spectator snack"), emoji: "🍿")
+          example(
+            localized("matched, texted for a week, then completely ghosted"), emoji: "👻",
+            outgoing: true)
         }
       }
       .frame(width: 446, height: 207)
@@ -72,7 +75,7 @@ private struct CloudIntro: View {
         Button(action: onChatGPT) {
           HStack(spacing: 6) {
             Image("ChatGPTMark")
-            Text("ChatGPT")
+            Text(verbatim: "ChatGPT")
           }
         }
         ForEach(OnboardingAPI.allCases, id: \.self) { api in
@@ -158,6 +161,7 @@ struct ProviderMark: View {
       }
     }
     .frame(width: size, height: size)
+    .environment(\.layoutDirection, .leftToRight)
     .accessibilityHidden(true)
   }
 }
@@ -191,8 +195,9 @@ struct CloudPrivacyButton: View {
         .frame(width: 285, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.ds.spacing.lg)
+        .appLanguage()
       }
       .padding(.top, .ds.spacing.md)
-      .padding(.trailing, .ds.spacing.lg)
+      .onboardingToolbarInset()
   }
 }

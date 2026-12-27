@@ -33,7 +33,7 @@ actor ChatGPTAccounts {
     var revision = UUID()
 
     var account: ChatGPTAccount {
-      let name = "Connection \(number)"
+      let name = localized("Connection \(number)")
       return ChatGPTAccount(
         id: id, label: identity?.email.map { name + " · " + $0 } ?? name,
         isSignedIn: session != nil, permitsInference: session?.permitsInference == true)

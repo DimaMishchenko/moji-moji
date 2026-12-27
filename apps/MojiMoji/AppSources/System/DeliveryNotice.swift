@@ -50,7 +50,7 @@ final class DeliveryNotice {
 
   func show(
     _ text: String, symbol: String, tone: PickerHintView.Tone = .warning,
-    actionTitle: String = "OK", action: (() -> Void)? = nil, onLeave: (() -> Void)? = nil
+    actionTitle: String = localized("OK"), action: (() -> Void)? = nil, onLeave: (() -> Void)? = nil
   ) {
     dismiss()
     guard isAtRecipient else { onLeave?(); return }
@@ -84,7 +84,7 @@ final class DeliveryNotice {
     ) { [weak self] _ in
       if self?.isAtRecipient == false { finish(onLeave) }
     }
-    let host = NSHostingView(rootView: view)
+    let host = NSHostingView(rootView: view.appLanguage())
     panel.contentView = host
     panel.setFrame(frame(for: host.fittingSize), display: false)
     self.panel = panel

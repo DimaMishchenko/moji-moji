@@ -269,8 +269,8 @@ struct MojiMojiView: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: .pickerGenmojiButtonLabel))
-        .help(String(localized: .pickerGenmojiButtonLabel))
+        .accessibilityLabel(localized(.pickerGenmojiButtonLabel))
+        .help(localized(.pickerGenmojiButtonLabel))
         .background(Color.primary.opacity(0.15), in: Circle())
       }
     }

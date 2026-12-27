@@ -16,15 +16,15 @@ final class OnboardingAccessGuide {
     self.onBack = onBack
     let size: CGSize
     if #available(macOS 27.3, *) {
-      size = .init(width: 340, height: 504)
+      size = .init(width: 396, height: 550)
     } else {
-      size = .init(width: 260, height: 249)
+      size = .init(width: 320, height: 292)
     }
     panel = NSPanel(
       contentRect: .init(origin: .zero, size: size),
       styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
       backing: .buffered, defer: false)
-    panel.title = "Moji Moji Access Guide"
+    updateTitle()
     panel.titleVisibility = .hidden
     panel.titlebarAppearsTransparent = true
     panel.isFloatingPanel = true
@@ -34,6 +34,10 @@ final class OnboardingAccessGuide {
     panel.isRestorable = false
     panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
     configureContent()
+  }
+
+  func updateTitle() {
+    panel.title = localized("Moji Moji Access Guide")
   }
 
   private func configureContent() {
@@ -123,19 +127,19 @@ private struct AccessGuideContent: View {
   private enum Detail { case help, explanation }
   @State private var detail: Detail?
 
-  private var appName: String {
-    Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
-      ?? ProcessInfo.processInfo.processName
-  }
-
   var body: some View {
     Group {
       if #available(macOS 27.3, *) {
         VStack(spacing: .ds.spacing.sm) {
           header
-          instructions
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxHeight: .infinity)
+          ScrollView {
+            instructions
+              .fixedSize(horizontal: false, vertical: true)
+              .padding(.vertical, .ds.spacing.xs)
+          }
+          .scrollBounceBehavior(.basedOnSize)
+          .scrollClipDisabled()
+          .defaultScrollAnchor(.center, for: .alignment)
           if detail == nil {
             Button {
               detail = .explanation
@@ -143,7 +147,9 @@ private struct AccessGuideContent: View {
               Label("Why five warnings?", systemImage: "hand.raised")
                 .font(.system(size: 14, weight: .medium))
                 .padding(.horizontal, .ds.spacing.md)
-                .frame(height: 32)
+                .multilineTextAlignment(.center)
+                .padding(.vertical, .ds.spacing.xs)
+                .frame(minHeight: 32)
                 .background(.regularMaterial, in: .capsule)
                 .contentShape(.capsule)
             }
@@ -177,36 +183,39 @@ private struct AccessGuideContent: View {
         AccessFacts(searchesSelection: settings.prefillSelectedText, compact: true)
       }
     case nil:
-      if limited { limitedSteps } else { fullAccessSteps }
+      if limited { limitedSteps } else { FullAccessSteps() }
     }
   }
 
   private var title: String {
     switch detail {
-    case .help: "Need help?"
-    case .explanation: "Why five warnings?"
-    case nil: limited ? "Switch to full access" : "Allow full access"
+    case .help: localized("Need help?")
+    case .explanation: localized("Why five warnings?")
+    case nil: limited ? localized("Switch to full access") : localized("Allow full access")
     }
   }
 
   private var header: some View {
-    HStack {
-      backButton
-      Spacer()
-      if detail == nil && !limited {
-        headerButton("Need help?", symbol: "questionmark") { detail = .help }
-          .help("Can’t find Moji Moji?")
+    Text(title).font(.system(size: 20, weight: .bold, design: .rounded))
+      .accessibilityAddTraits(.isHeader)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, minHeight: 30)
+      .padding(.horizontal, 38)
+      .overlay(alignment: .leading) { backButton }
+      .overlay(alignment: .trailing) {
+        if detail == nil && !limited {
+          headerButton(localized("Need help?"), symbol: "questionmark") { detail = .help }
+            .help("Can’t find Moji Moji?")
+        }
       }
-    }
-    .overlay {
-      Text(title).font(.system(size: 20, weight: .bold, design: .rounded))
-        .accessibilityAddTraits(.isHeader)
-    }
   }
 
   private var backButton: some View {
-    headerButton(detail == nil ? "Back to Moji Moji" : "Back to steps", symbol: "chevron.backward")
-    {
+    headerButton(
+      detail == nil ? localized("Back to Moji Moji") : localized("Back to steps"),
+      symbol: "chevron.backward"
+    ) {
       if detail == nil { onBack() } else { detail = nil }
     }
     .keyboardShortcut(.cancelAction)
@@ -226,68 +235,13 @@ private struct AccessGuideContent: View {
     .accessibilityLabel(title)
   }
 
-  private var fullAccessSteps: some View {
-    VStack(alignment: .leading, spacing: .ds.spacing.md) {
-      step(1, "Click + and select Moji Moji")
-      HStack(spacing: .ds.spacing.sm) {
-        listControls(removing: false)
-        VStack(alignment: .leading, spacing: .ds.spacing.xxs) {
-          Text("Recently Requested")
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.leading, .ds.spacing.xs)
-          appRow
-        }
-      }
-      .padding(.horizontal, .ds.spacing.xs)
-      .accessibilityElement(children: .ignore)
-      .accessibilityAddTraits(.isStaticText)
-      .accessibilityLabel("Find \(appName) under Recently Requested in the Add menu.")
-      Divider()
-      step(2, "Click the gray button on the left")
-      overrideButtons
-      Divider()
-      step(3, "Review all five warnings")
-      Text("Click **OK** for each warning as you scroll down. Then click **Allow**.")
-        .font(.system(size: 14))
-        .padding(.leading, 32)
-      Label("Confirm on your Mac", systemImage: "touchid")
-        .font(.system(size: 14, weight: .medium))
-        .padding(.leading, 32)
-        .accessibilityLabel("Confirm with Touch ID or your Mac password.")
-    }
-    .padding(.horizontal, .ds.spacing.md)
-    .padding(.vertical, .ds.spacing.lg)
-    .onboardingCard(cornerRadius: 20)
-  }
-
-  private var overrideButtons: some View {
-    HStack(spacing: .ds.spacing.xxs) {
-      dialogLabel("Override System Protections")
-        .overlay { highlight }
-        .overlay(alignment: .bottomTrailing) {
-          Image(systemName: "cursorarrow")
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.primary)
-            .shadow(color: .init(nsColor: .windowBackgroundColor), radius: 1)
-            .offset(x: 2, y: 9)
-        }
-      Spacer(minLength: .ds.spacing.xxs)
-      dialogLabel("Cancel")
-      dialogLabel("Choose Apps", primary: true).opacity(0.65)
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityAddTraits(.isStaticText)
-    .accessibilityLabel("Choose Override System Protections at the bottom left.")
-  }
-
   private var limitedSteps: some View {
     VStack(alignment: .leading, spacing: .ds.spacing.md) {
       Text("“Always” covers only the apps you chose.")
         .font(.system(size: 14))
       Divider()
-      step(1, "Click Done if the list is open")
-      step(2, "Select Moji Moji in the main list")
+      step(1, localized("Click Done if the list is open"))
+      step(2, localized("Select Moji Moji in the main list"))
       VStack(alignment: .leading, spacing: .ds.spacing.xs) {
         appRow
         listControls(removing: true)
@@ -297,7 +251,7 @@ private struct AccessGuideContent: View {
       .accessibilityAddTraits(.isStaticText)
       .accessibilityLabel("Select \(appName) before clicking minus.")
       Divider()
-      step(3, "Click − and confirm removal")
+      step(3, localized("Click − and confirm removal"))
       Text("This clears the permission. We’ll help you add Moji Moji back.")
         .font(.system(size: 14))
         .padding(.leading, 32)
@@ -311,7 +265,7 @@ private struct AccessGuideContent: View {
       Label("Can’t find the app?", systemImage: "magnifyingglass")
         .fontWeight(.semibold)
         .accessibilityAddTraits(.isHeader)
-      Text("Click **+** and **Choose App…**. Select \(appName), then click **Add**.")
+      Text("Click **+** and **Choose App**. Select \(appName), then click **Add**.")
       showInFinder
       Divider()
       Label("Clicked Choose Apps?", systemImage: "list.bullet")
@@ -341,7 +295,7 @@ private struct AccessGuideContent: View {
       }
       if detail == .help {
         Text("Click + and choose this copy of Moji Moji. You can find it in Finder.")
-        HStack(spacing: .ds.spacing.md) {
+        VStack(alignment: .leading, spacing: .ds.spacing.sm) {
           showInFinder
           Button("Show steps") { detail = nil }.buttonStyle(.link)
         }
@@ -358,7 +312,96 @@ private struct AccessGuideContent: View {
     .padding(.horizontal, .ds.spacing.lg)
   }
 
-  private var appRow: some View {
+}
+
+struct FullAccessSteps: View {
+  var previewStep: Int?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .ds.spacing.md) {
+      if previewStep == nil || previewStep == 1 {
+        step(1, localized("Click + and select Moji Moji"))
+        HStack(spacing: .ds.spacing.sm) {
+          listControls(removing: false)
+          VStack(alignment: .leading, spacing: .ds.spacing.xxs) {
+            Text("Recently Requested")
+              .font(.system(size: 12, weight: .medium))
+              .foregroundStyle(.secondary)
+              .padding(.leading, .ds.spacing.xs)
+            appRow
+          }
+        }
+        .padding(.horizontal, .ds.spacing.xs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel("Find \(appName) under Recently Requested in the Add menu.")
+      }
+      if previewStep == nil { Divider() }
+      if previewStep == nil || previewStep == 2 {
+        step(2, localized("Click the gray button on the left"))
+        overrideButtons
+      }
+      if previewStep == nil { Divider() }
+      if previewStep == nil || previewStep == 3 {
+        step(3, localized("Review all five warnings"))
+        Text("Click **OK** for each warning as you scroll down. Then click **Allow**.")
+          .font(.system(size: 14))
+          .padding(.leading, 32)
+        Label("Confirm on your Mac", systemImage: "touchid")
+          .font(.system(size: 14, weight: .medium))
+          .padding(.leading, 32)
+          .accessibilityLabel("Confirm with Touch ID or your Mac password.")
+      }
+    }
+    .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, .ds.spacing.md)
+    .padding(.vertical, .ds.spacing.lg)
+    .onboardingCard(cornerRadius: 20)
+  }
+
+  private var overrideButtons: some View {
+    HStack(spacing: .ds.spacing.xxs) {
+      dialogLabel(localized("Override System Protections"))
+        .overlay { highlight }
+        .overlay(alignment: .bottomTrailing) {
+          Image(systemName: "cursorarrow")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.primary)
+            .shadow(color: .init(nsColor: .windowBackgroundColor), radius: 1)
+            .offset(x: 4, y: 12)
+        }
+      Spacer(minLength: .ds.spacing.xxs)
+      dialogLabel(localized(.permissionDialogCancel))
+      dialogLabel(localized("Choose Apps"), primary: true).opacity(0.65)
+    }
+    .environment(\.layoutDirection, .leftToRight)
+    .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(.isStaticText)
+    .accessibilityLabel("Choose Override System Protections at the bottom left.")
+  }
+
+  private func dialogLabel(_ text: String, primary: Bool = false) -> some View {
+    Text(text)
+      .font(.system(size: previewStep == nil ? 11 : 13, weight: .medium))
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.vertical, 5)
+      .padding(.horizontal, 5)
+      .frame(minHeight: 24)
+      .foregroundStyle(primary ? Color.white : .primary)
+      .background(primary ? Color.blue : .primary.opacity(0.1), in: .rect(cornerRadius: 7))
+  }
+
+}
+
+private extension View {
+  var appName: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+      ?? ProcessInfo.processInfo.processName
+  }
+
+  var appRow: some View {
     HStack(spacing: .ds.spacing.xs) {
       OnboardingAppIcon(size: 24)
       Text(appName)
@@ -373,7 +416,7 @@ private struct AccessGuideContent: View {
     .overlay { highlight }
   }
 
-  private func listControls(removing: Bool) -> some View {
+  func listControls(removing: Bool) -> some View {
     HStack(spacing: 0) {
       Image(systemName: "plus").frame(width: 26, height: 24)
         .overlay { if !removing { highlight } }
@@ -384,24 +427,13 @@ private struct AccessGuideContent: View {
     .background(.primary.opacity(0.08), in: .rect(cornerRadius: 7))
   }
 
-  private var highlight: some View {
+  var highlight: some View {
     RoundedRectangle(cornerRadius: 7).strokeBorder(.tint, lineWidth: 2)
   }
 
-  private func dialogLabel(_ text: String, primary: Bool = false) -> some View {
-    Text(text)
-      .font(.system(size: 10, weight: .medium))
-      .lineLimit(1)
-      .minimumScaleFactor(0.9)
-      .padding(.horizontal, 5)
-      .frame(height: 24)
-      .foregroundStyle(primary ? Color.white : .primary)
-      .background(primary ? Color.blue : .primary.opacity(0.1), in: .rect(cornerRadius: 7))
-  }
-
-  private func step(_ number: Int, _ label: String) -> some View {
+  func step(_ number: Int, _ label: String) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: .ds.spacing.xs) {
-      Text("\(number)")
+      Text(number, format: .number)
         .font(.system(size: 13, weight: .bold, design: .rounded))
         .frame(width: 24, height: 24)
         .foregroundStyle(Color.ds.link)

@@ -161,7 +161,7 @@ struct BrowserView: View {
         SearchSkeleton(animating: section.id == animatedPlaceholder)
           .accessibilityRepresentation {
             ProgressView()
-              .accessibilityLabel("Searching " + section.title)
+              .accessibilityLabel("Searching \(section.title)")
           }
           .accessibilityHidden(section.isPending)
       }
@@ -191,13 +191,14 @@ struct BrowserView: View {
     let expanded = expandedProviders.contains(provider)
     let label =
       expanded
-      ? "Show fewer \(provider.sourceName) results" : "Show more \(provider.sourceName) results"
+      ? localized("Show fewer \(provider.sourceName) results")
+      : localized("Show more \(provider.sourceName) results")
     return Button {
       onToggleExpansion(provider)
       presentation?.restoreSearchFocus()
     } label: {
       HStack(spacing: .ds.spacing.xxs) {
-        Text(expanded ? "Less" : "More")
+        Text(expanded ? localized("Less") : localized("More"))
         Image(systemName: expanded ? "chevron.down" : "chevron.forward")
           .font(.ds.caption2.weight(.bold))
       }
@@ -282,7 +283,7 @@ struct BrowserView: View {
     Button {
       categoryPage = forward ? 1 : 0
     } label: {
-      categoryArtwork(forward ? "chevron.right" : "chevron.left")
+      categoryArtwork(forward ? "chevron.forward" : "chevron.backward")
         .foregroundStyle(Color.ds.textPrimary)
         .frame(
           width: forward ? EmojiPickerMetrics.categoryChevronWidth : 22.5,
@@ -291,8 +292,8 @@ struct BrowserView: View {
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(String(localized: forward ? "Forward" : "Back"))
-    .help(String(localized: forward ? "Symbols" : "Emoji"))
+    .accessibilityLabel(localized(forward ? "Forward" : "Back"))
+    .help(localized(forward ? .emojiCategorySymbols : "Emoji"))
   }
 }
 

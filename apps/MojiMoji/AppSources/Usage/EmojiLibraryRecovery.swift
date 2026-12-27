@@ -10,9 +10,9 @@ nonisolated enum EmojiLibraryRecovery {
     var errorDescription: String? {
       switch self {
       case .invalidDirectory:
-        "The library folder is unavailable. Check its location and permissions."
-      case .invalidDestination: "Choose a folder outside the Moji Moji library."
-      case .backupInProgress: "Wait for the current backup to finish."
+        localized("The library folder is unavailable. Check its location and permissions.")
+      case .invalidDestination: localized("Choose a folder outside the Moji Moji library.")
+      case .backupInProgress: localized("Wait for the current backup to finish.")
       }
     }
   }
@@ -52,7 +52,7 @@ nonisolated enum EmojiLibraryRecovery {
       toItemAt: parent.resolvingSymlinksInPath())
     guard relationship == .other else { throw Failure.invalidDestination }
     let backup = parent.appending(
-      path: "Moji Moji Backup " + UUID().uuidString,
+      path: localized("Moji Moji Backup") + " " + UUID().uuidString,
       directoryHint: .isDirectory)
     try manager.createDirectory(at: backup, withIntermediateDirectories: false)
     do {
@@ -84,7 +84,8 @@ nonisolated enum EmojiLibraryRecovery {
     try checkDirectory(directory)
     let backup = directory.deletingLastPathComponent()
       .appending(
-        path: "Moji Moji Recovered " + UUID().uuidString, directoryHint: .isDirectory)
+        path: localized("Moji Moji Recovered") + " " + UUID().uuidString,
+        directoryHint: .isDirectory)
     try FileManager.default.moveItem(at: directory, to: backup)
     return backup
   }

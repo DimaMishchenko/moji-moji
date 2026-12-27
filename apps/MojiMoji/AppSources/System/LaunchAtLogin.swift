@@ -38,9 +38,9 @@ final class LaunchAtLogin {
 
   var errorMessage: String? {
     if !canRegister && !needsApproval {
-      return "Launch at login is unavailable for this copy of Moji Moji."
+      return localized("Launch at login is unavailable for this copy of Moji Moji.")
     }
-    return updateFailed ? "Couldn’t change launch at login. Try again." : nil
+    return updateFailed ? localized("Couldn’t change launch at login. Try again.") : nil
   }
 
   convenience init() {

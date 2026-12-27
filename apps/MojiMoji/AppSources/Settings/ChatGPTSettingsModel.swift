@@ -179,7 +179,8 @@ final class ChatGPTSettingsModel {
           profiles.contains(where: { $0.id == authorized.id && $0.permitsInference })
         else {
           if enabled, authorized.id != settings.chatGPTAccountID {
-            message = "Plan access wasn’t granted. Your previous account is still selected."
+            message = localized(
+              "Plan access wasn’t granted. Your previous account is still selected.")
           } else {
             settings.disable(.chatGPT, userInitiated: false)
             settings.selectChatGPTAccount(authorized.id)
@@ -226,7 +227,7 @@ final class ChatGPTSettingsModel {
         if !revoked { settings.unconfirmedChatGPTSignOut = true }
         accounts = try await plan.accounts.accounts()
       } catch {
-        message = "Couldn’t remove the connection from Keychain. Try again."
+        message = localized("Couldn’t remove the connection from Keychain. Try again.")
       }
     }
   }
@@ -265,11 +266,12 @@ final class ChatGPTSettingsModel {
         modelLoadIssue =
           switch issue.kind {
           case .signIn, .planPermission, .planLimit: nil
-          case .planRestricted: "Plan access is unavailable for this account, workspace or region."
-          case .planConfiguration, .modelUnavailable: "No compatible models available."
-          case .connectionStorage: "Couldn’t read the ChatGPT connection from Keychain."
-          case .rateLimited: "Too many requests. Try again later."
-          default: "Couldn’t load models."
+          case .planRestricted:
+            localized("Plan access is unavailable for this account, workspace or region.")
+          case .planConfiguration, .modelUnavailable: localized("No compatible models available.")
+          case .connectionStorage: localized("Couldn’t read the ChatGPT connection from Keychain.")
+          case .rateLimited: localized("Too many requests. Try again later.")
+          default: localized("Couldn’t load models.")
           }
       }
       isLoadingModels = false

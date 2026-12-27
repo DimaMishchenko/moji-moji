@@ -121,7 +121,7 @@ final class MojiMojiContent {
         local.append(contentsOf: catalog.symbols(matching: query, hasStrongKeywords: hasWholeMatch))
       }
       if !local.isEmpty {
-        let title = searchSections.isEmpty ? "" : String(localized: "Local")
+        let title = searchSections.isEmpty ? "" : localized("Local")
         searchSections.append(Section(id: "search", title: title, items: local))
       }
       sections = searchSections
@@ -130,7 +130,7 @@ final class MojiMojiContent {
     let catalogSections = (page == 1 ? catalog.symbolSections : catalog.sections)
       .map { section in
         Section(
-          id: section.id, title: String(localized: section.title),
+          id: section.id, title: localized(section.title),
           items: section.items.map {
             catalog.preferredItem($0, usageStore: usageStore, defaultSkinTone: defaultSkinTone)
           })
@@ -146,21 +146,23 @@ final class MojiMojiContent {
       sections.append(
         Section(
           id: id, title: title,
-          items: selections.map {
-            MojiMojiItem(id: "\(id):\($0.id)", selection: $0, accessibilityLabel: $0.value)
+          items: selections.map { selection in
+            MojiMojiItem(
+              id: "\(id):\(selection.id)", selection: selection,
+              accessibilityLabel: catalog.name(for: selection))
           }))
     }
-    append("favorites", String(localized: "Favorites"), usageStore.favorites)
+    append("favorites", localized("Favorites"), usageStore.favorites)
     append(
-      "recent", String(localized: .pickerRecentSectionTitle),
+      "recent", localized(.pickerRecentSectionTitle),
       usageStore.suggestions().map(\.selection))
     let imports = allowsRichContent ? usageStore.availableImports : []
     append(
-      "imported", String(localized: "Stickers"),
+      "imported", localized("Stickers"),
       imports.filter { !usageStore.isGenmoji($0) }
     )
     append(
-      "genmoji", String(localized: "Genmoji"),
+      "genmoji", localized("Genmoji"),
       imports.filter(usageStore.isGenmoji))
     sections += catalogSections
     self.sections = sections
@@ -193,7 +195,7 @@ final class MojiMojiContent {
     let catalogCategories = (page == 1 ? catalog.symbolSections : catalog.sections)
       .map {
         Category(
-          id: $0.id, title: String(localized: $0.title), symbolName: $0.symbolName,
+          id: $0.id, title: localized($0.title), symbolName: $0.symbolName,
           firstItemID: $0.items.first?.id)
       }
     guard page == 0 else { return catalogCategories }
@@ -206,16 +208,16 @@ final class MojiMojiContent {
     if allowsRichContent {
       categories.append(
         Category(
-          id: "imported", title: String(localized: "Stickers"),
+          id: "imported", title: localized("Stickers"),
           symbolName: "face.smiling.inverse", firstItemID: stickers.map { "imported:\($0.id)" }))
       categories.append(
         Category(
-          id: "genmoji", title: String(localized: "Genmoji"),
+          id: "genmoji", title: localized("Genmoji"),
           symbolName: "apple.intelligence", firstItemID: genmoji.map { "genmoji:\($0.id)" }))
     }
     categories.append(
       Category(
-        id: "recent", title: String(localized: .pickerRecentSectionTitle),
+        id: "recent", title: localized(.pickerRecentSectionTitle),
         symbolName: "clock", firstItemID: recent.map { "recent:\($0.id)" }))
     return categories + catalogCategories
   }

@@ -29,10 +29,30 @@ struct OnboardingView: View {
     case .welcome:
       OnboardingWelcomeView(
         motion: controller.motion?.timeline, isVisible: controller.isWindowVisible,
-        onSelect: controller.stopMotion, onContinue: controller.showLanguages)
+        onSelect: controller.stopMotion, onContinue: controller.showLanguages
+      )
+      .id(AppLanguage.shared.locale)
+      .overlay(alignment: .topTrailing) {
+        Menu {
+          LanguagePicker(settings: settings).pickerStyle(.inline)
+        } label: {
+          Label("Language", systemImage: "globe")
+            .font(.system(size: 17, weight: .medium))
+            .frame(width: 32, height: 32)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .labelStyle(.iconOnly)
+        .fixedSize()
+        .help("Language")
+        .padding(.top, .ds.spacing.sm)
+        .onboardingToolbarInset()
+      }
     case .languages:
       OnboardingLanguagesView(
-        onBack: { settings.onboarding.step = .welcome }, onContinue: controller.beginSetup)
+        onBack: { settings.onboarding.step = .welcome }, onContinue: controller.beginSetup
+      )
+      .id(AppLanguage.shared.locale)
     case _ where controller.access != .granted:
       OnboardingPermissionView(controller: controller)
     case .mac:
@@ -84,18 +104,21 @@ struct OnboardingPermissionView: View {
   }
 
   private var title: String {
-    if limited { return "Full access is required." }
-    if repair { return "Restore full access." }
-    return controller.requestedAccess ? "Allow access to continue." : "Use Moji Moji in any app."
+    if limited { return localized("Full access is required.") }
+    if repair { return localized("Restore full access.") }
+    return controller.requestedAccess
+      ? localized("Allow access to continue.") : localized("Use Moji Moji in any app.")
   }
 
   private var subtitle: String {
-    if limited { return "Only some apps are allowed. We’ll show you how to switch to full access." }
-    if showsPreview { return "Full access lets the picker insert emoji at your cursor." }
-    if #available(macOS 27, *) {
-      return "Turn on Moji Moji in Device Control and Data Access."
+    if limited {
+      return localized("Only some apps are allowed. We’ll show you how to switch to full access.")
     }
-    return "Turn on Moji Moji in Accessibility."
+    if showsPreview { return localized("Full access lets the picker insert emoji at your cursor.") }
+    if #available(macOS 27, *) {
+      return localized("Turn on Moji Moji in Device Control and Data Access.")
+    }
+    return localized("Turn on Moji Moji in Accessibility.")
   }
 
   var body: some View {
@@ -111,7 +134,7 @@ struct OnboardingPermissionView: View {
               "Moji Moji doesn’t scan your photos, read your browsing history or log keystrokes."
             )
             .foregroundStyle(.primary.opacity(0.8))
-            .frame(maxWidth: 380)
+            .frame(maxWidth: 510)
           }
           .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -138,10 +161,10 @@ struct OnboardingPermissionView: View {
         }
       }
     }
-    .alert("Couldn’t open System Settings", isPresented: $failedToOpen) {
-      Button("OK", role: .cancel) {}
+    .alert(localized("Couldn’t open System Settings"), isPresented: $failedToOpen) {
+      Button(localized("OK"), role: .cancel) {}
     } message: {
-      Text("Open Privacy & Security in System Settings to allow Moji Moji.")
+      Text(localized("Open Privacy & Security in System Settings to allow Moji Moji."))
     }
   }
 }
@@ -176,22 +199,22 @@ private struct OnboardingMacView: View {
     OnboardingPage(onBack: controller.showLanguages) {
       VStack(spacing: 0) {
         OnboardingAppIcon(size: 82)
-        OnboardingHeading("On this Mac")
+        OnboardingHeading(localized("On this Mac"))
           .padding(.top, .ds.spacing.xs)
         VStack(spacing: 0) {
           row(permissionName, enabled: true) {
-            info("Permission details", .permission)
+            info(localized("Permission details"), .permission)
           }
           Divider()
-          row("Offline keyword search", enabled: localSearch) {
+          row(localized("Offline keyword search"), enabled: localSearch) {
             if !localSearch {
-              Text(search.isPreparing ? "Preparing…" : "Unavailable")
+              Text(search.isPreparing ? localized("Preparing…") : localized("Unavailable"))
                 .foregroundStyle(.secondary)
             }
-            info("On-device privacy", .privacy)
+            info(localized("On-device privacy"), .privacy)
           }
           Divider()
-          row("Launch at login", enabled: login.setupSelection) {
+          row(localized("Launch at login"), enabled: login.setupSelection) {
             if login.needsApproval || login.errorMessage != nil {
               Button("Review") { detail = .login }
                 .buttonStyle(.link)
@@ -222,8 +245,8 @@ private struct OnboardingMacView: View {
   }
 
   private var permissionName: String {
-    if #available(macOS 27.3, *) { return "Full Mac access" }
-    return "Accessibility permission"
+    if #available(macOS 27.3, *) { return localized("Full Mac access") }
+    return localized("Accessibility permission")
   }
 
   private func row<Trailing: View>(
@@ -235,7 +258,7 @@ private struct OnboardingMacView: View {
         .foregroundStyle(enabled ? Color.ds.success : Color.ds.textSecondary)
         .accessibilityHidden(true)
       Text(title).font(.system(size: 17, weight: .medium))
-        .accessibilityValue(enabled ? "On" : "Off")
+        .accessibilityValue(enabled ? localized("On") : localized("Off"))
       Spacer()
       trailing()
     }
@@ -259,13 +282,18 @@ private struct OnboardingMacView: View {
     OnboardingPage(onBack: { detail = nil }) {
       VStack(spacing: .ds.spacing.xl) {
         OnboardingAppIcon(size: 78)
-        OnboardingHeading("Search on your Mac.")
+        OnboardingHeading(localized("Search on your Mac."))
         VStack(spacing: 0) {
-          privacyRow("🔎", "Your searches", "Moji Moji doesn’t save a search history.")
+          privacyRow(
+            "🔎", localized("Your searches"), localized("Moji Moji doesn’t save a search history."))
           Divider()
-          privacyRow("📋", "The clipboard", "Used for pasting and restored when possible.")
+          privacyRow(
+            "📋", localized("The clipboard"),
+            localized("Used for pasting and restored when possible."))
           Divider()
-          privacyRow("🔒", "Selected text", "Stays on this Mac until you enable cloud search.")
+          privacyRow(
+            "🔒", localized("Selected text"),
+            localized("Stays on this Mac until you enable cloud search."))
         }
         .padding(.horizontal, .ds.spacing.lg)
         .frame(width: 440)
@@ -296,12 +324,12 @@ private struct OnboardingMacView: View {
       VStack(spacing: .ds.spacing.xxl) {
         OnboardingAppIcon(size: 84)
         OnboardingHeading(
-          login.errorMessage ?? "Allow launch at login.",
-          subtitle: "You can keep using the picker either way.")
+          login.errorMessage ?? localized("Allow launch at login."),
+          subtitle: localized("You can keep using the picker either way."))
         HStack(spacing: .ds.spacing.sm) {
           Button("Later") { detail = nil }.buttonStyle(OnboardingSecondaryButtonStyle())
           if login.needsApproval || login.canRegister {
-            Button(login.needsApproval ? "Open Login Items" : "Try again") {
+            Button(login.needsApproval ? localized("Open Login Items") : localized("Try again")) {
               if login.needsApproval {
                 login.openLoginItems()
               } else {

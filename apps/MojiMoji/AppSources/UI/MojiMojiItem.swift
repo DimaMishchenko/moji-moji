@@ -26,7 +26,8 @@ final class EmojiBrowserCatalog {
   private(set) var symbolSections: [EmojiBrowserSection] = []
   private(set) var categoryImages: [String: NSImage] = [:]
   private(set) var dictionary: EmojiDictionary?
-  @ObservationIgnored private var symbolIndex: [(name: String, item: MojiMojiItem)] = []
+  @ObservationIgnored private var symbolIndex: [(names: [String], item: MojiMojiItem)] = []
+  @ObservationIgnored private var paletteLanguage: Locale.Language?
   private static var renderSupport: [String: Bool] = [:]
   private static let emojiFont = CTFontCreateWithName("AppleColorEmoji" as CFString, 30, nil)
 
@@ -53,7 +54,11 @@ final class EmojiBrowserCatalog {
   }
 
   func install(_ dictionary: EmojiDictionary) {
-    if self.dictionary == nil { loadPalette() }
+    let language = AppLanguage.shared.locale.language
+    if paletteLanguage != language {
+      loadPalette()
+      paletteLanguage = language
+    }
     self.dictionary = dictionary
     sections = native.isEmpty ? Self.fallbackSections(dictionary) : nativeSections(dictionary)
   }
@@ -64,7 +69,8 @@ final class EmojiBrowserCatalog {
     let name = hasStrongKeywords ? " \(words) " : " \(words)"
     return symbolIndex.compactMap { symbol in
       if symbol.item.selection.value == query
-        || (!words.isEmpty && symbol.name.range(of: name, options: .literal) != nil)
+        || (!words.isEmpty
+          && symbol.names.contains { $0.range(of: name, options: .literal) != nil })
       {
         return symbol.item
       }
@@ -76,7 +82,7 @@ final class EmojiBrowserCatalog {
     let symbols = (try? symbolLoader()) ?? []
     symbolSections = symbols.map { category in
       EmojiBrowserSection(
-        id: category.id, title: LocalizedStringResource(stringLiteral: category.title),
+        id: category.id, title: category.title,
         symbolName: "character",
         items: category.entries.map { selection in
           MojiMojiItem(
@@ -84,13 +90,18 @@ final class EmojiBrowserCatalog {
             accessibilityLabel: category.descriptionsByID[selection.id] ?? selection.value)
         })
     }
+    let english = SymbolNames(locale: Locale(identifier: "en"))
     symbolIndex = symbolSections.flatMap(\.items)
       .map { item in
         let hit = MojiMojiItem(
           id: "search:\(item.id)", selection: item.selection,
           accessibilityLabel: item.accessibilityLabel)
-        return (" " + PickerText.words(item.accessibilityLabel) + " ", hit)
+        let value = item.selection.value
+        var names = Set([item.accessibilityLabel, english[value]])
+        if let standard = value.unicodeScalars.first?.properties.name { names.insert(standard) }
+        return (names.map { " " + PickerText.words($0) + " " }, hit)
       }
+    categoryImages = [:]
     for category in native { categoryImages[category.id] = category.image }
     for category in symbols { categoryImages[category.id] = category.image }
     if let images = try? NativeSymbolCatalog.loadStickerCategoryImages() {
@@ -104,6 +115,11 @@ final class EmojiBrowserCatalog {
       let entry = dictionary?.lookup(selection.value), entry.group != "Component"
     else { return nil }
     return entry
+  }
+
+  func name(for selection: EmojiSelection) -> String {
+    if selection.isSymbol { return SymbolNames()[selection.value] }
+    return entry(for: selection)?.name ?? selection.value
   }
 
   func base(for selection: EmojiSelection) -> EmojiSelection? {
@@ -130,7 +146,7 @@ final class EmojiBrowserCatalog {
   func label(for variant: EmojiSelection) -> String {
     guard let entry = entry(for: variant) else { return variant.value }
     if entry.emoji == entry.base {
-      return "\(entry.name), \(String(localized: "Default")) \(variant.value)"
+      return "\(entry.name), \(localized("Default")) \(variant.value)"
     }
     return "\(entry.name) \(variant.value)"
   }
@@ -207,19 +223,19 @@ private extension EmojiBrowserCatalog {
   }
 
   func nativeSections(_ dictionary: EmojiDictionary) -> [EmojiBrowserSection] {
-    native.enumerated()
-      .map { index, category in
-        EmojiBrowserSection(
-          id: category.id, title: LocalizedStringResource(stringLiteral: category.title),
-          symbolName: Group.all.indices.contains(index)
-            ? Group.all[index].symbolName : "face.smiling",
-          items: category.values.compactMap { value in
-            guard let entry = dictionary.lookup(value), entry.group != "Component" else {
-              return nil
-            }
-            return Self.item(entry, category: category.id, displayedAs: value)
-          })
-      }
+    native.map { category in
+      let group = Group.all.first { $0.nativeID == category.id }
+      return EmojiBrowserSection(
+        id: category.id,
+        title: group?.title ?? LocalizedStringResource(stringLiteral: category.title),
+        symbolName: group?.symbolName ?? "face.smiling",
+        items: category.values.compactMap { value in
+          guard let entry = dictionary.lookup(value), entry.group != "Component" else {
+            return nil
+          }
+          return Self.item(entry, category: category.id, displayedAs: value)
+        })
+    }
   }
 
   static func fallbackSections(_ dictionary: EmojiDictionary) -> [EmojiBrowserSection] {
@@ -238,6 +254,7 @@ private extension EmojiBrowserCatalog {
 }
 
 private struct Group {
+  let nativeID: String
   let names: [String]
   let title: LocalizedStringResource
   let symbolName: String
@@ -246,14 +263,29 @@ private struct Group {
 
   static let all = [
     Self(
-      names: ["Smileys & Emotion", "People & Body"], title: .emojiCategorySmileys,
+      nativeID: "EmojiCategoryPeople", names: ["Smileys & Emotion", "People & Body"],
+      title: .emojiCategorySmileys,
       symbolName: "face.smiling"),
-    Self(names: ["Animals & Nature"], title: .emojiCategoryNature, symbolName: "dog"),
-    Self(names: ["Food & Drink"], title: .emojiCategoryFood, symbolName: "fork.knife"),
-    Self(names: ["Activities"], title: .emojiCategoryActivities, symbolName: "soccerball"),
-    Self(names: ["Travel & Places"], title: .emojiCategoryTravel, symbolName: "car"),
-    Self(names: ["Objects"], title: .emojiCategoryObjects, symbolName: "lightbulb"),
-    Self(names: ["Symbols"], title: .emojiCategorySymbols, symbolName: "heart"),
-    Self(names: ["Flags"], title: .emojiCategoryFlags, symbolName: "flag")
+    Self(
+      nativeID: "EmojiCategoryNature", names: ["Animals & Nature"], title: .emojiCategoryNature,
+      symbolName: "dog"),
+    Self(
+      nativeID: "EmojiCategoryFoodAndDrink", names: ["Food & Drink"], title: .emojiCategoryFood,
+      symbolName: "fork.knife"),
+    Self(
+      nativeID: "EmojiCategoryActivity", names: ["Activities"], title: .emojiCategoryActivities,
+      symbolName: "soccerball"),
+    Self(
+      nativeID: "EmojiCategoryTravelAndPlaces", names: ["Travel & Places"],
+      title: .emojiCategoryTravel, symbolName: "car"),
+    Self(
+      nativeID: "EmojiCategoryObjects", names: ["Objects"], title: .emojiCategoryObjects,
+      symbolName: "lightbulb"),
+    Self(
+      nativeID: "EmojiCategorySymbols", names: ["Symbols"], title: .emojiCategorySymbols,
+      symbolName: "heart"),
+    Self(
+      nativeID: "EmojiCategoryFlags", names: ["Flags"], title: .emojiCategoryFlags,
+      symbolName: "flag")
   ]
 }

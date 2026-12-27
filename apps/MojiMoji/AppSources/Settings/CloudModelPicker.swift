@@ -39,19 +39,20 @@ struct CloudModelPicker: View {
     let groups = CloudModelGroups(models)
     let missing = selected == nil && !choosingForSetup
     CloudSettingMenu(
-      title: missing ? "Model unavailable" : "Model", value: selected?.name ?? "Choose…"
+      title: missing ? localized("Model unavailable") : localized("Model"),
+      value: selected?.name ?? localized("Choose…")
     ) {
       if groups.recommended.isEmpty {
         choices(groups.other)
       } else {
-        Section("Recommended") { choices(groups.recommended, recommended: true) }
+        Section(localized("Recommended")) { choices(groups.recommended, recommended: true) }
         if !groups.other.isEmpty {
-          Section("Other models") { choices(groups.other) }
+          Section(localized("Other models")) { choices(groups.other) }
         }
       }
       if let refresh {
         Divider()
-        Button("Refresh Models", systemImage: "arrow.clockwise", action: refresh)
+        Button(localized("Refresh Models"), systemImage: "arrow.clockwise", action: refresh)
       }
     }
   }
@@ -76,8 +77,9 @@ struct CloudResponseSpeedPicker: View {
 
   var body: some View {
     if model.speeds.count > 1 {
-      let usage = provider == .chatGPT ? "Uses more of your plan" : "Higher API cost"
-      CloudSettingMenu(title: "Response speed", value: speed.title) {
+      let usage =
+        provider == .chatGPT ? localized("Uses more of your plan") : localized("Higher API cost")
+      CloudSettingMenu(title: localized("Response speed"), value: speed.title) {
         option(.standard)
         Section(usage) {
           ForEach(model.speeds.filter { $0 != .standard }, id: \.self) { option($0) }
@@ -95,9 +97,9 @@ struct CloudResponseSpeedPicker: View {
 private extension SearchResponseSpeed {
   var title: String {
     switch self {
-    case .standard: "Standard"
-    case .fast: "Fast"
-    case .ultrafast: "Ultrafast"
+    case .standard: localized("Standard")
+    case .fast: localized("Fast")
+    case .ultrafast: localized("Ultrafast")
     }
   }
 }
@@ -183,14 +185,14 @@ struct APIModelSettings: View {
       guard credentials.connection == connection else { return }
       models = choices
       settings.reconcileAPIModels(choices, for: connection)
-      if choices.allSatisfy(\.retiring) { failure = "No compatible models available." }
+      if choices.allSatisfy(\.retiring) { failure = localized("No compatible models available.") }
     } catch {
       guard !Task.isCancelled else { return }
       failure =
         switch EmojiSearchIssue.from(error).kind {
-        case .insufficientPermission: "This key can’t list models."
-        case .rejectedCredential: "This key was rejected. Replace it to load models."
-        default: "Couldn’t load models."
+        case .insufficientPermission: localized("This key can’t list models.")
+        case .rejectedCredential: localized("This key was rejected. Replace it to load models.")
+        default: localized("Couldn’t load models.")
         }
     }
   }

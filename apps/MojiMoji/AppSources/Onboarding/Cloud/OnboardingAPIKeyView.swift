@@ -22,6 +22,8 @@ struct OnboardingAPIKeyView: View {
   @State private var message: String?
   @FocusState private var focused: Bool
   @Environment(\.openURL) private var openURL
+  @Environment(\.locale) private var locale
+  private let entryWidth: CGFloat = 440
 
   init(
     settings: AppSettings, api: OnboardingAPI,
@@ -51,7 +53,8 @@ struct OnboardingAPIKeyView: View {
               .foregroundStyle(Color.ds.success)
               .font(.system(size: 66))
             OnboardingHeading(
-              "\(api.name) is on.", subtitle: "Your key is stored in this Mac’s Keychain.")
+              localized("\(api.name) is on."),
+              subtitle: localized("Your key is stored in this Mac’s Keychain."))
             Button("Continue", action: onFinish)
               .buttonStyle(OnboardingPrimaryButtonStyle())
               .keyboardShortcut(.defaultAction)
@@ -62,7 +65,8 @@ struct OnboardingAPIKeyView: View {
           VStack(spacing: .ds.spacing.xl) {
             ProviderMark(api: api, size: 48)
             OnboardingHeading(
-              "Couldn’t read your saved key.", subtitle: "Unlock your Keychain and try again.")
+              localized("Couldn’t read your saved key."),
+              subtitle: localized("Unlock your Keychain and try again."))
             if operation == nil {
               Button("Try again") { operation = .load }
                 .buttonStyle(OnboardingPrimaryButtonStyle())
@@ -98,11 +102,11 @@ struct OnboardingAPIKeyView: View {
   private var subtitle: String? {
     if !model.draftModels.isEmpty {
       if let draftModel { return api.estimate(for: draftModel, speed: .standard) }
-      return "Choose a model this key can use."
+      return localized("Choose a model this key can use.")
     }
     if usingSavedKey, let connection = model.connection {
       guard let current = settings.apiModel(for: connection) else {
-        return "Choose an available model."
+        return localized("Choose an available model.")
       }
       return api.estimate(for: current, speed: settings.apiSpeed(for: connection))
     }
@@ -112,7 +116,7 @@ struct OnboardingAPIKeyView: View {
   private var entry: some View {
     VStack(spacing: .ds.spacing.sm) {
       ProviderMark(api: api, size: 36)
-      OnboardingHeading("\(api.name) API key", subtitle: subtitle)
+      OnboardingHeading(localized("\(api.name) API key"), subtitle: subtitle)
       keyField
       if !model.draftModels.isEmpty {
         CloudModelPicker(
@@ -122,7 +126,7 @@ struct OnboardingAPIKeyView: View {
             message = nil
           }, choosingForSetup: true
         )
-        .frame(width: 396)
+        .frame(width: entryWidth)
         .disabled(operation != nil)
       } else if !usingSavedKey {
         recommendations
@@ -134,16 +138,20 @@ struct OnboardingAPIKeyView: View {
           APIModelSettings(
             settings: settings, services: services, connection: connection, credentials: model
           )
-          .frame(width: 396)
+          .frame(width: entryWidth)
         } else {
           Button("Choose another model") { choosingSavedModel = true }
         }
       }
       if let message {
         HStack(spacing: .ds.spacing.sm) {
-          Text(message)
-            .foregroundStyle(Color.ds.danger)
-            .fixedSize(horizontal: false, vertical: true)
+          Label {
+            Text(message)
+              .fixedSize(horizontal: false, vertical: true)
+          } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+              .foregroundStyle(Color.ds.danger)
+          }
           if (usingSavedKey ? model.blocked : model.validationIssue)?.requiresBillingReview == true,
             let url = api.billingURL
           {
@@ -162,12 +170,14 @@ struct OnboardingAPIKeyView: View {
       .font(.ds.body.weight(.medium))
       .frame(minHeight: 32)
       .disabled(operation != nil)
-      Button(resuming ? "Resume \(api.name)" : "Enable \(api.name)", action: submit)
-        .buttonStyle(OnboardingPrimaryButtonStyle())
-        .disabled(!canSubmit)
-        .keyboardShortcut(.defaultAction)
-        .help(api.provider.disclosure)
-        .accessibilityHint(api.provider.disclosure)
+      Button(
+        resuming ? localized("Resume \(api.name)") : localized("Enable \(api.name)"), action: submit
+      )
+      .buttonStyle(OnboardingPrimaryButtonStyle())
+      .disabled(!canSubmit)
+      .keyboardShortcut(.defaultAction)
+      .help(api.provider.disclosure)
+      .accessibilityHint(api.provider.disclosure)
     }
   }
 
@@ -202,12 +212,16 @@ struct OnboardingAPIKeyView: View {
                 .accessibilityHidden(true)
               Text(option.model.name)
                 .fontWeight(.semibold)
-                .frame(minWidth: 136, alignment: .leading)
+                .fixedSize()
+                .frame(minWidth: 120, alignment: .leading)
               if let label = option.model.recommendation {
                 Text(label).font(.ds.body).foregroundStyle(.secondary)
+                  .lineLimit(2)
+                  .minimumScaleFactor(0.85)
               }
-              Spacer()
-              Text("≈\(option.price)").fontWeight(.semibold).monospacedDigit()
+              Spacer(minLength: 0)
+              Text(verbatim: "≈\(option.price)").fontWeight(.semibold).monospacedDigit()
+                .fixedSize()
                 .accessibilityHidden(true)
             }
             .frame(height: 44)
@@ -221,7 +235,7 @@ struct OnboardingAPIKeyView: View {
       .padding(.horizontal, .ds.spacing.md)
       .onboardingCard()
     }
-    .frame(width: 396)
+    .frame(width: entryWidth)
   }
 
   private var keyField: some View {
@@ -232,11 +246,14 @@ struct OnboardingAPIKeyView: View {
         if model.isValidating {
           Text("Checking key…")
         } else {
-          Text(operation == .save ? "Saving in Keychain…" : "Checking Keychain…")
+          Text(
+            operation == .save ? localized("Saving in Keychain…") : localized("Checking Keychain…"))
         }
         Spacer()
       } else if usingSavedKey {
-        Text(model.requiresNewKey ? "Replace the saved key" : "Saved in Keychain")
+        Text(
+          model.requiresNewKey ? localized("Replace the saved key") : localized("Saved in Keychain")
+        )
         Spacer()
         Button("Replace") {
           replacing = true
@@ -247,12 +264,13 @@ struct OnboardingAPIKeyView: View {
         SecureField("API key", text: $draft)
           .textFieldStyle(.plain)
           .focused($focused)
+          .accessibilityLabel("API key")
           .help("Checked with the provider before saving in Keychain on this Mac.")
           .onSubmit(submit)
           .onAppear { focused = true }
-        Button(draft.isEmpty ? "Paste" : "Replace") {
+        Button(draft.isEmpty ? localized("Paste") : localized("Replace")) {
           guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
-            message = "Copy your API key first."
+            message = localized("Copy your API key first.")
             return
           }
           draft = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -263,7 +281,7 @@ struct OnboardingAPIKeyView: View {
     .multilineTextAlignment(.leading)
     .controlSize(.large)
     .padding(.horizontal, .ds.spacing.md)
-    .frame(width: 396, height: 60)
+    .frame(width: entryWidth, height: 60)
     .onboardingCard()
     .padding(.top, .ds.spacing.xs)
   }
@@ -310,10 +328,10 @@ struct OnboardingAPIKeyView: View {
     guard enabled else {
       message = model.message
       if action == .save, model.validationIssue == .modelUnavailable, let selection {
-        message = "\(selection.name) isn’t available. Choose another model or key."
+        message = localized("\(selection.name) isn’t available. Choose another model or key.")
       }
       if action == .enableSaved, message == nil {
-        message = "Your saved key changed. Confirm it again."
+        message = localized("Your saved key changed. Confirm it again.")
       }
       return
     }
@@ -323,29 +341,35 @@ struct OnboardingAPIKeyView: View {
 
   private var tutorial: some View {
     VStack(spacing: .ds.spacing.xl) {
-      OnboardingHeading("Create an \(api.name) key.")
+      OnboardingHeading(localized("Create an \(api.name) key."))
       VStack(spacing: 0) {
         if api == .openAI {
-          instruction(1, "Create a new secret key.", "Choose your project. Name the key Moji Moji.")
+          instruction(
+            1, localized("Create a new secret key."),
+            localized("Choose your project. Name the key Moji Moji."))
           Divider()
           instruction(
-            2, "Choose Restricted.",
-            "Allow Write for Responses and token counting. Read access to Models is optional.")
+            2, localized("Choose Restricted."),
+            localized(
+              "Allow Write for Responses and token counting. Read access to Models is optional."))
         } else {
-          instruction(1, "Create a personal key.", "Choose yourself under Linked account.")
+          instruction(
+            1, localized("Create a personal key."),
+            localized("Choose yourself under Linked account."))
           Divider()
           instruction(
-            2, "Choose one workspace.",
-            "Moji Moji uses Messages, token counts and model lists. No admin key needed.")
+            2, localized("Choose one workspace."),
+            localized("Moji Moji uses Messages, token counts and model lists. No admin key needed.")
+          )
         }
         Divider()
-        instruction(3, "Copy the key.", "Paste it in Moji Moji.")
+        instruction(3, localized("Copy the key."), localized("Paste it in Moji Moji."))
       }
       .padding(.horizontal, .ds.spacing.md)
       .frame(width: 452)
       .onboardingCard()
       if let url = api.keysURL {
-        Button(api == .openAI ? "Open API keys" : "Open Claude Console") {
+        Button(api == .openAI ? localized("Open API keys") : localized("Open Claude Console")) {
           detail = nil
           openURL(url)
         }
@@ -357,7 +381,7 @@ struct OnboardingAPIKeyView: View {
 
   private func instruction(_ number: Int, _ title: String, _ detail: String) -> some View {
     HStack(spacing: .ds.spacing.sm) {
-      Text("\(number)")
+      Text(number, format: .number)
         .fontWeight(.semibold)
         .frame(width: 32, height: 32)
         .background(.quaternary, in: Circle())
@@ -375,7 +399,7 @@ struct OnboardingAPIKeyView: View {
 
   private var credits: some View {
     VStack(spacing: .ds.spacing.xxl) {
-      OnboardingHeading("You may already\nhave API credits.")
+      OnboardingHeading(localized("You may already have API credits."))
       VStack(spacing: .ds.spacing.xs) {
         HStack {
           Text("Plan")
@@ -387,11 +411,13 @@ struct OnboardingAPIKeyView: View {
         .padding(.horizontal, .ds.spacing.md)
         VStack(spacing: 0) {
           if api == .openAI {
-            allowance("ChatGPT Pro", "$100, $200 or $500")
+            allowance("ChatGPT Pro", localized("$100, $200 or $500"))
           } else {
-            allowance("Claude Max", "$100")
+            let dollars = IntegerFormatStyle<Int>.Currency(code: "USD", locale: locale)
+              .precision(.fractionLength(0))
+            allowance("Claude Max", 100.formatted(dollars))
             Divider()
-            allowance("Claude Ultra", "$200")
+            allowance("Claude Ultra", 200.formatted(dollars))
           }
         }
         .padding(.horizontal, .ds.spacing.md)

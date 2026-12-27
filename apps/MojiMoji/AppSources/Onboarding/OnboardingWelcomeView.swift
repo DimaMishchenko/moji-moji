@@ -12,13 +12,9 @@ struct OnboardingWelcomeView: View {
   @State private var selected = 0
   @State private var paused = false
   @State private var playback = 0
-  @State private var results: [String: [String]] = [examples[0].term: [OnboardingHighFive.wave]]
+  @State private var results: [String: [String]] = [:]
 
-  private static let language = OnboardingLanguage.all.first
-  private static let examples = language?.welcome ?? ["hello"]
-  private static let rightToLeft =
-    Locale.Language(identifier: language?.profile ?? "en").characterDirection
-    == .rightToLeft
+  private let examples = OnboardingLanguage.all.first?.welcome ?? ["hello"]
   private var allowsAnimation: Bool { !reduceMotion && !voiceOver && OnboardingMotion.canAnimate }
   private var canRotate: Bool {
     isVisible && motion == nil && allowsAnimation && !paused && !results.isEmpty
@@ -36,6 +32,8 @@ struct OnboardingWelcomeView: View {
         .greet(at: time, start: 1.77)
         Text("Find the emoji you mean.")
           .font(.system(size: 41, weight: .bold, design: .rounded))
+          .lineLimit(2)
+          .minimumScaleFactor(0.78)
           .tracking(-1)
           .accessibilityAddTraits(.isHeader)
           .padding(.top, .ds.spacing.sm)
@@ -43,8 +41,7 @@ struct OnboardingWelcomeView: View {
 
         Spacer()
         SearchPreview(
-          example: Self.examples[selected], results: results, greeting: selected == 0,
-          rightToLeft: Self.rightToLeft,
+          example: examples[selected], results: results, greeting: selected == 0,
           animated: playback > 0 && isVisible && allowsAnimation, motion: motion
         )
         .id(playback)
@@ -64,7 +61,8 @@ struct OnboardingWelcomeView: View {
       .padding(.bottom, .ds.spacing.xl)
     }
     .task {
-      let queries = Self.examples.map(\.term) + Self.examples.compactMap(\.opening)
+      let queries = examples.map(\.term) + examples.compactMap(\.opening)
+      results[examples[0].term] = [OnboardingHighFive.wave]
       var loaded = await OnboardingLanguage.results(for: queries, using: .shared)
       guard !Task.isCancelled, let greeting = queries.first, let wave = loaded[greeting]?.first
       else { return }
@@ -74,7 +72,7 @@ struct OnboardingWelcomeView: View {
     .task(id: canRotate) {
       guard canRotate else { return }
       while !Task.isCancelled {
-        let example = Self.examples[selected]
+        let example = examples[selected]
         let dwell =
           switch selected {
           case 0: 1420
@@ -82,14 +80,14 @@ struct OnboardingWelcomeView: View {
           default: (example.opening == nil ? 0 : 1250) + min(2550, 1670 + example.term.count * 49)
           }
         do { try await Task.sleep(for: .milliseconds(dwell)) } catch { return }
-        selected = (selected + 1) % Self.examples.count
+        selected = (selected + 1) % examples.count
         playback += 1
       }
     }
   }
 
   private var exampleButtons: some View {
-    let indices = Self.examples.indices
+    let indices = examples.indices
     return ViewThatFits(in: .horizontal) {
       row(indices, compact: false).fixedSize()
       row(indices, compact: true).fixedSize()
@@ -105,7 +103,7 @@ struct OnboardingWelcomeView: View {
   private func row(_ indices: Range<Int>, compact: Bool) -> some View {
     HStack(spacing: .ds.spacing.sm) {
       ForEach(indices, id: \.self) { position in
-        let example = Self.examples[position]
+        let example = examples[position]
         let active = position == selected
         Button {
           onSelect()
@@ -152,7 +150,6 @@ private struct SearchPreview: View {
   let example: OnboardingSearchExample
   let results: [String: [String]]
   let greeting: Bool
-  let rightToLeft: Bool
   let animated: Bool
   let motion: OnboardingMotion.Timeline?
   @State private var typed = ""
@@ -186,14 +183,14 @@ private struct SearchPreview: View {
         .tracking(-0.9)
         .lineLimit(1)
         .minimumScaleFactor(0.48)
-        .overlay(alignment: rightToLeft ? .leading : .trailing) {
+        .overlay(alignment: .trailing) {
           Capsule()
             .fill(.blue)
             .frame(width: 2, height: 34)
-            .offset(x: rightToLeft ? -5 : 5)
+            .offset(x: 5)
             .opacity(query == example.term ? 0 : 1)
         }
-        .frame(maxWidth: .infinity, alignment: rightToLeft ? .trailing : .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
       HStack(spacing: 10) {
         ForEach(glyphs, id: \.self) { glyph in
           Text(verbatim: glyph)

@@ -27,7 +27,7 @@ struct PickerHintView: View {
   let actionTitle: String
   let action: () -> Void
   let dismiss: (() -> Void)?
-  var dismissalHelp = "Dismiss"
+  var dismissalHelp = localized("Dismiss")
 
   private var surface: Color {
     let light = appearance == .light
@@ -67,7 +67,7 @@ struct PickerHintView: View {
             .frame(width: EmojiPickerMetrics.actionSize, height: EmojiPickerMetrics.actionSize)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("Dismiss " + text)
+        .accessibilityLabel("Dismiss \(text)")
         .help(dismissalHelp)
         .accessibilityHint(dismissalHelp)
       }

@@ -23,7 +23,7 @@ struct OnboardingCompletionView: View {
       VStack(spacing: 0) {
         VStack(spacing: 0) {
           chosenEmoji
-          Text(showingLesson && !still ? "One last tip." : "You’re all set.")
+          Text(showingLesson && !still ? localized("One last tip.") : localized("You’re all set."))
             .font(.system(size: 38, weight: .bold, design: .rounded))
             .tracking(-1)
             .contentTransition(.opacity)
@@ -92,31 +92,37 @@ struct OnboardingCompletionView: View {
   }
 
   private var shortcutHint: some View {
-    HStack(spacing: 6) {
-      if !showingLesson { Text("Use") }
+    let sentence: LocalizedStringResource =
+      showingLesson
+      ? "\(spokenShortcut) also searches selected text."
+      : "Use \(spokenShortcut) wherever you type."
+    let keys = shortcut.keycaps
+    return lessonSentence(sentence) {
       HStack(spacing: .ds.spacing.xxs) {
-        ForEach(shortcut.keycaps.indices, id: \.self) { index in
+        ForEach(keys.indices, id: \.self) { index in
           LessonKey(
-            label: shortcut.keycaps[index], pressed: !still && phase == .shortcut,
+            label: keys[index], pressed: !still && phase == .shortcut,
             delay: Double(index) * 0.075)
         }
       }
       .font(.system(size: 15, weight: .medium))
-      Text(showingLesson ? "also searches selected text." : "wherever you type.")
+      .fixedSize()
+      .layoutPriority(1)
+      .padding(.horizontal, 3)
     }
     .font(.system(size: 17, weight: .medium))
     .foregroundStyle(.secondary)
-    .lineLimit(1)
+    .lineLimit(2)
     .minimumScaleFactor(0.8)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(
-      showingLesson
-        ? "\(spokenShortcut) also searches selected text."
-        : "Use \(spokenShortcut) wherever you type.")
+    .accessibilityLabel(localized(sentence))
   }
 
   private var spokenShortcut: String {
-    let names = ["⌃": "Control", "⌥": "Option", "⇧": "Shift", "⌘": "Command"]
+    let names = [
+      "⌃": localized("Control"), "⌥": localized("Option"),
+      "⇧": localized("Shift"), "⌘": localized("Command")
+    ]
     return shortcut.keycaps.map { names[$0] ?? $0 }.joined(separator: ", ")
   }
 
@@ -149,6 +155,25 @@ private extension View {
   }
 }
 
+private func lessonSentence<Content: View>(
+  _ sentence: LocalizedStringResource, @ViewBuilder replacement: @escaping () -> Content
+) -> some View {
+  var message = sentence
+  message.locale = AppLanguage.shared.locale
+  var options = AttributedString.LocalizationOptions()
+  options.applyReplacementIndexAttribute = true
+  let text = AttributedString(localized: message, options: options)
+  return HStack(spacing: 0) {
+    ForEach(Array(text.runs.enumerated()), id: \.offset) { _, run in
+      if run.replacementIndex != nil {
+        replacement()
+      } else {
+        Text(verbatim: String(text[run.range].characters))
+      }
+    }
+  }
+}
+
 private enum LessonPhase {
   case idle, prompt, selected, shortcut, picker, accept, replaced, still
 }
@@ -163,23 +188,51 @@ private struct SearchLesson: View {
   private var replaced: Bool { phase == .replaced }
 
   var body: some View {
-    HStack(spacing: 6) {
-      Text("Let’s")
-      Text("search")
-        .fixedSize()
-        .padding(2)
-        .background {
-          RoundedRectangle(cornerRadius: 4)
-            .fill(.blue.opacity(0.32))
-            .scaleEffect(x: selected ? 1 : 0, anchor: .leading)
-            .animation(.easeInOut(duration: .ds.motion.emphasis), value: selected)
-        }
-        .opacity(replaced ? 0 : 1)
-        .animation(.easeOut(duration: 0.12), value: replaced)
-        .frame(width: replaced ? 43 : 78)
-
+    let word = localized("search")
+    HStack(spacing: 0) {
+      lessonSentence("Let’s \(word)") {
+        Text(verbatim: word)
+          .fixedSize()
+          .padding(2)
+          .background {
+            RoundedRectangle(cornerRadius: 4)
+              .fill(.blue.opacity(0.32))
+              .scaleEffect(x: selected ? 1 : 0, anchor: .leading)
+              .animation(.easeInOut(duration: .ds.motion.emphasis), value: selected)
+          }
+          .opacity(replaced ? 0 : 1)
+          .animation(.easeOut(duration: 0.12), value: replaced)
+          .frame(width: replaced ? 43 : nil)
+          .overlay {
+            if showingPicker {
+              picker
+                .padding(.leading, 142)
+                .fixedSize()
+                .offset(y: 92)
+                .transition(.scale(scale: 0.93, anchor: .top).combined(with: .opacity))
+            }
+          }
+          .animation(.spring(duration: 0.32, bounce: 0.18), value: showingPicker)
+          .overlay {
+            if showingPicker || replaced {
+              Text(verbatim: "🔍")
+                .font(.system(size: 40))
+                .fixedSize()
+                .frame(width: 40, height: 40)
+                .onGeometryChange(for: CGRect.self) {
+                  $0.frame(in: .global)
+                } action: {
+                  lensFrame = $0
+                }
+                .scaleEffect(replaced ? 1 : 0.7)
+                .offset(y: replaced ? 0 : 108)
+                .animation(.spring(duration: 0.38, bounce: 0.12), value: replaced)
+                .handOffToOverlay(departing)
+            }
+          }
+      }
       if phase == .still {
-        Text("🔍")
+        Text(verbatim: "🔍")
           .font(.system(size: 40))
           .padding(.leading, .ds.spacing.lg)
       }
@@ -190,31 +243,6 @@ private struct SearchLesson: View {
     .frame(height: 69)
     .onboardingCard()
     .animation(.spring(duration: 0.45, bounce: 0.22), value: replaced)
-    .overlay(alignment: .top) {
-      if showingPicker {
-        picker
-          .offset(x: 69, y: 85)
-          .transition(.scale(scale: 0.93, anchor: .top).combined(with: .opacity))
-      }
-    }
-    .animation(.spring(duration: 0.32, bounce: 0.18), value: showingPicker)
-    .overlay {
-      if showingPicker || replaced {
-        Text(verbatim: "🔍")
-          .font(.system(size: 40))
-          .fixedSize()
-          .frame(width: 40, height: 40)
-          .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-          } action: {
-            lensFrame = $0
-          }
-          .scaleEffect(replaced ? 1 : 0.7)
-          .offset(x: replaced ? 29 : -2, y: replaced ? 0 : 108)
-          .animation(.spring(duration: 0.38, bounce: 0.12), value: replaced)
-          .handOffToOverlay(departing)
-      }
-    }
   }
 
   private var picker: some View {
@@ -234,7 +262,7 @@ private struct SearchLesson: View {
           .fill(.blue.opacity(0.18))
           .frame(width: 40, height: 36)
         Spacer()
-        LessonKey(label: "return", pressed: phase == .accept)
+        LessonKey(label: localized("Return"), pressed: phase == .accept)
           .font(.system(size: 13, weight: .medium))
       }
     }

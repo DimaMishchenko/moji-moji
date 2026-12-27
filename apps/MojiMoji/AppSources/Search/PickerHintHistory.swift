@@ -7,12 +7,12 @@ struct PickerRepair: Hashable {
 
     var title: String {
       switch self {
-      case .signIn: "Sign In…"
-      case .updateKey, .keyAccess: "Update…"
-      case .allowPlan, .billing: "Review…"
-      case .usage: "Usage…"
-      case .quota: "Billing…"
-      case .retry: "Retry"
+      case .signIn: localized("Sign In…")
+      case .updateKey, .keyAccess: localized("Update…")
+      case .allowPlan, .billing: localized("Review…")
+      case .usage: localized("Usage…")
+      case .quota: localized("Billing…")
+      case .retry: localized("Retry")
       }
     }
   }

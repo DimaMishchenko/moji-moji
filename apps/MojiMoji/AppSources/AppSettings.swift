@@ -22,12 +22,12 @@ enum DefaultSkinTone: String, CaseIterable, Identifiable {
 
   var label: String {
     switch self {
-    case .yellow: String(localized: "Yellow (default)")
-    case .light: String(localized: "Light skin tone")
-    case .mediumLight: String(localized: "Medium-light skin tone")
-    case .medium: String(localized: "Medium skin tone")
-    case .mediumDark: String(localized: "Medium-dark skin tone")
-    case .dark: String(localized: "Dark skin tone")
+    case .yellow: localized("Yellow (default)")
+    case .light: localized("Light skin tone")
+    case .mediumLight: localized("Medium-light skin tone")
+    case .medium: localized("Medium skin tone")
+    case .mediumDark: localized("Medium-dark skin tone")
+    case .dark: localized("Dark skin tone")
     }
   }
 }
@@ -44,7 +44,16 @@ final class AppSettings {
     )
 
     var keycaps: [String] {
-      Self.modifiers.filter { carbonModifiers & UInt32($0.1) != 0 }.map(\.2) + [displayKey]
+      Self.modifiers.filter { carbonModifiers & UInt32($0.1) != 0 }.map(\.2) + [keyLabel]
+    }
+
+    var keyLabel: String {
+      switch Int(keyCode) {
+      case kVK_Space: localized("Space")
+      case kVK_Return, kVK_ANSI_KeypadEnter: localized("Return")
+      case kVK_Tab: localized("Tab")
+      default: displayKey
+      }
     }
 
     var label: String { keycaps.joined() }
@@ -52,6 +61,9 @@ final class AppSettings {
 
   private let defaults: UserDefaults
   private let prefix: String
+  var language: String? {
+    didSet { defaults.set(language, forKey: prefix + ".language") }
+  }
   private(set) var isReplayingOnboarding = false
   var onboarding: OnboardingProgress {
     didSet {
@@ -74,7 +86,7 @@ final class AppSettings {
     isReplayingOnboarding = false
   }
 
-  var registrationError: String?
+  var registrationError: SystemShortcutMonitor.RegistrationError?
   var openShortcut: Shortcut {
     didSet {
       if let data = try? JSONEncoder().encode(openShortcut) {
@@ -388,6 +400,10 @@ final class AppSettings {
   ) {
     self.defaults = defaults
     self.prefix = prefix
+    language = defaults.string(forKey: prefix + ".language")
+      .flatMap {
+        AppLanguage.choices.contains($0) ? $0 : nil
+      }
     pickerHints = PickerHintHistory(defaults: defaults, key: prefix + ".pickerHints")
     onboarding = .load(defaults.data(forKey: prefix + ".onboarding.v1"))
     unconfirmedChatGPTSignOut = defaults.bool(forKey: prefix + ".unconfirmedChatGPTSignOut")

@@ -20,10 +20,9 @@ nonisolated enum OnboardingRecommendation: String, Codable, CaseIterable {
   }
 
   var weeklyExample: String {
-    switch self {
-    case .luna: "≈0.01%"
-    case .sol: "≈0.27%"
-    }
+    let share = self == .luna ? 0.0001 : 0.0027
+    return "≈"
+      + share.formatted(.percent.precision(.fractionLength(2)).locale(AppLanguage.shared.locale))
   }
 }
 
@@ -51,23 +50,29 @@ nonisolated enum OnboardingAPI: String, Codable, CaseIterable {
 
   struct Recommendation: Identifiable {
     let model: CloudSearchModel
-    let price: String
+    let cents: Int
     var id: String { model.id }
+
+    var price: String {
+      let locale = AppLanguage.shared.locale
+      if cents < 100 && locale.language.languageCode == .english { return "\(cents)¢" }
+      return (Decimal(cents) / 100).formatted(.currency(code: "USD").locale(locale))
+    }
   }
 
   var recommendations: [Recommendation] {
     switch self {
     case .openAI:
       [
-        Recommendation(model: defaultModel, price: "3¢"),
-        Recommendation(model: .init(apiID: CloudSearchModel.sol, name: "GPT-6.2 Sol"), price: "55¢")
+        Recommendation(model: defaultModel, cents: 3),
+        Recommendation(model: .init(apiID: CloudSearchModel.sol, name: "GPT-6.2 Sol"), cents: 55)
       ]
     case .anthropic:
       [
-        Recommendation(model: defaultModel, price: "5¢"),
+        Recommendation(model: defaultModel, cents: 5),
         Recommendation(
           model: .init(apiID: CloudSearchModel.sonnet, name: "Claude Sonnet 5.6", lowEffort: true),
-          price: "$1.29")
+          cents: 129)
       ]
     }
   }
@@ -75,10 +80,10 @@ nonisolated enum OnboardingAPI: String, Codable, CaseIterable {
   func estimate(for model: CloudSearchModel, speed: SearchResponseSpeed) -> String {
     guard speed == .standard, let price = recommendations.first(where: { $0.id == model.id })?.price
     else {
-      return "\(model.name) · \(name) API billing"
+      return localized("\(model.name) · \(name) API billing")
     }
     let label = model.id == CloudSearchModel.luna ? "Luna" : model.name
-    return "\(label) · ≈\(price) for 1,000 requests a month"
+    return localized("\(label) · ≈\(price) for 1,000 requests a month")
   }
 
   var keysURL: URL? {

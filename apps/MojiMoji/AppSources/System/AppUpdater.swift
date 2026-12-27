@@ -50,8 +50,8 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDeleg
   }
 
   var actionTitle: String {
-    if let availableUpdate { return String(localized: "Update to \(availableUpdate.version)…") }
-    return String(localized: "Check for Updates…")
+    if let availableUpdate { return localized("Update to \(availableUpdate.version)…") }
+    return localized("Check for Updates…")
   }
 
   func checkForUpdates() {

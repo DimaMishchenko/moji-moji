@@ -70,6 +70,7 @@ let project = Project(
           "MARKETING_VERSION": "0.1.0",
           "CURRENT_PROJECT_VERSION": "1",
           "MOJI_UPDATE_FEED": "",
+          "SWIFT_EMIT_LOC_STRINGS": "YES",
           "PRODUCT_NAME": "Moji Moji",
           "PRODUCT_MODULE_NAME": "$(TARGET_NAME)",
           "EXECUTABLE_NAME": "$(TARGET_NAME)"
@@ -137,5 +138,6 @@ let project = Project(
         ]
       )
     )
-  ]
+  ],
+  resourceSynthesizers: []
 )

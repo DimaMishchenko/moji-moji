@@ -42,7 +42,7 @@ final class MojiMojiRowView: NSView {
   override var isFlipped: Bool { true }
   private var cells: [MojiMojiCell] = []
   private var inset: CGFloat = 0
-  private var rightToLeft = false
+  fileprivate var rightToLeft = false
   private var selectedColumn: Int?
   fileprivate var usageStore: EmojiUsageStore?
   fileprivate var onSelect: ((EmojiSelection) -> Void)?
@@ -167,7 +167,7 @@ final class MojiMojiCell: NSView {
       if EmojiBrowserCatalog.shared.hasVariants(for: item.selection) {
         hasVariants = true
         setAccessibilityCustomActions([
-          NSAccessibilityCustomAction(name: String(localized: "Variants")) { [weak self] in
+          NSAccessibilityCustomAction(name: localized("Variants")) { [weak self] in
             guard let self, self.item == item else { return false }
             self.presentVariants()
             return true
@@ -196,8 +196,7 @@ final class MojiMojiCell: NSView {
       view.image = NSImage(
         systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
       view.animates = false
-      toolTip = String(
-        localized: "Unavailable item. Reimport it to repair or choose Delete from Custom.")
+      toolTip = localized("Unavailable item. Reimport it to repair or choose Delete from Custom.")
     }
   }
 
@@ -294,6 +293,7 @@ final class MojiMojiCell: NSView {
   private func contextMenu() -> NSMenu? {
     guard let item, let row, let usageStore = row.usageStore else { return nil }
     let menu = NSMenu()
+    menu.userInterfaceLayoutDirection = row.rightToLeft ? .rightToLeft : .leftToRight
     func add(_ title: String, _ command: Command) {
       let entry = menu.addItem(
         withTitle: title, action: #selector(performCommand(_:)), keyEquivalent: "")
@@ -305,19 +305,19 @@ final class MojiMojiCell: NSView {
         entry.keyEquivalentModifierMask = CopyImageShortcut.modifiers
       }
     }
-    if hasVariants { add(String(localized: .pickerVariantsMenuTitle), .variants) }
+    if hasVariants { add(localized(.pickerVariantsMenuTitle), .variants) }
     add(
       usageStore.isFavorite(item.selection)
-        ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+        ? localized("Remove from Favorites") : localized("Add to Favorites"),
       .favorite)
-    if item.id.hasPrefix("recent:") { add(String(localized: "Remove from Recents"), .recent) }
+    if item.id.hasPrefix("recent:") { add(localized("Remove from Recents"), .recent) }
     if row.onCopy != nil {
-      add(String(localized: "Copy"), .copy)
-      if item.selection.canCopyAsImage { add(String(localized: "Copy as Image"), .copyImage) }
+      add(localized("Copy"), .copy)
+      if item.selection.canCopyAsImage { add(localized("Copy as Image"), .copyImage) }
     }
     if usageStore.canDeleteImported(item.selection) {
       menu.addItem(.separator())
-      add(String(localized: "Delete from Custom"), .delete)
+      add(localized("Delete from Custom"), .delete)
     }
     return menu
   }

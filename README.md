@@ -3,7 +3,9 @@
 # Moji Moji
 
 Press **Control-Command-Space**, type what you mean and press **Return** to insert an emoji on Mac.
-Keyword search works offline in 22 languages. The first two screens show examples in your Mac’s preferred languages.
+Moji Moji and offline keyword search support 22 languages, including both Simplified and Traditional Chinese.
+The app follows your Mac’s preferred languages. Use the globe on the welcome screen or Settings → General → Language
+to choose a different language. Search still works in all 22.
 Optionally connect ChatGPT, OpenAI or Anthropic for additional suggestions.
 
 On first launch, grant full Accessibility access and choose whether to launch at login.

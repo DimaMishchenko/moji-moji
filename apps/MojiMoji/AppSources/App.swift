@@ -114,37 +114,37 @@ struct App: SwiftUI.App {
   var body: some Scene {
     MenuBarExtra {
       if let onboarding, onboarding.isSettingUp {
-        Button("Continue Setup…") { onboarding.show() }
+        Button(localized("Continue Setup…")) { onboarding.show() }
       } else {
-        Button(String(localized: .menuOpen)) { openMojiMoji() }
+        Button(localized(.menuOpen)) { openMojiMoji() }
       }
       if needsClipboardRecovery {
-        Button("Retry Clipboard Restore") {
+        Button(localized("Retry Clipboard Restore")) {
           if !TextPasteController.session.restorePendingClipboard() {
             deliveryNotice.prepareForMenu()
             deliveryNotice.show(
-              "Couldn’t restore the clipboard", symbol: "doc.on.clipboard", tone: .error)
+              localized("Couldn’t restore the clipboard"), symbol: "doc.on.clipboard", tone: .error)
           }
         }
       }
       if let pendingCopy {
-        Button("Copy Last Selection") {
+        Button(localized("Copy Last Selection")) {
           deliveryNotice.prepareForMenu()
           copy(pendingCopy)
           self.pendingCopy = nil
         }
-        Button("Discard Last Selection") { self.pendingCopy = nil }
+        Button(localized("Discard Last Selection")) { self.pendingCopy = nil }
       }
-      if let error = settings.registrationError { Text(error) }
+      if let error = settings.registrationError { Text(error.message) }
       Divider()
       if onboarding?.isSettingUp != true {
-        Button("Settings…") { openSettings() }.keyboardShortcut(",")
+        Button(localized("Settings…")) { openSettings() }.keyboardShortcut(",")
       }
       if let updater {
         updateButton(updater)
         Divider()
       }
-      Button(String(localized: .menuQuit)) { NSApp.terminate(nil) }.keyboardShortcut("q")
+      Button(localized(.menuQuit)) { NSApp.terminate(nil) }.keyboardShortcut("q")
     } label: {
       Label {
         Text(.appName)
@@ -163,7 +163,7 @@ struct App: SwiftUI.App {
           environment["XCTestBundlePath"] == nil
         else { return }
         started = true
-        searchStore.prepare()
+        applyLanguage()
         updater = AppUpdater.startIfConfigured()
         #if DEBUG
           if let verificationAppearance {
@@ -201,6 +201,12 @@ struct App: SwiftUI.App {
       .onChange(of: settings.openShortcut, initial: true) { _, shortcut in
         systemShortcutMonitor.shortcut = shortcut
       }
+      .onChange(of: settings.language) { applyLanguage() }
+      .onReceive(
+        NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)
+      ) { _ in
+        applyLanguage()
+      }
       .onChange(of: pendingCopy.map { usageStore.containsOriginal($0) }) { _, exists in
         if exists == false { pendingCopy = nil }
       }
@@ -216,6 +222,12 @@ struct App: SwiftUI.App {
   private func updateButton(_ updater: AppUpdater) -> some View {
     Button(updater.actionTitle, action: updater.checkForUpdates)
       .disabled(!updater.canCheck)
+  }
+
+  private func applyLanguage() {
+    AppLanguage.shared.select(settings.language)
+    onboarding?.updateWindowTitles()
+    searchStore.prepare()
   }
 
   private func prepareOnboarding() {
@@ -359,7 +371,9 @@ struct App: SwiftUI.App {
         }
       } catch {
         let full = error as? EmojiLibraryStorage.LibraryError == .quotaExceeded
-        let message = full ? "Library full. Genmoji wasn’t saved." : "Couldn’t save Genmoji"
+        let message =
+          full
+          ? localized("Library full. Genmoji wasn’t saved.") : localized("Couldn’t save Genmoji")
         Task {
           let payload = await TextPasteController.Payload.prepare(unsaved: glyph)
           await waitForCreatorToClose()
@@ -371,7 +385,7 @@ struct App: SwiftUI.App {
             return
           }
           deliveryNotice.show(
-            message, symbol: "archivebox", actionTitle: "Copy",
+            message, symbol: "archivebox", actionTitle: localized("Copy"),
             action: {
               guard sessionID == request else { return }
               let write = TextPasteController.session.beginRequest()
@@ -398,14 +412,14 @@ struct App: SwiftUI.App {
         guard sessionID == request else { return }
         _ = destination?.activatedForDelivery(afterGenmoji: true)
         onFinish?()
-        let text = "Couldn’t open Genmoji"
+        let text = localized("Couldn’t open Genmoji")
         let symbol = "exclamationmark.triangle"
         if failure == .creatorEntryUnavailable || failure == .prohibitedActivationPolicy {
           deliveryNotice.show(text, symbol: symbol, tone: .error)
           return
         }
         deliveryNotice.show(
-          text, symbol: symbol, tone: .error, actionTitle: "Retry",
+          text, symbol: symbol, tone: .error, actionTitle: localized("Retry"),
           action: {
             guard sessionID == request else { return }
             createGenmoji(
@@ -455,7 +469,7 @@ struct App: SwiftUI.App {
       }
       guard sessionID == request, hasDeliveryAccess(to: destination) else { return }
       if !canInsert {
-        offerCopy(selection, reason: "Can’t insert here")
+        offerCopy(selection, reason: localized("Can’t insert here"))
         return
       }
       if let recipient {
@@ -485,7 +499,7 @@ struct App: SwiftUI.App {
       offerCopy(
         selection,
         reason: session.couldNotPreserveClipboard
-          ? "Couldn’t back up the clipboard" : "Couldn’t insert item")
+          ? localized("Couldn’t back up the clipboard") : localized("Couldn’t insert item"))
     }
   }
 
@@ -522,8 +536,8 @@ struct App: SwiftUI.App {
     usageStore.refreshLibrary()
     let page: MojiMojiSettingsView.Page = usageStore.isGenmoji(selection) ? .genmoji : .stickers
     deliveryNotice.show(
-      "Original unavailable", symbol: "exclamationmark.triangle", tone: .error,
-      actionTitle: page.rawValue + "…",
+      localized("Original unavailable"), symbol: "exclamationmark.triangle", tone: .error,
+      actionTitle: page.title + "…",
       action: {
         guard sessionID == session, usageStore.containsOriginal(selection) else { return }
         openSettings(page: page)
@@ -533,7 +547,7 @@ struct App: SwiftUI.App {
   private func offerCopy(_ selection: EmojiSelection, reason: String) {
     let request = sessionID
     deliveryNotice.show(
-      reason, symbol: "doc.on.doc", actionTitle: "Copy",
+      reason, symbol: "doc.on.doc", actionTitle: localized("Copy"),
       action: {
         guard sessionID == request, usageStore.containsOriginal(selection) else { return }
         copy(selection)
@@ -565,7 +579,7 @@ struct App: SwiftUI.App {
 
   private func showCopyFailure(for request: TextPasteController.Session.Request) {
     guard TextPasteController.session.isUninterrupted(request) else { return }
-    deliveryNotice.show("Couldn’t copy item", symbol: "doc.on.doc", tone: .error)
+    deliveryNotice.show(localized("Couldn’t copy item"), symbol: "doc.on.doc", tone: .error)
   }
 
   private func copyToClipboard(_ selection: EmojiSelection) async -> Bool {
@@ -591,10 +605,10 @@ struct App: SwiftUI.App {
       return false
     }
     let alert = NSAlert()
-    alert.messageText = "Replace the Clipboard?"
-    alert.informativeText = "Your current clipboard can’t be restored if copying fails."
-    alert.addButton(withTitle: "Cancel")
-    alert.addButton(withTitle: "Replace Clipboard").hasDestructiveAction = true
+    alert.messageText = localized("Replace the Clipboard?")
+    alert.informativeText = localized("Your current clipboard can’t be restored if copying fails.")
+    alert.addButton(withTitle: localized("Cancel"))
+    alert.addButton(withTitle: localized("Replace Clipboard")).hasDestructiveAction = true
     guard alert.runModal() == .alertSecondButtonReturn else { return true }
     return session.replaceClipboard(payload, request: request, isCurrent: isCurrent)
   }
@@ -612,7 +626,7 @@ struct App: SwiftUI.App {
         contentRect: .init(x: 0, y: 0, width: 800, height: 580),
         styleMask: [.titled, .closable, .miniaturizable, .resizable],
         backing: .buffered, defer: false)
-      window.title = "Moji Moji Settings"
+      window.title = localized("Moji Moji Settings")
       window.identifier = MojiMojiSettingsView.windowIdentifier
       window.minSize = NSSize(width: 740, height: 560)
       window.isReleasedWhenClosed = false
@@ -646,7 +660,9 @@ struct App: SwiftUI.App {
                 x: anchor.midX, y: anchor.minY, width: 1, height: anchor.height),
               onFinish: restoreSettingsAfterGenmoji)
           },
-          searchServices: searchServices))
+          searchServices: searchServices
+        )
+        .appLanguage())
       window.center()
       settingsWindow = window
     }
@@ -719,11 +735,11 @@ private final class AppLifecycle: NSObject, NSApplicationDelegate {
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     guard !TextPasteController.session.restorePendingClipboard() else { return .terminateNow }
     let alert = NSAlert()
-    alert.messageText = "Couldn’t Restore Clipboard"
+    alert.messageText = localized("Couldn’t Restore Clipboard")
     alert.informativeText =
-      "Cancel to retry from the menu bar. Quitting discards the saved clipboard."
-    alert.addButton(withTitle: "Cancel")
-    alert.addButton(withTitle: "Quit Anyway").hasDestructiveAction = true
+      localized("Cancel to retry from the menu bar. Quitting discards the saved clipboard.")
+    alert.addButton(withTitle: localized("Cancel"))
+    alert.addButton(withTitle: localized("Quit Anyway")).hasDestructiveAction = true
     return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
   }
 

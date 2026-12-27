@@ -44,27 +44,29 @@ struct ChatGPTSearchSettings: View {
   private var authorizationPrompt: String? {
     guard !model.addingAccount, model.selected != nil else { return nil }
     if model.recovery == .signIn || model.selected?.isSignedIn == false {
-      return "Sign in again to use ChatGPT search."
+      return localized("Sign in again to use ChatGPT search.")
     }
-    return "Allow Moji Moji to use your ChatGPT plan for search."
+    return localized("Allow Moji Moji to use your ChatGPT plan for search.")
   }
 
   private var accountControls: some View {
-    CloudSettingMenu(title: "Account", value: model.selected?.label ?? "Choose…") {
+    CloudSettingMenu(
+      title: localized("Account"), value: model.selected?.label ?? localized("Choose…")
+    ) {
       ForEach(model.accounts) { profile in
         Toggle(
-          profile.label + (profile.isSignedIn ? "" : " (signed out)"),
+          profile.isSignedIn ? profile.label : localized("\(profile.label) (signed out)"),
           isOn: Binding(
             get: { profile.id == model.selected?.id },
             set: { if $0 { model.select(profile.id) } }))
       }
       Divider()
-      Button("Add Account…") { model.addingAccount = true }
+      Button(localized("Add Account…")) { model.addingAccount = true }
       if let selected = model.selected {
         if selected.isSignedIn {
-          Button("Sign Out") { model.disconnect(selected.id, forget: false) }
+          Button(localized("Sign Out")) { model.disconnect(selected.id, forget: false) }
         }
-        Button("Remove Account", role: .destructive) {
+        Button(localized("Remove Account"), role: .destructive) {
           model.disconnect(selected.id, forget: true)
         }
       }
@@ -94,7 +96,7 @@ struct ChatGPTSearchSettings: View {
     } else if model.isLoadingModels {
       SearchSettingsProgress(title: "Loading models…")
     } else if model.models.isEmpty {
-      CloudModelRetry(message: model.modelLoadIssue ?? "Couldn’t load models.") {
+      CloudModelRetry(message: model.modelLoadIssue ?? localized("Couldn’t load models.")) {
         model.loadModels()
       }
     } else {
