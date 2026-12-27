@@ -97,11 +97,15 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
         shell: bash
         run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.0$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.0$ ]] || exit 1
           test -s MojiMoji.dmg
           test -s appcast.xml
           test -s MojiMoji.md
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq length)" = 0
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/v$VERSION" <<< "$tags"; then
+            echo "Tag v$VERSION already exists." >&2
+            exit 1
+          fi
           gh release create "v$VERSION" MojiMoji.dmg appcast.xml --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Moji Moji $VERSION" --notes-file MojiMoji.md

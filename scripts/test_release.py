@@ -173,6 +173,18 @@ class AppVersionTests(unittest.TestCase):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_a_signed_feed_still_needs_a_disk_signature(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "appcast.xml").write_text(
+                '<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">'
+                '<channel><sparkle:bundleIdentifier>example</sparkle:bundleIdentifier>'
+                '<item><enclosure url="https://example.invalid/MojiMoji.dmg"/></item></channel></rss>'
+            )
+            with patch("subprocess.run"), self.assertRaisesRegex(SystemExit, "Missing DMG signature"):
+                release["make_feed"]("0.1.0", "1", "example", "https://example.invalid/", folder / "key",
+                                     folder / "MojiMoji.dmg")
+
     def test_notes_are_data_for_both_sparkle_and_github(self):
         with patch.dict(os.environ, RELEASE_NOTES="  Faster search & better results.\n\n- Fixed `$HOME`  "):
             self.assertEqual(release["release_notes"](), "Faster search & better results.\n\n- Fixed `$HOME`\n")

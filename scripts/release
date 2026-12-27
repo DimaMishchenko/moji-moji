@@ -71,8 +71,9 @@ def app_version(bump, *, publishing):
 def release_notes():
     notes = os.environ.get("RELEASE_NOTES", "").strip()
     require(notes, "Describe what changed for users.")
-    require("\u2014" not in notes and "]]>" not in notes and
-            not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", notes), "Unsupported character in release notes.")
+    require("\u2014" not in notes, "Replace em dashes in the release notes with commas or periods.")
+    require("]]>" not in notes and not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", notes),
+            "The release notes contain text that cannot be embedded in the update feed.")
     return notes + "\n"
 
 
@@ -149,18 +150,17 @@ def sign_app(app, identity):
 
 def notarize(identity, dmg):
     run("codesign", "-s", identity, "--timestamp", "-i", BUNDLE + ".dmg", dmg)
-    profile = os.environ.get("NOTARY_PROFILE", "moji-moji")
-    keychain = ["--keychain", os.environ["NOTARY_KEYCHAIN"]] if "NOTARY_KEYCHAIN" in os.environ else []
-    receipt = json.loads(output("xcrun", "notarytool", "submit", dmg, "--keychain-profile", profile, *keychain,
-                                "--wait", "--output-format", "json"))
+    receipt = json.loads(output("xcrun", "notarytool", "submit", dmg, "--keychain-profile", "moji-moji",
+                                "--keychain", os.environ["NOTARY_KEYCHAIN"], "--wait", "--output-format", "json"))
     require(receipt["status"] == "Accepted", f"Notarization failed. Check submission {receipt['id']}.")
     run("xcrun", "stapler", "staple", dmg)
     run("xcrun", "stapler", "validate", dmg)
     run("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", dmg)
 
 
-def make_feed(version, build, bundle, prefix, key_args, dmg):
+def make_feed(version, build, bundle, prefix, key, dmg):
     appcast = dmg.with_name("appcast.xml")
+    key_args = ["--ed-key-file", key]
     run(TOOLS / "generate_appcast", *key_args, "--maximum-deltas", "0", "--embed-release-notes",
         "--download-url-prefix", prefix, dmg.parent)
     run(TOOLS / "sign_update", *key_args, "--verify", appcast)
@@ -168,13 +168,16 @@ def make_feed(version, build, bundle, prefix, key_args, dmg):
     require(channel.findtext(SPARKLE + "bundleIdentifier") == bundle, "Wrong update bundle ID.")
     item, = channel.findall("item")
     enclosure = item.find("enclosure")
+    require(enclosure is not None, "Sparkle did not include the installer in the feed.")
+    signature = enclosure.get(SPARKLE + "edSignature")
+    require(signature, "Missing DMG signature. Check that the Sparkle signing key matches the app's public key.")
     require(item.findtext(SPARKLE + "version") == build and
             item.findtext(SPARKLE + "shortVersionString") == version and
             item.findtext(SPARKLE + "hardwareRequirements") == "arm64" and
             item.findtext("description") == dmg.with_suffix(".md").read_text() and
             enclosure.get("url") == prefix + dmg.name and
             enclosure.get("length") == str(dmg.stat().st_size), "Unexpected appcast contents.")
-    run(TOOLS / "sign_update", *key_args, "--verify", dmg, enclosure.attrib[SPARKLE + "edSignature"])
+    run(TOOLS / "sign_update", *key_args, "--verify", dmg, signature)
 
 
 def create_disk_image(version, app, dmg):
@@ -214,7 +217,6 @@ def package(version, build, notes, rehearsal):
                 "Unexpected release configuration.")
         identity = "-" if rehearsal else distribution_identity()
         prefix = f"{RELEASES}/download/v{version}/"
-        key_args = ["--account", BUNDLE]
         if rehearsal:
             key = temp / "test-key"
             info["SUPublicEDKey"] = output("swift", "-e", """
@@ -228,15 +230,14 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
             prefix = "https://example.invalid/"
             info["SUFeedURL"] = prefix + "appcast.xml"
             plist.write_bytes(plistlib.dumps(info))
-            key_args = ["--ed-key-file", key]
-        elif os.environ.get("SPARKLE_KEY_FILE"):
-            key_args = ["--ed-key-file", os.environ["SPARKLE_KEY_FILE"]]
+        else:
+            key = Path(os.environ["SPARKLE_KEY_FILE"])
         sign_app(app, identity)
         create_disk_image(version, app, dmg)
         if not rehearsal:
             notarize(identity, dmg)
         dmg.with_suffix(".md").write_text(notes)
-        make_feed(version, build, info["CFBundleIdentifier"], prefix, key_args, dmg)
+        make_feed(version, build, info["CFBundleIdentifier"], prefix, key, dmg)
         destination = BUILD / ("rehearsal" if rehearsal else "assets")
         destination.mkdir(exist_ok=True)
         for file in (dmg, dmg.with_suffix(".md"), assets / "appcast.xml"):
@@ -261,7 +262,12 @@ def main():
                 output("git", "rev-parse", "HEAD") == os.environ.get("GITHUB_SHA"),
                 "Only release the selected main commit.")
         require(not output("git", "status", "--porcelain"), "Commit all changes before releasing.")
-    require(not args.sign_only or publishing, "Start a release manually on GitHub.")
+    if args.sign_only:
+        require(publishing and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
+                "Start a release manually on GitHub.")
+        require(all(os.environ.get(name) for name in
+                    ("NOTARY_KEYCHAIN", "SPARKLE_KEY_FILE", "INSTALLER_PYTHON", "SPARKLE_TOOLS")),
+                "Use the signing tools and temporary credentials prepared by the release job.")
     notes = release_notes() if publishing else "Test update\n"
     version, build, source = app_version(args.bump, publishing=publishing)
     if args.archive_only or args.rehearse:
