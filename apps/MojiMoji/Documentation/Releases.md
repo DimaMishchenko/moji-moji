@@ -1,14 +1,44 @@
 # Mac releases
 
-The [CI workflow](../../../.github/workflows/ci.yml) tests pushes and pull requests on fresh Macs.
-It runs `scripts/check`, both Xcode test schemes and an Apple silicon Release build.
-Packaging verifies that every executable is arm64 and the appcast requires arm64.
-It signs a test update with a disposable key and verifies both the disk image and the Sparkle feed.
-It has read-only repository access and receives no release secrets.
+## Ship a stable version
+
+1. Open [Release Moji Moji](https://github.com/DimaMishchenko/moji-moji/actions/workflows/release.yml)
+   in Actions, choose **Run workflow** and leave the branch on `main`.
+2. Leave **Version bump** on **minor** for `0.1.0`, then `0.2.0`, `0.3.0` and so on.
+   Choose **major** to start a new series such as `1.0.0`. The last component stays zero.
+3. Enter **What's new** once. These notes appear in GitHub Releases and the in-app Sparkle update
+   window. Click **Run workflow** to test and archive the selected commit.
+4. Review the commit, version and check results before approving the protected `release` environment.
+   A separate Mac signs the app and its helpers, notarizes the disk image, staples the ticket and
+   signs the update feed. GitHub then publishes both files together as the latest stable release.
+
+The workflow checks that the selected commit is still the tip of `main` before signing and again before
+publishing. If `main` advances, start a new run. A push, merge, tag or pull request can never start a release.
+Keep model downloads marked as prereleases so they do not replace the Mac download.
+
+## How builds are numbered
+
+The [CI workflow](../../../.github/workflows/ci.yml) runs `scripts/check` and both Mac test schemes.
+After those pass, it archives the Apple silicon app and records the version, build number and most
+recent app commit in the run summary. The build number counts first-parent commits that changed
+[app inputs](../../../scripts/release), including app resources, the design system and the shipped
+search dictionary. A merge counts once. Website, documentation, tests, benchmarks and workflow edits
+keep the same build number. No bot commits or intermediate tags are needed.
+
+The public version advances only when you release. A run refuses to ship identical app inputs twice,
+even if the site changed or an app change was reverted. Preserve the history and published `vX.Y.Z`
+tags so Sparkle can compare build numbers. Fix a shipped problem with a newer version.
+
+CI uses the newest numbered Xcode on the GitHub-hosted `xcode-27` image for the macOS 27.3 SDK.
+On pushes and pull requests a fresh `macos-latest` runner verifies the archive, installer and Sparkle
+feed with a disposable key. These jobs have read-only access and receive no signing secrets.
+[Actions artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+are retained for one day. Anyone signed into GitHub with repository read access can download them.
+Install the notarized DMG from Releases. The intermediate archive is for the packaging job.
 
 ## Check the installer
 
-Open `build/distribution/rehearsal/MojiMoji.dmg` after a [local rehearsal](#local-verification-and-recovery-builds).
+Open `build/distribution/rehearsal/MojiMoji.dmg` after a [local rehearsal](#local-verification).
 Finder should show Moji Moji on the left, ➡️ in the middle and Applications on the right.
 The version in the disk name keeps different releases’ backgrounds separate.
 
@@ -28,41 +58,27 @@ Enable **Automatically install updates** in Settings → General → Updates to 
 updates in the background. Once a download is ready, the picker says it will install on quit.
 Snoozing the reminder leaves the pending installation in place.
 
-## Ship a stable version
+## Verify a published release
 
-1. Add `releases/<version>.md` with user-facing notes, for example [0.1.0](../../../releases/0.1.0.md).
-   Merge the notes and code into `main`. Start with `0.1.0` and increment the patch number on a new commit
-   for each update, such as `0.1.1` and `0.1.2`. Publish these as stable releases so GitHub updates the latest link.
-2. Open [Prepare release](https://github.com/DimaMishchenko/moji-moji/actions/workflows/release.yml).
-   Run it from `main` and enter the version without a leading `v`. The workflow runs the tests
-   and archives the app without distribution keys.
-3. Review the commit, workflow and build logs before approving the `release` environment.
-   Approval allows a separate Mac to sign the app and its helpers, submit the DMG to Apple for
-   notarization, staple the ticket and sign the feed. A separate job creates a **draft** for that commit.
-   The build archive and signed assets are [Actions artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
-   for one day. Anyone signed into GitHub with repository read access can download them before publication.
-4. Open the [draft](https://github.com/DimaMishchenko/moji-moji/releases), check the notes,
-   version, target and both attachments. Test the DMG on a clean Mac with Apple silicon. Drag Moji Moji into Applications,
-   launch it and verify setup, the shortcut, insertion and the update controls. On an upgrade,
-   check saved items, login, provider access and Accessibility permission.
-5. Publish the draft as **latest**. Keep non-app releases such as model downloads out of latest.
-   Confirm that the [download](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg)
-   and [feed](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/appcast.xml)
-   work without signing in. Check for Updates from the previous release, then check again after relaunch.
-   The first release has no earlier shipping build to update.
+Check the [download](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg)
+and [feed](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/appcast.xml)
+without signing in. The [website](../../../website/index.html) enables its download when the latest
+release contains `MojiMoji.dmg`. The signed feed embeds the notes and points to a specific tag.
+Editing the GitHub description later leaves the signed notes unchanged. Keep both published files intact.
 
-The [website](../../../website/index.html) enables its download when the latest public release contains
-`MojiMoji.dmg`. The appcast embeds the notes and points to a specific tag, such as
-`v0.1.0/MojiMoji.dmg`. Keep the published assets intact. Changing even the XML formatting invalidates
-the signature. Fix a bad release by publishing a higher version from a newer commit. The build number
-comes from the first-parent commit count, so keep published history intact.
+Test on a clean Mac with Apple silicon. Drag Moji Moji into Applications, launch it and verify setup,
+the shortcut, insertion and update controls. On subsequent releases, update from the previous version,
+check saved items, login, provider access and Accessibility permission, then check again after relaunch.
 
 ## Signing and recovery
 
 Keep the [release environment](https://github.com/DimaMishchenko/moji-moji/settings/environments)
 restricted to the `main` branch with owner approval and administrator bypass disabled. The solo owner
 can approve their own run. Review changes to the workflows and signing scripts before granting access.
-Use full action commit hashes and verify downloaded tools against pinned checksums.
+Only the final publishing job has repository write access. It receives the signed assets by artifact ID,
+checks the artifact digest and publishes without checking out or executing repository code.
+Review [Dependabot](../../../.github/dependabot.yml) updates to the pinned action commits and verify
+downloaded tools against pinned checksums.
 
 | Environment secret | Contents |
 | --- | --- |
@@ -78,17 +94,11 @@ team ID, bundle ID and [Sparkle signing key](https://sparkle-project.org/documen
 Plan a key rotation while the old key is still available. Losing it can strand installed clients.
 Never put private keys, passwords or a GitHub access token in the app, repository or artifacts.
 
-## Local verification and recovery builds
+## Local verification
 
 Run `scripts/release --rehearse` on a Mac with the development tools, Python 3.11+ and pip.
-Packaging installs [hash-pinned wheels](../../../scripts/dmg/requirements.txt) into a temporary virtual
-environment. In release CI this happens before the signing step receives its secrets. The rehearsal uses
-a separate bundle ID and an invalid feed host. It writes to `build/distribution/rehearsal` and
-cannot publish a release. Signed builds go to `build/distribution/assets`.
-
-For a local draft, use a clean, full checkout of the current `main` and authenticate `gh` with
-release access. Install the Developer ID Application identity in your login keychain, store the
-notary credentials under `moji-moji` with `xcrun notarytool store-credentials`, and restore the
-existing Sparkle key under account `com.dimasike.mojimoji`. Run both Xcode test schemes first,
-then run `scripts/release 0.1.0` with the intended version. The script runs the package
-checks, builds, signs, notarizes, verifies and creates a draft. Review and publish it as above.
+Add `--bump major` to try a major version locally. Packaging installs
+[hash-pinned wheels](../../../scripts/dmg/requirements.txt) into a temporary virtual environment.
+The rehearsal uses a separate bundle ID and an invalid feed host. It checks the Finder layout,
+the arm64 executables and the signed update feed in `build/distribution/rehearsal`.
+It cannot publish a release or use the distribution keys.

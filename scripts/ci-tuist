@@ -1,6 +1,19 @@
 #!/bin/zsh
 set -euo pipefail
 
+autoload -Uz is-at-least
+latest=0
+for xcode in /Applications/Xcode_<->.<->(|.<->).app(N); do
+  version=${${xcode:t:r}#Xcode_}
+  if is-at-least "$latest" "$version"; then latest=$version; fi
+done
+[[ "$latest" != 0 ]] || { print -u2 "No versioned Xcode installation found."; exit 1; }
+export DEVELOPER_DIR="/Applications/Xcode_$latest.app/Contents/Developer"
+sdk=$(xcrun --sdk macosx --show-sdk-version)
+is-at-least 27.3 "$sdk" || { print -u2 "Moji Moji needs macOS SDK 27.3 or newer. Found $sdk."; exit 1; }
+print -r -- "Using $DEVELOPER_DIR with macOS SDK $sdk"
+print -r -- "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+
 tools=$(mktemp -d "$RUNNER_TEMP/tuist.XXXXXX")
 cd "$tools"
 curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \

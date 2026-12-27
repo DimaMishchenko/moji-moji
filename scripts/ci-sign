@@ -35,4 +35,4 @@ xcrun notarytool store-credentials moji-moji --key "$private/key.p8" --key-id "$
   "${issuer[@]}" --keychain "$keychain"
 print -rn -- "$sparkle" > "$private/sparkle"
 unset key sparkle
-NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only -- "$1"
+NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only --bump "$1"

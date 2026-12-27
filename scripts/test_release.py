@@ -1,8 +1,11 @@
+import os
 import plistlib
 import runpy
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 release = runpy.run_path(str(Path(__file__).with_name("release")))
@@ -68,28 +71,124 @@ class InstallerTests(unittest.TestCase):
                     file.chmod(0o644)
 
 
+class AppVersionTests(unittest.TestCase):
+    app = "apps/MojiMoji/AppSources/UI/Picker.swift"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(directory.name)
+        self.git("init", "--initial-branch=main")
+        self.git("config", "user.name", "Release Tests")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        self.first = self.change(self.app)
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], text=True, stderr=subprocess.PIPE).strip()
+
+    def change(self, *files):
+        for name in files:
+            path = Path(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a") as source:
+                source.write("change\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "change")
+        return self.git("rev-parse", "HEAD")
+
+    def plan(self, bump="minor", publishing=True):
+        return release["app_version"](bump, publishing=publishing)
+
+    def test_first_version_ignores_model_and_unrelated_tags(self):
+        for tag in ("models-e5-small-614241f-v1", "v2", "v1.0.0-rc", "v01.1.0"):
+            self.git("tag", tag)
+        self.assertEqual(self.plan(), ("0.1.0", "1", self.first))
+        self.assertEqual(self.plan("major"), ("1.0.0", "1", self.first))
+
+    def test_only_shipped_changes_count_and_each_commit_counts_once(self):
+        self.change("website/index.html", "README.md", ".github/workflows/ci.yml",
+                    "apps/MojiMoji/Documentation/FeatureMap.md", "apps/MojiMoji/Feature/MojiMojiTests/A.swift",
+                    "apps/MojiMoji/Feature/AccessibilitySupport/Tests/A.swift", "Tests/DesignSystemTests/A.swift",
+                    "dictionary/Sources/EmojiDictionaryDescriptions/Resources/en.bin", "scripts/release")
+        self.assertEqual(self.plan(), ("0.1.0", "1", self.first))
+        self.change("apps/MojiMoji/Project.swift", ".package.resolved", "Package.swift")
+        self.change("apps/MojiMoji/Resources/en.lproj/Symbols.strings")
+        self.change("apps/MojiMoji/Feature/AccessibilitySupport/Sources/Public/Access.swift")
+        self.change("Sources/DesignSystem/Colors.swift")
+        self.change("dictionary/Sources/EmojiDictionary/Resources/en.edp")
+        latest = self.change("dictionary/Sources/EmojiDictionary/Search.swift", "dictionary/Package.swift")
+        self.change("website/download.js")
+        self.assertEqual(self.plan(), ("0.1.0", "7", latest))
+
+    def test_annotated_tags_and_numeric_minor_or_major_bump(self):
+        self.git("tag", "v0.9.0")
+        self.change(self.app)
+        self.git("tag", "-a", "v0.10.0", "-m", "previous")
+        current = self.change(self.app)
+        self.assertEqual(self.plan(), ("0.11.0", "3", current))
+        self.assertEqual(self.plan("major"), ("1.0.0", "3", current))
+        self.git("tag", "v1.0.0")
+        self.change(self.app)
+        self.assertEqual(self.plan()[0], "1.1.0")
+        self.assertEqual(self.plan("major")[0], "2.0.0")
+
+    def test_a_merge_is_one_main_build_even_with_multiple_feature_commits(self):
+        self.git("tag", "v0.1.0")
+        self.git("switch", "-c", "feature")
+        self.change(self.app)
+        self.change(self.app)
+        self.git("switch", "main")
+        self.change("website/index.html")
+        self.git("merge", "--no-ff", "feature", "-m", "merge")
+        self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
+
+    def test_duplicate_website_and_reverted_changes_cannot_ship(self):
+        self.git("tag", "v0.1.0")
+        with self.assertRaisesRegex(SystemExit, "No app changes"):
+            self.plan()
+        self.change("website/index.html")
+        self.assertEqual(self.plan(publishing=False), ("0.1.0", "1", self.first))
+        with self.assertRaisesRegex(SystemExit, "No app changes"):
+            self.plan("major")
+        self.change(self.app)
+        self.git("revert", "--no-edit", "HEAD")
+        with self.assertRaisesRegex(SystemExit, "No app changes"):
+            self.plan()
+
+    def test_release_from_another_history_cannot_be_superseded(self):
+        self.git("switch", "-c", "other")
+        self.change(self.app)
+        self.git("tag", "v0.3.0")
+        self.git("switch", "main")
+        with self.assertRaisesRegex(SystemExit, "outside the main history"):
+            self.plan()
+
+    def test_removing_an_app_source_counts(self):
+        self.git("tag", "v0.1.0")
+        self.git("rm", self.app)
+        self.git("commit", "-m", "delete")
+        self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
+
+
 class ReleaseTests(unittest.TestCase):
-    def test_only_current_stable_series(self):
-        for version in ("0.1", "0.1.0-beta", "0.1.01", "../0.1.0", "0.1.2\n", "0.2.0", "1.0.0", "$(id)"):
-            with self.subTest(version=version), self.assertRaisesRegex(SystemExit, "0.1.x series"):
-                release["validate_release"](version, check_remote=False)
+    def test_notes_are_data_for_both_sparkle_and_github(self):
+        with patch.dict(os.environ, RELEASE_NOTES="  Faster search & better results.\n\n- Fixed `$HOME`  "):
+            self.assertEqual(release["release_notes"](), "Faster search & better results.\n\n- Fixed `$HOME`\n")
+        for value in ("  ", "Bad ]]> notes", "An \u2014 in text", "Invalid\x01"):
+            with self.subTest(value=value), patch.dict(os.environ, RELEASE_NOTES=value), self.assertRaises(SystemExit):
+                release["release_notes"]()
 
-    def test_release_history(self):
-        commits = ["new", "old"]
-        tags = [("v0.1.9", "old"), ("models-e5-small-614241f-v1", "unrelated")]
-        release["check_history"]("0.1.10", commits, tags)
-        for version in ("0.1.9", "0.1.8", "0.0.9"):
-            with self.subTest(version=version), self.assertRaises(SystemExit):
-                release["check_history"](version, commits, tags)
-
-    def test_requires_a_newer_build_on_the_same_main_history(self):
-        for previous in ("new", "diverged"):
-            with self.subTest(previous=previous), self.assertRaises(SystemExit):
-                release["check_history"]("0.1.1", ["new", "old"], [("v0.1.0", previous)])
-
-    def test_missing_release_notes(self):
-        with self.assertRaisesRegex(SystemExit, "Add release notes"):
-            release["validate_release"]("0.1.99", check_remote=False)
+    def test_signing_requires_a_manual_run_on_the_exact_main_commit(self):
+        origin = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REPOSITORY": release["REPO"],
+                  "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": release["output"]("git", "rev-parse", "HEAD")}
+        for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_EVENT_NAME", "pull_request"),
+                           ("GITHUB_REPOSITORY", "fork/repo"), ("GITHUB_REF", "refs/heads/topic"),
+                           ("GITHUB_SHA", "stale")):
+            with self.subTest(key=key), patch.dict(os.environ, origin | {key: value}), \
+                    patch("sys.argv", ["release", "--sign-only"]), self.assertRaisesRegex(SystemExit, "main|manually"):
+                release["main"]()
 
     def test_update_prompt_retains_localization_keys_and_version_placeholders(self):
         with tempfile.TemporaryDirectory() as directory:
