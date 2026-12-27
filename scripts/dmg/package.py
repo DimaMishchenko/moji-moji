@@ -4,21 +4,23 @@ import sys
 from pathlib import Path
 
 APP = "Moji Moji.app"
-POSITIONS = {APP: (151, 178), "Applications": (469, 178)}
+ICON_ROW = 178
+POSITIONS = {APP: (151, ICON_ROW), "Applications": (469, ICON_ROW)}
+OFFSCREEN = {".background.tiff": (765, ICON_ROW), ".VolumeIcon.icns": (960, ICON_ROW)}
 WINDOW = ((250, 160), (620, 384))
 ICON_SIZE = 114
 
 
-def verify_layout(layout):
-    root = layout["."]
+def verify_layout(root, positions):
     window = root["bwsp"]
     bounds = tuple(map(int, re.findall(r"-?\d+", window["WindowBounds"])))
+    bars = ("ShowToolbar", "ShowSidebar", "ShowStatusBar", "ShowPathbar")
     if (root["icvl"] != (b"type", b"icnv") or bounds[2:] != WINDOW[1] or
-            window["ShowToolbar"] or window["ShowSidebar"] or window["ShowStatusBar"]):
+            any(window[bar] for bar in bars)):
         raise SystemExit("Incorrect Finder window.")
     view = root["icvp"]
     if (view["iconSize"] != ICON_SIZE or view["arrangeBy"] != "none" or
-            any(layout[name]["Iloc"] != xy for name, xy in POSITIONS.items())):
+            positions != POSITIONS | OFFSCREEN):
         raise SystemExit("Incorrect Finder icon layout.")
     if view["backgroundType"] != 2 or not view.get("backgroundImageAlias"):
         raise SystemExit("Missing Finder background.")
@@ -35,7 +37,8 @@ def verify_contents(target, volume, artwork, icon):
     if (target / ".VolumeIcon.icns").read_bytes() != icon.read_bytes():
         raise SystemExit("Incorrect disk icon.")
     with DSStore.open(str(target / ".DS_Store"), "r") as layout:
-        verify_layout(layout)
+        positions = {item.filename: item.value for item in layout if item.code == b"Iloc"}
+        verify_layout(layout["."], positions)
         alias = Alias.from_bytes(layout["."]["icvp"]["backgroundImageAlias"])
         background = target / ".background.tiff"
         if (alias.volume.name != volume or alias.target.posix_path != "/" + background.name or
@@ -68,7 +71,7 @@ def package(version, app, artwork, dmg):
         "icon": str(icon),
         "background": str(artwork),
         "window_rect": WINDOW,
-        "icon_locations": POSITIONS,
+        "icon_locations": POSITIONS | OFFSCREEN,
         "icon_size": ICON_SIZE,
         "text_size": 14,
     }, lookForHiDPI=False)
