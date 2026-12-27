@@ -59,6 +59,7 @@ def verify_contents(target, volume, artwork, icon):
 
 def verify_image(dmg, volume, artwork, icon):
     target = dmg.parent / "mounted"
+    target.mkdir()
     subprocess.run(["diskutil", "image", "attach", "--readOnly", "--nobrowse",
                     "--mountPoint", target, dmg], check=True)
     try:

@@ -55,6 +55,17 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "background"):
             installer["verify_layout"](self.root, self.positions)
 
+    def test_mount_point_exists_before_diskutil_attaches_the_image(self):
+        def attach(command, *, check):
+            target = command[command.index("--mountPoint") + 1]
+            self.assertTrue(target.is_dir())
+            self.assertEqual(list(target.iterdir()), [])
+            raise subprocess.CalledProcessError(1, command)
+
+        with tempfile.TemporaryDirectory() as folder, patch("subprocess.run", side_effect=attach):
+            with self.assertRaises(subprocess.CalledProcessError):
+                installer["verify_image"](Path(folder) / "MojiMoji.dmg", "Moji Moji", None, None)
+
     def test_finder_files_must_be_readable_outside_the_signing_account(self):
         with tempfile.TemporaryDirectory() as directory:
             disk = Path(directory)
