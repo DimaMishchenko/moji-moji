@@ -1,0 +1,101 @@
+face	yüz|yüzler|surat|suratlar|çehre
+eye	göz|gözler|gözleri|göz küresi|göz bebekleri|gözünden|gözlerinde|gözlerinden|gözün
+brow	kaş|kaşlar|kaşları
+mouth	ağız|ağzı|dudak|dudaklar|dudağı
+tooth	diş|dişler|dişleri|dişli|dişlerini gösteren
+tongue	dil|dili|dili dışarıda|dil çıkaran|dilini çıkaran
+nose	burun|burnu|burun deliği|burun delikleri
+ear	kulak|kulaklar|kulakları|kulağı
+head	baş|kafa|kafalar|kafası|başı|kafasının|başının|kafasında|başında
+cheek	yanak|yanaklar|yanağı|yanakları
+forehead	alın|alnı
+smile	gülümseme|gülümseyen|gülümsüyor|tebessüm|sırıtan|sırıtıyor|gülen|gülerken
+laugh	gülüyor|gülmek|kahkaha|kahkahalı|kahkaha atan
+sad	üzgün|üzgünce|mahzun|mutsuz|suratı asık|somurtan
+angry	kızgın|sinirli|öfkeli|hiddetli|kudurmuş|çok kızgın
+cry	ağlamak|ağlayan|ağlıyor|hıçkırarak ağlayan|ağlamaklı
+tear	gözyaşı|gözyaşları|göz yaşı|göz yaşları|gözleri yaşlı|gözleri dolu|yaş|yaşlar
+sweat	ter|terli|terleyen|terliyor|ter damlası|soğuk ter
+drop	damla|damlalar|damlacık|damlıyor|sıçrayan damlalar
+water	su|sulu|ıslak|ıslanmış
+drool	salya|salyalı|salyası akan|ağzının suyu akan|tükürük
+blush	kızarmış yanaklar|yanakları kızarmış|yüzü kızarmış|yanakları pembe|yanakları al al
+wink	göz kırpan|göz kırpma|göz kırpıyor|tek gözü kapalı|gözünü kırpan
+closed	kapalı|yumulmuş|sımsıkı kapalı|kapanmış
+open	açık|açılmış|sonuna kadar açık|ardına kadar açık
+wide	geniş|büyük|iri|kocaman|devasa
+small	küçük|minik|ufak|minnacık|küçücük
+sleep	uyku|uyuyan|uyuyor|uykulu|uyumuş|zzz
+dizzy	başı dönen|baş dönmesi|sersem|sersemlemiş|dengesini kaybetmiş
+melting	eriyen|eriyor|erimiş|erime|eriyip akan
+slant	eğik|eğimli|yamuk|yana eğik|verev|dalgalı
+dots	nokta|noktalar|noktalı|benekli|kesikli çizgi|noktalı çizgi
+spiral	spiral|sarmal|girdap|helezon|sarmal biçimli
+flip	baş aşağı|tepetaklak|ters dönmüş|ters çevrilmiş|kafa üstü
+hide	gizli|gizlenen|saklanan|saklanmış|örtülü|üstü kapatılmış
+peek	dikizleyen|gizlice bakan|aradan bakan|göz ucuyla bakan|ce ee
+zip	fermuar|fermuarlar|fermuarlı|fermuarı çekilmiş
+halo	hale|ışık halkası|melek halkası|başının üstünde hale|halesi
+horn	boynuz|boynuzlar|boynuzlu|şeytan boynuzu
+glasses	gözlük|gözlükler|gözlüklü|numaralı gözlük
+shades	güneş gözlüğü|güneş gözlüklü|siyah gözlük|koyu camlı gözlük
+lens	monokl|monokül|lens|tek camlı gözlük
+cloud	bulut|bulutlar|bulutlu|sis|pus|duman
+fire	ateş|alev|alevler|alevli|yanan|alev alev
+broken	kırık|kırılmış|çatlak|çatlamış|yırtık|ikiye ayrılmış
+bandage	bandaj|bandajlı|sargı|sargılı|yara bandı|sargı bezi
+ribbon	kurdele|kurdeleler|fiyonk|fiyonklar|papyon
+sparkle	parıltı|parlayan|ışıltı|ışıltılı|simli|pırıl pırıl
+heart	kalp|kalpler|kalpli|kalp şeklinde|yürek|kalplerle|kalbin
+star	yıldız|yıldızlar|yıldızlı|yıldız şeklinde
+lightning	şimşek|yıldırım|şimşek çakması|şimşek şeklinde
+moon	ay|hilal|yarım ay|ay ışığı
+sun	güneş|güneş ışığı|güneşli|gün ışığı
+rain	yağmur|yağmurlu|yağmur yağıyor|sağanak
+flower	çiçek|çiçekler|çiçekli|tomurcuk
+leaf	yaprak|yapraklar|yapraklı|dal|dal parçası
+cat	kedi|kediler|kedili|yavru kedi|pisi
+monkey	maymun|maymunlar|maymuncuk
+bird	kuş|kuşlar|kuşlu|güvercin|güvercinler
+hand	el|eller|elleri|avuç|avuç içi
+finger	parmak|parmaklar|parmakları|parmağı
+thumb	başparmak|baş parmak|başparmağı|baş parmağı
+index	işaret parmağı|işaret parmakları|gösterme parmağı
+middle	orta parmak|orta parmağı|orta parmaklar
+pinky	serçe parmak|serçe parmağı|küçük parmak|küçük parmağı
+fist	yumruk|yumruklar|yumruk şeklinde|sıkılı yumruk
+crossed	çapraz|çaprazlanmış|çapraz kavuşturulmuş|üst üste
+together	birlikte|bitişik|birleşik|yan yana|birbirine değen|birleştirilmiş
+point	işaret eden|işaret ediyor|gösteren|parmakla gösteren|parmağıyla işaret eden
+up	yukarı|yukarıya|yukarı doğru|kaldırılmış|yukarı kalkık
+down	aşağı|aşağıya|aşağı doğru|indirilmiş
+left	sol|sola|sola doğru|sol taraf
+right	sağ|sağa|sağa doğru|sağ taraf
+arrow	ok|oklar|ok işareti|ok şeklinde
+curved	kavisli|kıvrık|eğri|bükülmüş|kıvrımlı|çengelli
+circle	daire|çember|yuvarlak|halka|disk|dairesel
+square	kare|kareler|kare şeklinde|kare biçimli
+triangle	üçgen|üçgenler|üçgen şeklinde|üçgen biçimli
+diamond	baklava dilimi|baklava şekli|eşkenar dörtgen|elmas şeklinde
+check	onay işareti|tik|tik işareti|onay tiki
+cross	çarpı|çarpı işareti|haç|çarpı şeklinde
+line	çizgi|çizgiler|şerit|şeritler|çubuk|çizik
+across	yatay|enine|yatay olarak|yanlamasına
+slash	eğik çizgi|eğik çizik|bölü işareti|üstü çizili|üstü çizilmiş
+plus	artı|artı işareti|artı şeklinde
+minus	eksi|eksi işareti|eksi şeklinde
+question	soru işareti|soru işaretleri|soru
+exclamation	ünlem|ünlem işareti|ünlem işaretleri
+envelope	zarf|zarflar|mektup|mektuplar|posta
+balloon	balon|balonlar|baloncuk|konuşma balonu|düşünce balonu|mesaj balonu
+money	para|paralar|nakit|dolar|dolar işareti|madeni para|para işareti|dolar simgesi
+crown	taç|taçlar|taçlı|tacı
+hat	şapka|şapkalar|şapkalı|kep|bere
+mask	maske|maskeler|maskeli|yüz maskesi|ağız maskesi
+skull	kafatası|kafatasları|kafa tası|kuru kafa
+wing	kanat|kanatlar|kanatlı|kanatları
+one	bir|tek|bir tane|1
+two	iki|çift|ikili|iki tane|her ikisi|2
+three	üç|üçlü|üç tane|3
+four	dört|dörtlü|dört tane|4
+five	beş|beşli|beş tane|5

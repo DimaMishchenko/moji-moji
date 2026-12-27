@@ -1,0 +1,101 @@
+face	visage|visages|figure|frimousse|bouille|bonhomme
+eye	œil|yeux|globe oculaire
+brow	sourcil|sourcils|arcade sourcilière
+mouth	bouche|bouches|lèvre|lèvres
+tooth	dent|dents|dentition|dents serrées|dents apparentes
+tongue	langue|langues|tire la langue|langue tirée|langue sortie
+nose	nez|narine|narines
+ear	oreille|oreilles
+head	tête|têtes
+cheek	joue|joues|pommette|pommettes
+forehead	front|fronts
+smile	sourire|sourires|souriant|souriante|sourit|grand sourire
+laugh	rire|rires|rit|rigole|rigolant|éclat de rire
+sad	triste|tristes|tristesse|malheureux|malheureuse|bouche triste
+angry	fâché|fâchée|énervé|énervée|furieux|en colère
+cry	pleurer|pleure|pleurant|en pleurs|sanglot|sanglots
+tear	larme|larmes|larmoyant|larmoyante|yeux humides
+sweat	sueur|sueurs|en sueur|transpire|transpiration|goutte de sueur
+drop	goutte|gouttes|gouttelette|gouttelettes|éclaboussure|éclaboussures
+water	eau|mouillé|mouillée|trempé|trempée
+drool	bave|baver|bavant|baveux|baveuse|salive
+blush	rougit|rougir|rougissant|rougissante|joues rouges|joues roses
+wink	clin d’œil|clins d’œil|fait un clin d’œil|un œil fermé
+closed	fermé|fermée|fermés|fermées|clos|closes
+open	ouvert|ouverte|ouverts|ouvertes|béant|béante
+wide	large|larges|grand|grande|énorme|immense
+small	petit|petite|petits|petites|minuscule|mini
+sleep	dort|dormir|sommeil|endormi|endormie|zzz
+dizzy	étourdi|étourdie|vertige|vertiges|tête qui tourne|sonné
+melting	fond|fondre|qui fond|fondu|fondue|flaque
+slant	incliné|inclinée|penché|penchée|de travers|diagonal
+dots	pointillé|pointillés|pointillée|points|ligne en pointillés|points de suspension|en pointillés
+spiral	spirale|spirales|tourbillon|tourbillons
+flip	à l’envers|sens dessus dessous|tête en bas|retourné|retournée|inversé
+hide	caché|cachée|cachant|dissimulé|masque le visage|recouvert
+peek	zieute|épie|regarde en cachette|regarde entre les doigts|jette un coup d’œil
+zip	fermeture éclair|fermeture à glissière|glissière|zip|zipper|tirette
+halo	auréole|auréoles|halo|halos
+horn	corne|cornes|cornu|cornue
+glasses	lunettes|lunettes de vue|lunettes correctrices
+shades	lunettes de soleil|lunettes noires|lunettes fumées|lunettes teintées
+lens	monocle|monocles|lentille|un seul verre
+cloud	nuage|nuages|brouillard|brume|fumée|nuageux
+fire	feu|flamme|flammes|en feu|en flammes|brûle
+broken	cassé|cassée|brisé|brisée|fendu|fissuré
+bandage	bandage|bandages|bandé|pansement|pansements|sparadrap
+ribbon	ruban|rubans|nœud|nœud papillon|boucle de ruban
+sparkle	étincelle|étincelles|scintille|scintillant|paillettes|brillant|brille|brille de mille feux
+heart	cœur|cœurs|petit cœur|en forme de cœur
+star	étoile|étoiles|étoilée|en forme d’étoile
+lightning	éclair|éclairs|foudre|électrique
+moon	lune|lunes|croissant de lune|demi-lune
+sun	soleil|ensoleillé|ensoleillée|rayons du soleil
+rain	pluie|pleut|pluvieux|pluvieuse
+flower	fleur|fleurs|fleuri|fleurie
+leaf	feuille|feuilles|feuillage|branche|brindille|rameau
+cat	chat|chats|chatte|chaton|chatons|minou
+monkey	singe|singes|petit singe|guenon
+bird	oiseau|oiseaux|oisillon|colombe|pigeon
+hand	main|mains|paume|paumes
+finger	doigt|doigts
+thumb	pouce|pouces
+index	index|doigt index
+middle	majeur|doigt du milieu|doigt majeur|doigt central
+pinky	auriculaire|petit doigt|doigt auriculaire
+fist	poing|poings|poing serré|poings serrés
+crossed	croisé|croisée|croisés|croisées|entrecroisés|entrecroisées
+together	ensemble|joints|jointes|collés|collées|côte à côte
+point	pointer|pointe|pointant|montre du doigt|désigne
+up	haut|vers le haut|levé|levée|levés|levées
+down	bas|vers le bas|baissé|baissée|baissés|baissées
+left	gauche|à gauche|vers la gauche
+right	droite|à droite|vers la droite
+arrow	flèche|flèches
+curved	courbe|courbée|recourbé|recourbée|incurvé
+circle	cercle|cercles|rond|ronde|disque|anneau
+square	carré|carrée|carrés|carrées
+triangle	triangle|triangles|triangulaire
+diamond	losange|losanges|diamant
+check	coche|cochée|marque de validation|case cochée
+cross	croix|en croix|en forme de croix|en forme de x
+line	ligne|lignes|trait|traits|barre|rayure
+across	horizontal|horizontale|horizontaux|horizontalement
+slash	barre oblique|trait oblique|texte barré|barrée|rature
+plus	plus|signe plus|signe d’addition
+minus	moins|signe moins|signe de soustraction
+question	point d’interrogation|points d’interrogation|interrogation|question
+exclamation	point d’exclamation|points d’exclamation|exclamation
+envelope	enveloppe|enveloppes|lettre|lettres|courrier
+balloon	ballon|ballons|balloune|bulle|bulle de dialogue|bulle de pensée
+money	argent|fric|dollar|dollars|monnaie|pièces de monnaie
+crown	couronne|couronnes|couronnée
+hat	chapeau|chapeaux|casquette|bonnet|casquettes|béret
+mask	masque|masques|masquée|masque chirurgical|couvre-visage
+skull	crâne|crânes|tête de mort|têtes de mort
+wing	aile|ailes|ailée|ailées
+one	un|une|unique|un seul|une seule|1
+two	deux|double|paire|tous les deux|toutes les deux|2
+three	trois|triple|trio|3
+four	quatre|4
+five	cinq|5

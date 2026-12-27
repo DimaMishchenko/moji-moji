@@ -1,0 +1,434 @@
+{
+  "EmoTag-LICENSE.txt": {
+    "sha256": "4897e5eed2166b5317038ef5ddfbdfe694507e4308461b8c4cb4cbff637ad45c",
+    "url": "https://raw.githubusercontent.com/abushoeb/EmoTag/37d27757d90965d9a9b8a4ff712fe6533e9bb544/LICENSE"
+  },
+  "Script_emoji.riegeli": {
+    "sha256": "3f0a48208bbb398663effa0332084059409421558b22d7aade84f13456718a7a",
+    "url": "https://raw.githubusercontent.com/w3c/ift-encoder-data/a15cad060886e84073d48d3b7617ba4a7b7aca8a/data/unigram/Script_emoji.riegeli"
+  },
+  "Unicode-Data.txt": {
+    "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+    "url": "https://www.unicode.org/license.txt"
+  },
+  "Unicode-LICENSE.txt": {
+    "sha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/LICENSE"
+  },
+  "Unihan.zip": {
+    "sha256": "4c93ea9c1f636451729a840978f1667a53886af37ba854fdcce109721c63d43e",
+    "url": "https://unicode.org/Public/18.0.0/ucd/Unihan.zip"
+  },
+  "ar.annotations.json": {
+    "sha256": "f6f32e3b3352162e435fa1e26141d2508990fef17ac74d9fa120feaa9b6957ff",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/ar/annotations.json"
+  },
+  "ar.annotationsDerived.json": {
+    "sha256": "ad850428f8356046994c12736de6228aa9af742a54037e174ba9df82da9fd874",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/ar/annotations.json"
+  },
+  "ar.territories.json": {
+    "sha256": "b78c4a11a9ad8358048998bcda2eb49e205d5ab281f85991ed097af7b972c3d7",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/ar/territories.json"
+  },
+  "bn.annotations.json": {
+    "sha256": "d38939b13c69f0903223640774328b38b2bf95f8a473b9c4d7814da965794c0e",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/bn/annotations.json"
+  },
+  "bn.annotationsDerived.json": {
+    "sha256": "cebd380ded7477ae91d63f71609bafbce29e16bc0f1e857d93377354de071060",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/bn/annotations.json"
+  },
+  "bn.territories.json": {
+    "sha256": "2b9fb912b70d5f18f339331bea80ff2d4946b49754de5fe35ffba853c66ba332",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/bn/territories.json"
+  },
+  "cs.annotations.json": {
+    "sha256": "18d41ee85f6d786671e7def41dcf5be736c7c5abc80e902c4ab2289359d27092",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/cs/annotations.json"
+  },
+  "cs.annotationsDerived.json": {
+    "sha256": "4297ea745e39465efda1c5ff52b535ac2b0af5e80fce62d054d7031bfe5f38ba",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/cs/annotations.json"
+  },
+  "cs.territories.json": {
+    "sha256": "8e35c020f86ffd5b9532ad36ef1bc04d73744c85471a70449df666795eadb147",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/cs/territories.json"
+  },
+  "de-CH.annotations.json": {
+    "sha256": "cceaadb3ca7935c7b0e0ef7eadbbe2e63023af19ead9f6e2a4c51fccd6f13c6e",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/de-CH/annotations.json"
+  },
+  "de-CH.annotationsDerived.json": {
+    "sha256": "43b857c418674aec3b6577e521b9fd1576773febb5619b4d68015c39314898ae",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/de-CH/annotations.json"
+  },
+  "de-CH.territories.json": {
+    "sha256": "8814e78e80feb23b5e84f4b6ddad50209444bb8c47ca47428097c5c70e723fa9",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/de-CH/territories.json"
+  },
+  "de.annotations.json": {
+    "sha256": "4cf155867afb33b66b935edaac882e316c9c96a675e9c4a39af35c07f382d87c",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/de/annotations.json"
+  },
+  "de.annotationsDerived.json": {
+    "sha256": "f16e90bd7b197dbfa40ffc42ca284e01e4e614bd4f1c7874b67e244056699fb7",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/de/annotations.json"
+  },
+  "de.territories.json": {
+    "sha256": "e5b7a831cd70afeaad10a56360c08e2d970e9fe79f254ee8d937a7dfa13686b7",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/de/territories.json"
+  },
+  "emoji-test.txt": {
+    "sha256": "8f3735cda1f92a779d78af67cf86066bb1f07143dc22f2ac29394d9bc57ab21a",
+    "url": "https://unicode.org/Public/18.0.0/emoji/emoji-test.txt"
+  },
+  "en-001.annotations.json": {
+    "sha256": "eaef14529516aa9a4fa7b370cbcfcadd9aaecda9c139718e08afc95932d39a5e",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/en-001/annotations.json"
+  },
+  "en-001.annotationsDerived.json": {
+    "sha256": "5369c10b665b215a8c281c5d7a8fe4d4d4b063d3174c59f4cda2672f0af75aab",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/en-001/annotations.json"
+  },
+  "en-001.territories.json": {
+    "sha256": "4043643e761075ba0697608705f79776c33f18c22e2a72df5411032f5a8adfc0",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/en-001/territories.json"
+  },
+  "en-AU.annotations.json": {
+    "sha256": "91228c4d7753ce5dff736d6d97816b09e85275e03881d2160c203109eb874b9a",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/en-AU/annotations.json"
+  },
+  "en-AU.annotationsDerived.json": {
+    "sha256": "c5c56b16c3671096acd83d6736a843112b674572e9e81a176c69961228ff7316",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/en-AU/annotations.json"
+  },
+  "en-AU.territories.json": {
+    "sha256": "1a455681607cedf27d1eaec4512388c5f1587e76c0802e8bd06a60e96a784575",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/en-AU/territories.json"
+  },
+  "en-GB.annotations.json": {
+    "sha256": "cd55123209fb499e15b90038ee8b7c5a91d81838975639116fbc3f9c81e96b73",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/en-GB/annotations.json"
+  },
+  "en-GB.territories.json": {
+    "sha256": "67964e025acffe2106c9315b68365dbf25da72e6a594e43383f0e0cae8623575",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/en-GB/territories.json"
+  },
+  "en-IN.annotations.json": {
+    "sha256": "37627283283118017201c51f7ce4055bf347d63e9a09d6fb0a292364b5f8f74f",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/en-IN/annotations.json"
+  },
+  "en-IN.annotationsDerived.json": {
+    "sha256": "17377e96094d6e1d4be0c0af14ce9938216bd3f9ae7407a013dc0d519a58607e",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/en-IN/annotations.json"
+  },
+  "en-IN.territories.json": {
+    "sha256": "16bbf67ca8601f4ef22d03c61903c4c549be5677277a0dfe3948123cca444855",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/en-IN/territories.json"
+  },
+  "en.annotations.json": {
+    "sha256": "6b6b6e0e5f211bc31cf3fa39f385d80dea6cd19ee19bbc6db9071fce3ae5d360",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/en/annotations.json"
+  },
+  "en.annotationsDerived.json": {
+    "sha256": "7aad034f689cb6553f8d7366bfee8c4ea2818c7776907bc5118aab575223dea3",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/en/annotations.json"
+  },
+  "en.territories.json": {
+    "sha256": "1326fb3bcdf8b8cf63df73ea02ea7f8bf7a8362cbb60bd12bcdb53f3ad22bf04",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/en/territories.json"
+  },
+  "es-419.annotations.json": {
+    "sha256": "df3c95ae55bdaee263095ecc05be9fa3bb2d0596b3c4c42106e662374a266c8b",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/es-419/annotations.json"
+  },
+  "es-419.annotationsDerived.json": {
+    "sha256": "7c6fbcf31e6b583a35c145c6f929f727c9e6621953ed0e7e43214dbcf477c147",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/es-419/annotations.json"
+  },
+  "es-419.territories.json": {
+    "sha256": "04431c899a431c1fdae1d7078ee3785b854cc71c4b2de85b66f4e9f2cb3353b8",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/es-419/territories.json"
+  },
+  "es-MX.annotations.json": {
+    "sha256": "cd8db979dd4f94ba8362c6fa35b75defad697979dfa37dbcb1474b4abc6ef940",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/es-MX/annotations.json"
+  },
+  "es-MX.annotationsDerived.json": {
+    "sha256": "79667ce35fdb21e205c8e140ecbde29ef4335eca93f614a21562ddc8e76515d6",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/es-MX/annotations.json"
+  },
+  "es-MX.territories.json": {
+    "sha256": "fe34e5f411c5fc85a293f00c0ce1c1ebebbec45d34879bbf42009b97413c1501",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/es-MX/territories.json"
+  },
+  "es.annotations.json": {
+    "sha256": "f4149459f74207b235e673f62f5671c06ac97ae53f2c1d100e1eae40e54c5306",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/es/annotations.json"
+  },
+  "es.annotationsDerived.json": {
+    "sha256": "d504c1a0db44fd17431b61bc4bcf07cf26ff1159d7d9fff9b7164736016bffd7",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/es/annotations.json"
+  },
+  "es.territories.json": {
+    "sha256": "027b9c91d4e923d506b404415648691ef41ebde721aa454cee4d9f7f66b3ea62",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/es/territories.json"
+  },
+  "fil.annotations.json": {
+    "sha256": "19f0875055c57e10f0676262b53b5dbc34634cff5738dd3c9be4b8c496c0d9be",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/fil/annotations.json"
+  },
+  "fil.annotationsDerived.json": {
+    "sha256": "1abea0a78ad77efcd88e525242361c0568aa9aa1faab25950d83317e29a6b469",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/fil/annotations.json"
+  },
+  "fil.territories.json": {
+    "sha256": "9eb45837c44454031ba843f9eb0f7e75ad984010766f5d09c81489afe5de9f0f",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/fil/territories.json"
+  },
+  "fr-CA.annotations.json": {
+    "sha256": "b9c5183969d0ffaa5a41b6d84a92fccc3ef6b8f04bfb7b44e748ed43f187cb31",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/fr-CA/annotations.json"
+  },
+  "fr-CA.annotationsDerived.json": {
+    "sha256": "bb9b30e36c02297061704a90959c42d866b3699a35341c22a0e6b6e4116a87a7",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/fr-CA/annotations.json"
+  },
+  "fr-CA.territories.json": {
+    "sha256": "8a73f88672a73287ea3dd01185e99da3ba1661611f398dc992fb26bb03f943bf",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/fr-CA/territories.json"
+  },
+  "fr.annotations.json": {
+    "sha256": "8448e38ec2e5a377dbaa0b9a552b46cb1d1674c972208836ab5ab52311600f1d",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/fr/annotations.json"
+  },
+  "fr.annotationsDerived.json": {
+    "sha256": "3d059cc0b6fd6b9f47f600b5e55e1c2940a42eafc554f346e1e23362bfb7a9b5",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/fr/annotations.json"
+  },
+  "fr.territories.json": {
+    "sha256": "42d67b78cb74ffe87380db1d702d06be995c3082d7f711ffd6e75a721133c5e0",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/fr/territories.json"
+  },
+  "gemoji-LICENSE.txt": {
+    "sha256": "7ea1d1fd0602e6623b9a65e791499a0ea5a2f5f60f91bfad78cbaeee19da26e6",
+    "url": "https://raw.githubusercontent.com/github/gemoji/5476a66d2794e0d1551b1f96e449afc72e9f7bec/LICENSE"
+  },
+  "gemoji.json": {
+    "sha256": "b174ae2aeb321b52f64adb9ff412f966a7f338839d780784dd15dcad702c2dd6",
+    "url": "https://raw.githubusercontent.com/github/gemoji/5476a66d2794e0d1551b1f96e449afc72e9f7bec/db/emoji.json"
+  },
+  "hi.annotations.json": {
+    "sha256": "e37cf546f11e70793d22f7c23d6f31c4581150b613630815ec7c3944f2d54f27",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/hi/annotations.json"
+  },
+  "hi.annotationsDerived.json": {
+    "sha256": "afcb1c5a44096476c2c15ee84393bbcce0289ac00704e98ad052fe42e9ddaec4",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/hi/annotations.json"
+  },
+  "hi.territories.json": {
+    "sha256": "f77f9c0c4f8bb7062dfe40edca416beae34e17b89714dabedca2f2b41ed77121",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/hi/territories.json"
+  },
+  "id.annotations.json": {
+    "sha256": "58bc0c773be9c051012d9d62c7ba21668dfdc1c2cf91f565b5abe1bdb199ef97",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/id/annotations.json"
+  },
+  "id.annotationsDerived.json": {
+    "sha256": "0c52d9347a191e813c3d40a900b249d5cf85c8c0d7de2ece85ec999ceb21a5ae",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/id/annotations.json"
+  },
+  "id.territories.json": {
+    "sha256": "3cf194baf7eb6513ddddb025d7116e34a0d31f4e22408aa0b3133d731c15ff23",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/id/territories.json"
+  },
+  "it.annotations.json": {
+    "sha256": "4333f166919774b795429eab5c747ef020837f9e635b83eed1cab35aac8f6d9c",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/it/annotations.json"
+  },
+  "it.annotationsDerived.json": {
+    "sha256": "bc8b97801f15c486e0306373999ce1a82c210aab119d4ba0ff4f84c2a0c8a45d",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/it/annotations.json"
+  },
+  "it.territories.json": {
+    "sha256": "d41462485baabf9b0b70de0092a173a45a7af8c415ace686e6cbe1909baf390f",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/it/territories.json"
+  },
+  "ja.annotations.json": {
+    "sha256": "e42dacabf2eee0aab36c168c995efeaf8add896f8940c5ee86a809d85c2816e7",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/ja/annotations.json"
+  },
+  "ja.annotationsDerived.json": {
+    "sha256": "3d83cf7e4093f7fe77055dc21b1a3a65cd8f48a0249127552d58d3b058dbe4cd",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/ja/annotations.json"
+  },
+  "ja.territories.json": {
+    "sha256": "2e9976a1d5e6a02e48b5a5c18987bd6246b0a21369513386bb5874a6887056d2",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/ja/territories.json"
+  },
+  "ko.annotations.json": {
+    "sha256": "a5c9ee589b657a0252a4d951bbe2df6d2b8e95a8a24e12a152629ce055f7b5fa",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/ko/annotations.json"
+  },
+  "ko.annotationsDerived.json": {
+    "sha256": "8e70f4aa18defa6c7124f6329f61b530bdc0a027bc969bb69bd0cbd1082df24e",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/ko/annotations.json"
+  },
+  "ko.territories.json": {
+    "sha256": "47b2f98d9cbf823068b0594074fe5db7fde80f9baf6a8038bd24ed81aefe7829",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/ko/territories.json"
+  },
+  "nl.annotations.json": {
+    "sha256": "08d9d7678d3d411b8da584f49593f07ca040e31d835754202268f10c30beef9b",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/nl/annotations.json"
+  },
+  "nl.annotationsDerived.json": {
+    "sha256": "901dcd965e94a154b56f6465adc4b35e428d8cead2f65e96b4652c69a4da8fe3",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/nl/annotations.json"
+  },
+  "nl.territories.json": {
+    "sha256": "51f5d8ffc56cee8b610b2857eb491d151ad2866da49eccbd7b9ff0d6461f9b3c",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/nl/territories.json"
+  },
+  "parentLocales.json": {
+    "sha256": "e6d0da73b9e49dec3d9b94ed0bc16e7704b2efb769b7094c9c238cd654afb191",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-core/supplemental/parentLocales.json"
+  },
+  "pl.annotations.json": {
+    "sha256": "e087a47a215f4aef65bdb3b6cb7bc3a3b195323a8b653650fb6812f9c0c6fe34",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/pl/annotations.json"
+  },
+  "pl.annotationsDerived.json": {
+    "sha256": "cd1c3c889035a775dc02f3f19925a207dfc339f3125443e2ec8e73ecf7e0c384",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/pl/annotations.json"
+  },
+  "pl.territories.json": {
+    "sha256": "ae91e6cb2c761bc158f08ae3bf9a6d495b05914ac945cc6eea1bee2b8b532aab",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/pl/territories.json"
+  },
+  "places.geojson": {
+    "sha256": "da4662b7bbfeb897d02f228c5839131dce27acff5717630f91ccff4f67828ee7",
+    "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_50m_populated_places.geojson"
+  },
+  "pt-PT.annotations.json": {
+    "sha256": "a223add3f22e1f86fe25dadce6021501df51b6ef1efe7cc13fe2059a5541aa9b",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/pt-PT/annotations.json"
+  },
+  "pt-PT.annotationsDerived.json": {
+    "sha256": "c10ad7ae3aa95af1bfe859e4c66e789d1850ec65e23d9ed480d135ce0f2d5a2a",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/pt-PT/annotations.json"
+  },
+  "pt-PT.territories.json": {
+    "sha256": "c4eb59b30a892434bccbd0ce7d1146da465fe9fa43318d55c2e505eb383b3f8b",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/pt-PT/territories.json"
+  },
+  "pt.annotations.json": {
+    "sha256": "a64a01f9906ec754487d4d903caa6fb62ee9613047a1c8cfd1c82a0216f0df5e",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/pt/annotations.json"
+  },
+  "pt.annotationsDerived.json": {
+    "sha256": "61e65e2bde4519835701c58382d8ca531216ad4fa1d8bc3804577a5d9f4a01f1",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/pt/annotations.json"
+  },
+  "pt.territories.json": {
+    "sha256": "89604c7cd2eecc83c7a7f65129e7e6fe70a04f2d52263345530d714146f99ee8",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/pt/territories.json"
+  },
+  "ru.annotations.json": {
+    "sha256": "21120cb44093843460276e571d1671a322f2bd2399cceaab4531d362ad75f62a",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/ru/annotations.json"
+  },
+  "ru.annotationsDerived.json": {
+    "sha256": "8635ba86d806f938a9948b4cf3bc4a6013eeb95d6b54f108519aed37bca97db5",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/ru/annotations.json"
+  },
+  "ru.territories.json": {
+    "sha256": "305ba1f9eecb1b0151ab081a111aaa8a5898d38c9d57bfbfa125734e508a2389",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/ru/territories.json"
+  },
+  "th.annotations.json": {
+    "sha256": "f0c655eb5bfcebb8c110aafa153a16ae4a57702346a0bdf3e98c826358aedd44",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/th/annotations.json"
+  },
+  "th.annotationsDerived.json": {
+    "sha256": "fc8e85c3ba7ebb59dfe18d062f254154b06944b57a8477dfae3b96f0e5cb49da",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/th/annotations.json"
+  },
+  "th.territories.json": {
+    "sha256": "e4c6fd21ec75686f51e9bf986856cac2d6a4cddefe9065373282a7510bcefcd0",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/th/territories.json"
+  },
+  "tr.annotations.json": {
+    "sha256": "fb0e681274bfc627e8008935034618e362ec832e15b70bed1c095d89951de03f",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/tr/annotations.json"
+  },
+  "tr.annotationsDerived.json": {
+    "sha256": "60b5191d713f9a69274490c0f9b0ce4752d20da778e797ad573df8617af92e4a",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/tr/annotations.json"
+  },
+  "tr.territories.json": {
+    "sha256": "4b9b52e756c79f8b4c81e7c2c5bd2c2ba9338f0c80f2dceeee53ba4561d872b5",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/tr/territories.json"
+  },
+  "uk.annotations.json": {
+    "sha256": "33a612c15a1a715511817c56d6c1319ebffd60e62d25d4a158eacfb769bbdff6",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/uk/annotations.json"
+  },
+  "uk.annotationsDerived.json": {
+    "sha256": "cec5079822deb3b64dac82d351df331a10b98dae141f8039417d811a51107b76",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/uk/annotations.json"
+  },
+  "uk.territories.json": {
+    "sha256": "42728ca8f926c33c1efb6b4f4c30e09c17f9628d370912c96e96c28334e82b7d",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/uk/territories.json"
+  },
+  "vi.annotations.json": {
+    "sha256": "76881dfc7dce10be23076ce502f5303ca07c4b146804206301152dae52c6ae19",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/vi/annotations.json"
+  },
+  "vi.annotationsDerived.json": {
+    "sha256": "d28796666cdd7e977b2b9dca44337589ec9945538a811da3e415564b7c291e96",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/vi/annotations.json"
+  },
+  "vi.territories.json": {
+    "sha256": "1bf0ad4f7286b12b326f9d4387af6d4bcc4e1099a269c2ec9a6c9e5d6db20476",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/vi/territories.json"
+  },
+  "zh-Hant-HK.annotations.json": {
+    "sha256": "04d44c7de6f39cc9c6529b9beef0bb9eae30479d347103bdadfd71b64d118097",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/zh-Hant-HK/annotations.json"
+  },
+  "zh-Hant-HK.annotationsDerived.json": {
+    "sha256": "6f15faec9963f03099db481135f8864fe7c3ada76047afa0c8eb177977330b01",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/zh-Hant-HK/annotations.json"
+  },
+  "zh-Hant-HK.territories.json": {
+    "sha256": "92b9ae00ee9d8bc455e001db5efc03ce0975c367155fb6fdd312f8b5cd8c2e63",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/zh-Hant-HK/territories.json"
+  },
+  "zh-Hant.annotations.json": {
+    "sha256": "38d8fc6cf4589cb55d24b0aa8becea2023ab83f3836b4c7a94ec8cacc66123e5",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/zh-Hant/annotations.json"
+  },
+  "zh-Hant.annotationsDerived.json": {
+    "sha256": "57c0deca0cd81c4551c0724c586539a6d6f5c8dfcc61f4d798197ffc868a9551",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/zh-Hant/annotations.json"
+  },
+  "zh-Hant.territories.json": {
+    "sha256": "2a316ff8da8e54295d4d13ec76e1b6e9d07f3a1a11c76af2ac85ec7d6a7960c6",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/zh-Hant/territories.json"
+  },
+  "zh.annotations.json": {
+    "sha256": "7d49968f977021fefe6ceea2613e0313de5ea416d8f3c0a8fe3032c9b7f2ebfb",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-full/annotations/zh/annotations.json"
+  },
+  "zh.annotationsDerived.json": {
+    "sha256": "1b86f6dd0b295e64efddaf6028151b6c5c95616b8c98c15f5727cff2b2429d48",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/zh/annotations.json"
+  },
+  "zh.territories.json": {
+    "sha256": "18f1426f1e8981a671517a4857a8d4e56060909906c4cfd9b9a43a8a18b9ab6f",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/49.0.0/cldr-json/cldr-localenames-full/main/zh/territories.json"
+  }
+}
