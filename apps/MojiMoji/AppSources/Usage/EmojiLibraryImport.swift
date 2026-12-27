@@ -75,7 +75,7 @@ nonisolated struct EmojiLibraryImport: Sendable {
         }
       } catch {
         let name: String
-        if case .file(let url) = input { name = url.lastPathComponent + " — " } else { name = "" }
+        if case .file(let url) = input { name = "(\(url.lastPathComponent)) " } else { name = "" }
         batch.report.failures.append(
           localized("Item \(index + 1): \(name + error.localizedDescription)"))
       }

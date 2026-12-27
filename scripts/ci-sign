@@ -1,0 +1,39 @@
+#!/bin/zsh
+set -euo pipefail
+
+[[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_REPOSITORY" == DimaMishchenko/moji-moji &&
+   "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || exit 1
+: "${DEVELOPER_ID_P12:?Missing certificate}" "${DEVELOPER_ID_PASSWORD:?Missing certificate password}"
+: "${NOTARY_KEY_BASE64:?Missing Apple API key}" "${NOTARY_KEY_ID:?Missing Apple key ID}"
+: "${SPARKLE_PRIVATE_KEY:?Missing Sparkle key}"
+: "${SPARKLE_TOOLS:?Missing Sparkle tools}"
+: "${INSTALLER_PYTHON:?Missing installer tools}"
+umask 077
+cert=$DEVELOPER_ID_P12
+password=$DEVELOPER_ID_PASSWORD
+key=$NOTARY_KEY_BASE64
+sparkle=$SPARKLE_PRIVATE_KEY
+unset DEVELOPER_ID_P12 DEVELOPER_ID_PASSWORD NOTARY_KEY_BASE64 SPARKLE_PRIVATE_KEY
+
+private=$(mktemp -d "$RUNNER_TEMP/moji-sign.XXXXXX")
+keychain="$private/release.keychain-db"
+trap 'security delete-keychain "$keychain" >/dev/null 2>&1 || true; rm -rf "$private"' EXIT
+passphrase=$(openssl rand -hex 32)
+security create-keychain -p "$passphrase" "$keychain"
+security set-keychain-settings -lut 1800 "$keychain"
+security unlock-keychain -p "$passphrase" "$keychain"
+security list-keychains -d user -s "$keychain"
+security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain"
+print -rn -- "$cert" | base64 -D > "$private/certificate.p12"
+security import "$private/certificate.p12" -k "$keychain" -P "$password" -T /usr/bin/codesign
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$passphrase" "$keychain" >/dev/null
+unset cert password passphrase
+
+print -rn -- "$key" | base64 -D > "$private/key.p8"
+issuer=()
+if [[ -n "${NOTARY_ISSUER_ID:-}" ]]; then issuer=(--issuer "$NOTARY_ISSUER_ID"); fi
+xcrun notarytool store-credentials moji-moji --key "$private/key.p8" --key-id "$NOTARY_KEY_ID" \
+  "${issuer[@]}" --keychain "$keychain"
+print -rn -- "$sparkle" > "$private/sparkle"
+unset key sparkle
+NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only --bump "$1"

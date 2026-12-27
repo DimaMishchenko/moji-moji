@@ -7,8 +7,10 @@ import SwiftUI
 struct MojiMojiSettingsView: View {
   static let windowIdentifier = NSUserInterfaceItemIdentifier("MojiMoji.Settings")
   @Environment(\.layoutDirection) private var layoutDirection
+  @Environment(\.locale) private var locale
   @Bindable var settings: AppSettings
   let launchAtLogin: LaunchAtLogin
+  let updater: AppUpdater?
   let restoreAccess: (() -> Void)?
   let replayOnboarding: () -> Void
   let clearHistory: () -> Void
@@ -193,6 +195,40 @@ struct MojiMojiSettingsView: View {
           }
           .accessibilityLabel("Replay onboarding")
           .help("Run setup again with your current settings.")
+        }
+      }
+      if let updater {
+        Section("Updates") {
+          HStack {
+            VStack(alignment: .leading, spacing: .zero) {
+              Text(verbatim: "Moji Moji \(updater.installedVersion)")
+              Group {
+                if let lastCheck = updater.lastCheck {
+                  let date = lastCheck.formatted(
+                    Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale))
+                  Text("Checks daily · Last checked \(date)")
+                } else {
+                  Text("Checks for updates daily")
+                }
+              }
+              .font(.caption)
+              .foregroundStyle(Color.ds.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            Button(updater.actionTitle, action: updater.checkForUpdates)
+              .disabled(!updater.canCheck)
+          }
+          let installHint = localized(
+            "Download updates in the background and install them when Moji Moji quits.")
+          Toggle(
+            isOn: Binding(get: { updater.automaticInstalls }, set: updater.setAutomaticInstalls)
+          ) {
+            Text("Automatically install updates")
+            Text(installHint)
+          }
+          .accessibilityLabel("Automatically install updates")
+          .accessibilityHint(installHint)
         }
       }
     }

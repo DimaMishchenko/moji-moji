@@ -123,6 +123,26 @@ struct EmojiSearchFeedbackTests {
     }
   }
 
+  @Test func updateSnoozeSurvivesRelaunchForExactlyOneDay() throws {
+    try withHistory { load, now in
+      let history = load()
+      #expect(history.canShowUpdate(now: now))
+      history.snoozeUpdate(now: now)
+      #expect(!history.canShowUpdate(now: now))
+      #expect(!load().canShowUpdate(now: now + 86_399))
+      #expect(load().canShowUpdate(now: now + 86_400))
+      #expect(load().canRecommend(now: now))
+      let repair = try #require(feedback([failure(.openAI, .rejectedCredential)]).repairs.first)
+      #expect(load().isVisible(repair, now: now))
+      load().snooze([repair], now: now + 10)
+      load().snoozeRecommendation(now: now + 20)
+      #expect(!load().canShowUpdate(now: now + 21))
+      #expect(load().canShowUpdate(now: now + 86_400))
+      #expect(!load().isVisible(repair, now: now + 86_400))
+      #expect(!load().canRecommend(now: now + 86_400))
+    }
+  }
+
   @Test func repairsRequireAnActionForTheCorrectBillingPath() {
     for provider in [EmojiSearchProvider.openAI, .anthropic] {
       #expect(

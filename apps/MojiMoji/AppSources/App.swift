@@ -16,6 +16,7 @@ struct App: SwiftUI.App {
   private let deliveryNotice = DeliveryNotice()
   @State private var settings: AppSettings
   @State private var onboarding: OnboardingController?
+  @State private var updater: AppUpdater?
   @State private var started = false
   @State private var panel: MojiMojiPanel<MojiMojiView>?
   @State private var settingsWindow: DockWindow?
@@ -135,8 +136,13 @@ struct App: SwiftUI.App {
         Button(localized("Discard Last Selection")) { self.pendingCopy = nil }
       }
       if let error = settings.registrationError { Text(error.message) }
+      Divider()
       if onboarding?.isSettingUp != true {
         Button(localized("Settings…")) { openSettings() }.keyboardShortcut(",")
+      }
+      if let updater {
+        updateButton(updater)
+        Divider()
       }
       Button(localized(.menuQuit)) { NSApp.terminate(nil) }.keyboardShortcut("q")
     } label: {
@@ -158,6 +164,7 @@ struct App: SwiftUI.App {
         else { return }
         started = true
         applyLanguage()
+        updater = AppUpdater.startIfConfigured()
         #if DEBUG
           if let verificationAppearance {
             NSApp.appearance = NSAppearance(named: verificationAppearance)
@@ -205,6 +212,16 @@ struct App: SwiftUI.App {
       }
     }
     .menuBarExtraStyle(.menu)
+    .commands {
+      CommandGroup(after: .appInfo) {
+        if let updater { updateButton(updater) }
+      }
+    }
+  }
+
+  private func updateButton(_ updater: AppUpdater) -> some View {
+    Button(updater.actionTitle, action: updater.checkForUpdates)
+      .disabled(!updater.canCheck)
   }
 
   private func applyLanguage() {
@@ -296,6 +313,7 @@ struct App: SwiftUI.App {
       MojiMojiView(
         contentWidth: size.width,
         settings: settings,
+        updater: updater,
         searchStore: searchStore,
         usageStore: usageStore,
         onSelectEmoji: { selection in
@@ -614,7 +632,7 @@ struct App: SwiftUI.App {
       window.isReleasedWhenClosed = false
       window.contentViewController = NSHostingController(
         rootView: MojiMojiSettingsView(
-          settings: settings, launchAtLogin: launchAtLogin,
+          settings: settings, launchAtLogin: launchAtLogin, updater: updater,
           restoreAccess: onboarding?.show,
           replayOnboarding: {
             endPickerSession()

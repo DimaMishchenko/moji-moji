@@ -12,11 +12,22 @@ On first launch, grant full Accessibility access and choose whether to launch at
 Resume [setup](apps/MojiMoji/Documentation/Onboarding.md) from the menu bar at any time before you finish.
 To replay it later, open Settings → General and click Replay next to Onboarding.
 
-[Feature map](apps/MojiMoji/Documentation/FeatureMap.md)
+[Feature map](apps/MojiMoji/Documentation/FeatureMap.md) · [Release guide](apps/MojiMoji/Documentation/Releases.md)
+
+## Install and update
+
+Download `MojiMoji.dmg` from the [latest Mac release](https://github.com/DimaMishchenko/moji-moji/releases)
+when available. Drag Moji Moji into Applications and open it there.
+Requires a Mac with Apple silicon running macOS 26 or later.
+Moji Moji checks for updates daily. In the picker, choose **Update…** to review a new version
+or click **×** to hide the reminder for 24 hours.
+You can always choose **Check for Updates…** from the Moji Moji menu, its menu bar icon or
+**Settings → General → Updates**. Automatic installation is off by default. Turn it on in
+Updates to download new versions in the background and install them when you quit.
 
 ## Develop
 
-Use macOS 26+, Xcode with Swift 6.3+, Tuist and Python 3.10+. From the repository root, run
+Use Xcode 27.3 or later for the macOS 27.3 SDK, Tuist and Python 3.10+. From the repository root, run
 
 ```sh
 tuist install
@@ -26,10 +37,12 @@ open moji-moji.xcworkspace
 
 Build the `MojiMoji` scheme. The project selects a local development certificate for stable
 Accessibility permissions. For a build without that identity, override `CODE_SIGN_IDENTITY=-`.
+Ordinary development builds have no update feed and hide update controls.
 
 ## Check changes
 
-- `scripts/check` runs strict Swift lint, both packages’ tests and offline cloud benchmark replay.
+- `scripts/check` runs strict Swift lint, both Swift packages’ tests, offline cloud benchmark replay
+  and release validation tests.
 - `scripts/check --full` adds dictionary builds, pack validation and Swift/JavaScript parity (Node 20.6+).
 - `scripts/check-emoji-data` verifies the imported data against pinned Unicode and CLDR sources.
 - Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The hosted app uses a temporary profile.

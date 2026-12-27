@@ -1,0 +1,112 @@
+name: Release Moji Moji
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump (first minor release is 0.1.0)
+        type: choice
+        default: minor
+        options:
+          - minor
+          - major
+        required: true
+      notes:
+        description: What's new (shown in the app and on GitHub)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moji-moji-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check main
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'DimaMishchenko/moji-moji' && github.ref == 'refs/heads/main'
+    uses: $/.github/workflows/ci.yml
+    with:
+      bump: ${{ inputs.bump }}
+      notes: ${{ inputs.notes }}
+
+  sign:
+    name: Sign and notarize ${{ needs.check.outputs.version }}
+    needs: check
+    environment: release
+    runs-on: macos-latest
+    timeout-minutes: 45
+    outputs:
+      assets: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.check.outputs.archive }}
+          path: ${{ runner.temp }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Confirm the approved commit and prepare signing tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          scripts/ci-prepare-signing
+      - name: Sign, notarize and verify
+        env:
+          BUMP: ${{ inputs.bump }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: scripts/ci-sign "$BUMP"
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-release-${{ github.run_attempt }}
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            build/distribution/assets/MojiMoji.dmg
+            build/distribution/assets/MojiMoji.md
+            build/distribution/assets/appcast.xml
+
+  publish:
+    name: Publish ${{ needs.check.outputs.version }} to GitHub Releases
+    needs: [check, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.sign.outputs.assets }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Publish the verified installer and signed update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        shell: bash
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.0$ ]] || exit 1
+          test -s MojiMoji.dmg
+          test -s appcast.xml
+          test -s MojiMoji.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/v$VERSION" <<< "$tags"; then
+            echo "Tag v$VERSION already exists." >&2
+            exit 1
+          fi
+          gh release create "v$VERSION" MojiMoji.dmg appcast.xml --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest --title "Moji Moji $VERSION" --notes-file MojiMoji.md

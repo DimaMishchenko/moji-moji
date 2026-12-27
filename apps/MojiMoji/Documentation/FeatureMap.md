@@ -18,6 +18,9 @@
 | Copy after a failed paste | Copy in the notice or menu bar → Copy Last Selection |
 | Create Genmoji | Picker → button beside search, or Settings → Genmoji → Create Genmoji |
 | Open Settings | Menu bar → Settings… |
+| Check for updates | Moji Moji menu, menu bar icon or Settings → General → Updates in distributed builds |
+| Review or snooze an update | Picker → Update… or × to hide the reminder for 24 hours |
+| Automatic installation | Settings → General → Updates in distributed builds, off by default |
 | Shortcut, selected text, skin tone | Settings → General → Picker |
 | Launch at login | Setup → On this Mac or Settings → General → Launch at login |
 | Restore full access | Open the picker after access is revoked, or Settings → General → Accessibility → Restore Access… on macOS 27.3 and later |

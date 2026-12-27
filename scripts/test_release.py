@@ -1,0 +1,229 @@
+import os
+import plistlib
+import runpy
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+release = runpy.run_path(str(Path(__file__).with_name("release")))
+installer = runpy.run_path(str(Path(__file__).with_name("dmg") / "package.py"))
+
+
+class InstallerTests(unittest.TestCase):
+    def setUp(self):
+        self.window = {
+            "WindowBounds": "{{250, 160}, {620, 384}}",
+            "ShowToolbar": False, "ShowSidebar": False, "ShowStatusBar": False, "ShowPathbar": False,
+        }
+        self.view = {
+            "iconSize": 114, "arrangeBy": "none", "backgroundType": 2, "backgroundImageAlias": b"alias",
+        }
+        self.root = {"icvl": (b"type", b"icnv"), "bwsp": self.window, "icvp": self.view}
+        self.positions = {
+            "Moji Moji.app": (151, 178), "Applications": (469, 178),
+            ".background.tiff": (765, 178), ".VolumeIcon.icns": (960, 178),
+        }
+
+    def test_arrow_points_from_app_to_applications(self):
+        installer["verify_layout"](self.root, self.positions)
+        self.positions["Applications"], self.positions["Moji Moji.app"] = (
+            self.positions["Moji Moji.app"], self.positions["Applications"]
+        )
+        with self.assertRaisesRegex(SystemExit, "icon layout"):
+            installer["verify_layout"](self.root, self.positions)
+
+    def test_rejects_automatic_sorting(self):
+        self.view["arrangeBy"] = "name"
+        with self.assertRaisesRegex(SystemExit, "icon layout"):
+            installer["verify_layout"](self.root, self.positions)
+
+    def test_hidden_files_must_not_add_a_row_below_the_caption(self):
+        self.positions[".background.tiff"] = (151, 420)
+        with self.assertRaisesRegex(SystemExit, "icon layout"):
+            installer["verify_layout"](self.root, self.positions)
+
+    def test_window_must_leave_room_for_the_caption_below_the_icons(self):
+        self.window["WindowBounds"] = "{{250, 160}, {620, 352}}"
+        with self.assertRaisesRegex(SystemExit, "window"):
+            installer["verify_layout"](self.root, self.positions)
+
+    def test_rejects_a_missing_background(self):
+        del self.view["backgroundImageAlias"]
+        with self.assertRaisesRegex(SystemExit, "background"):
+            installer["verify_layout"](self.root, self.positions)
+
+    def test_finder_files_must_be_readable_outside_the_signing_account(self):
+        with tempfile.TemporaryDirectory() as directory:
+            disk = Path(directory)
+            files = [disk / name for name in (".DS_Store", ".background.tiff", ".VolumeIcon.icns")]
+            for file in files:
+                file.touch()
+                file.chmod(0o644)
+            installer["verify_finder_files"](disk)
+            for file in files:
+                with self.subTest(file=file.name):
+                    file.chmod(0o600)
+                    with self.assertRaisesRegex(SystemExit, "readable by all users"):
+                        installer["verify_finder_files"](disk)
+                    file.chmod(0o644)
+
+
+class AppVersionTests(unittest.TestCase):
+    app = "apps/MojiMoji/AppSources/UI/Picker.swift"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(directory.name)
+        self.git("init", "--initial-branch=main")
+        self.git("config", "user.name", "Release Tests")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        self.first = self.change(self.app)
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], text=True, stderr=subprocess.PIPE).strip()
+
+    def change(self, *files):
+        for name in files:
+            path = Path(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a") as source:
+                source.write("change\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "change")
+        return self.git("rev-parse", "HEAD")
+
+    def plan(self, bump="minor", publishing=True):
+        return release["app_version"](bump, publishing=publishing)
+
+    def test_first_version_ignores_model_and_unrelated_tags(self):
+        for tag in ("models-e5-small-614241f-v1", "v2", "v1.0.0-rc", "v01.1.0"):
+            self.git("tag", tag)
+        self.assertEqual(self.plan(), ("0.1.0", "1", self.first))
+        self.assertEqual(self.plan("major"), ("1.0.0", "1", self.first))
+
+    def test_only_shipped_changes_count_and_each_commit_counts_once(self):
+        self.change("website/index.html", "README.md", ".github/workflows/ci.yml",
+                    "apps/MojiMoji/Documentation/FeatureMap.md", "apps/MojiMoji/Feature/MojiMojiTests/A.swift",
+                    "apps/MojiMoji/Feature/AccessibilitySupport/Tests/A.swift", "Tests/DesignSystemTests/A.swift",
+                    "dictionary/Sources/EmojiDictionaryDescriptions/Resources/en.bin", "scripts/release")
+        self.assertEqual(self.plan(), ("0.1.0", "1", self.first))
+        self.change("apps/MojiMoji/Project.swift", ".package.resolved", "Package.swift")
+        self.change("apps/MojiMoji/Resources/en.lproj/Symbols.strings")
+        self.change("apps/MojiMoji/Feature/AccessibilitySupport/Sources/Public/Access.swift")
+        self.change("Sources/DesignSystem/Colors.swift")
+        self.change("dictionary/Sources/EmojiDictionary/Resources/en.edp")
+        latest = self.change("dictionary/Sources/EmojiDictionary/Search.swift", "dictionary/Package.swift")
+        self.change("website/download.js")
+        self.assertEqual(self.plan(), ("0.1.0", "7", latest))
+
+    def test_annotated_tags_and_numeric_minor_or_major_bump(self):
+        self.git("tag", "v0.9.0")
+        self.change(self.app)
+        self.git("tag", "-a", "v0.10.0", "-m", "previous")
+        current = self.change(self.app)
+        self.assertEqual(self.plan(), ("0.11.0", "3", current))
+        self.assertEqual(self.plan("major"), ("1.0.0", "3", current))
+        self.git("tag", "v1.0.0")
+        self.change(self.app)
+        self.assertEqual(self.plan()[0], "1.1.0")
+        self.assertEqual(self.plan("major")[0], "2.0.0")
+
+    def test_a_merge_is_one_main_build_even_with_multiple_feature_commits(self):
+        self.git("tag", "v0.1.0")
+        self.git("switch", "-c", "feature")
+        self.change(self.app)
+        self.change(self.app)
+        self.git("switch", "main")
+        self.change("website/index.html")
+        self.git("merge", "--no-ff", "feature", "-m", "merge")
+        self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
+
+    def test_duplicate_website_and_reverted_changes_cannot_ship(self):
+        self.git("tag", "v0.1.0")
+        with self.assertRaisesRegex(SystemExit, "No app changes"):
+            self.plan()
+        self.change("website/index.html")
+        self.assertEqual(self.plan(publishing=False), ("0.1.0", "1", self.first))
+        with self.assertRaisesRegex(SystemExit, "No app changes"):
+            self.plan("major")
+        self.change(self.app)
+        self.git("revert", "--no-edit", "HEAD")
+        with self.assertRaisesRegex(SystemExit, "No app changes"):
+            self.plan()
+
+    def test_release_from_another_history_cannot_be_superseded(self):
+        self.git("switch", "-c", "other")
+        self.change(self.app)
+        self.git("tag", "v0.3.0")
+        self.git("switch", "main")
+        with self.assertRaisesRegex(SystemExit, "outside the main history"):
+            self.plan()
+
+    def test_removing_an_app_source_counts(self):
+        self.git("tag", "v0.1.0")
+        self.git("rm", self.app)
+        self.git("commit", "-m", "delete")
+        self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_a_signed_feed_still_needs_a_disk_signature(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "appcast.xml").write_text(
+                '<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">'
+                '<channel><sparkle:bundleIdentifier>example</sparkle:bundleIdentifier>'
+                '<item><enclosure url="https://example.invalid/MojiMoji.dmg"/></item></channel></rss>'
+            )
+            with patch("subprocess.run"), self.assertRaisesRegex(SystemExit, "Missing DMG signature"):
+                release["make_feed"]("0.1.0", "1", "example", "https://example.invalid/", folder / "key",
+                                     folder / "MojiMoji.dmg")
+
+    def test_notes_are_data_for_both_sparkle_and_github(self):
+        with patch.dict(os.environ, RELEASE_NOTES="  Faster search & better results.\n\n- Fixed `$HOME`  "):
+            self.assertEqual(release["release_notes"](), "Faster search & better results.\n\n- Fixed `$HOME`\n")
+        for value in ("  ", "Bad ]]> notes", "An \u2014 in text", "Invalid\x01"):
+            with self.subTest(value=value), patch.dict(os.environ, RELEASE_NOTES=value), self.assertRaises(SystemExit):
+                release["release_notes"]()
+
+    def test_signing_requires_a_manual_run_on_the_exact_main_commit(self):
+        origin = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REPOSITORY": release["REPO"],
+                  "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": release["output"]("git", "rev-parse", "HEAD")}
+        for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_EVENT_NAME", "pull_request"),
+                           ("GITHUB_REPOSITORY", "fork/repo"), ("GITHUB_REF", "refs/heads/topic"),
+                           ("GITHUB_SHA", "stale")):
+            with self.subTest(key=key), patch.dict(os.environ, origin | {key: value}), \
+                    patch("sys.argv", ["release", "--sign-only"]), self.assertRaisesRegex(SystemExit, "main|manually"):
+                release["main"]()
+
+    def test_update_prompt_retains_localization_keys_and_version_placeholders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            table = Path(directory) / "Base.lproj/Sparkle.strings"
+            table.parent.mkdir()
+            key = "%@ %@ is now available\u2014you have %@."
+            text = "%1$@ %2$@ is now available\u2014you have %3$@."
+            table.write_bytes(plistlib.dumps({key: text, "Cancel": "Cancel"}))
+            release["format_update_prompts"](Path(directory))
+            self.assertEqual(plistlib.loads(table.read_bytes()), {
+                key: "%1$@ %2$@ is now available. You have %3$@.", "Cancel": "Cancel"
+            })
+
+    def test_only_internal_framework_links_can_be_signed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Moji Moji.app"
+            (app / "Versions/A").mkdir(parents=True)
+            (app / "Versions/Current").symlink_to("A")
+            validate = release["validate_bundle_paths"]
+            validate(app)
+            for target in ("..", app / "Versions/A"):
+                link = app / "invalid"
+                link.symlink_to(target)
+                with self.assertRaisesRegex(SystemExit, "Unexpected application symlink"):
+                    validate(app)
+                link.unlink()

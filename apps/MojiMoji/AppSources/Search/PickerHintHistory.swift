@@ -59,6 +59,7 @@ struct PickerSearchFeedback: Equatable {
 final class PickerHintHistory {
   private struct State: Codable {
     var nextRecommendation: Date?
+    var nextUpdateReminder: Date?
     var snoozedRepairs: [String: Date] = [:]
   }
 
@@ -89,6 +90,15 @@ final class PickerHintHistory {
 
   func snoozeRecommendation(now: Date = .now) {
     state.nextRecommendation = now.addingTimeInterval(30 * Self.day)
+    save()
+  }
+
+  func canShowUpdate(now: Date = .now) -> Bool {
+    state.nextUpdateReminder.map { now >= $0 } ?? true
+  }
+
+  func snoozeUpdate(now: Date = .now) {
+    state.nextUpdateReminder = now.addingTimeInterval(Self.day)
     save()
   }
 

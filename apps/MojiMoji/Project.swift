@@ -2,6 +2,7 @@ import ProjectDescription
 
 let appBundleID = "com.dimasike.mojimoji"
 let baseSettings: SettingsDictionary = [
+  "ARCHS": "arm64",
   "CODE_SIGN_IDENTITY": "Apple Development: Dmytro Mishchenko (K2R6A39AKU)",
   "CODE_SIGN_STYLE": "Manual",
   "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
@@ -14,7 +15,8 @@ let project = Project(
   organizationName: "dimasike",
   packages: [
     .package(path: "../../"),
-    .package(path: "../../dictionary")
+    .package(path: "../../dictionary"),
+    .remote(url: "https://github.com/sparkle-project/Sparkle", requirement: .exact("2.11.1"))
   ],
   targets: [
     .target(
@@ -37,9 +39,19 @@ let project = Project(
       infoPlist: .extendingDefault(
         with: [
           "CFBundleDisplayName": .string("$(PRODUCT_NAME)"),
-          "NSHumanReadableCopyright": .string("Copyright © 2026 Dmytro Mishchenko"),
+          "CFBundleShortVersionString": .string("$(MARKETING_VERSION)"),
+          "CFBundleVersion": .string("$(CURRENT_PROJECT_VERSION)"),
+          "NSHumanReadableCopyright": .string("Copyright © 2026 Dimasike"),
           "LSUIElement": .boolean(true),
-          "LSApplicationCategoryType": .string("public.app-category.utilities")
+          "LSApplicationCategoryType": .string("public.app-category.utilities"),
+          "SUFeedURL": .string("$(MOJI_UPDATE_FEED)"),
+          "SUPublicEDKey": .string("dP0rVI+yotaCvX79My9Wzhu3pEvK5njlhErUr23XQUE="),
+          "SUEnableAutomaticChecks": .boolean(true),
+          "SUAutomaticallyUpdate": .boolean(false),
+          "SUVerifyUpdateBeforeExtraction": .boolean(true),
+          "SURequireSignedFeed": .boolean(true),
+          "SURequireFeedBundleIdentifier": .boolean(true),
+          "SUAllowsPackageUpdates": .boolean(false)
         ]
       ),
       buildableFolders: [
@@ -49,16 +61,24 @@ let project = Project(
       dependencies: [
         .package(product: "DesignSystem"),
         .package(product: "EmojiDictionarySearch"),
+        .package(product: "Sparkle"),
         .target(name: "AccessibilitySupport")
       ],
       settings: .settings(
         base: baseSettings.merging([
           "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "",
+          "MARKETING_VERSION": "0.1.0",
+          "CURRENT_PROJECT_VERSION": "1",
+          "MOJI_UPDATE_FEED": "",
           "SWIFT_EMIT_LOC_STRINGS": "YES",
           "PRODUCT_NAME": "Moji Moji",
           "PRODUCT_MODULE_NAME": "$(TARGET_NAME)",
           "EXECUTABLE_NAME": "$(TARGET_NAME)"
-        ])
+        ]),
+        configurations: [
+          .debug(name: "Debug"),
+          .release(name: "Release", settings: ["ENABLE_HARDENED_RUNTIME": "YES"])
+        ]
       )
     ),
     .target(
@@ -118,5 +138,6 @@ let project = Project(
         ]
       )
     )
-  ]
+  ],
+  resourceSynthesizers: []
 )
