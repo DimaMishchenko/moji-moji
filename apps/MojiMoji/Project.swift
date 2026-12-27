@@ -2,6 +2,7 @@ import ProjectDescription
 
 let appBundleID = "com.dimasike.mojimoji"
 let baseSettings: SettingsDictionary = [
+  "ARCHS": "arm64",
   "CODE_SIGN_IDENTITY": "Apple Development: Dmytro Mishchenko (K2R6A39AKU)",
   "CODE_SIGN_STYLE": "Manual",
   "SWIFT_APPROACHABLE_CONCURRENCY": "YES",

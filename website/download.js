@@ -14,7 +14,7 @@ async function showMacDownload() {
     button.setAttribute("aria-disabled", "true")
   }
   button.querySelector("strong").textContent = "Download for Mac"
-  button.querySelector("span").textContent = available ? "macOS 26+" : "Coming soon"
+  button.querySelector("span").textContent = available ? "Apple silicon · macOS 26+" : "Coming soon"
 }
 
 showMacDownload().catch(() => {})

@@ -125,6 +125,7 @@ def make_feed(version, build, bundle, prefix, key_args, dmg):
     enclosure = item.find("enclosure")
     require(item.findtext(SPARKLE + "version") == build and
             item.findtext(SPARKLE + "shortVersionString") == version and
+            item.findtext(SPARKLE + "hardwareRequirements") == "arm64" and
             item.findtext("description") and enclosure.get("url") == prefix + dmg.name and
             enclosure.get("length") == str(dmg.stat().st_size), "Unexpected appcast contents.")
     run(TOOLS / "sign_update", *key_args, "--verify", dmg, enclosure.attrib[SPARKLE + "edSignature"])
@@ -142,7 +143,7 @@ def package(version, build, notes, rehearsal):
         archived = ARCHIVE / "Products/Applications" / app.name
         validate_bundle_paths(archived)
         run("codesign", "--verify", "--deep", "--strict", archived)
-        run("ditto", archived, app)
+        run("ditto", "--arch", "arm64", archived, app)
         (contents / "Applications").symlink_to("/Applications")
         plist = app / "Contents/Info.plist"
         info = plistlib.loads(plist.read_bytes())
@@ -152,8 +153,9 @@ def package(version, build, notes, rehearsal):
                 info["SUVerifyUpdateBeforeExtraction"] and not info["SUAllowsPackageUpdates"] and
                 info["SUEnableAutomaticChecks"] and info["SUAutomaticallyUpdate"] and info["SUPublicEDKey"],
                 "Unexpected release configuration.")
-        architectures = output("lipo", "-archs", app / "Contents/MacOS/MojiMoji").split()
-        require(set(architectures) == {"arm64", "x86_64"}, "Expected a universal application.")
+        for binary in app.rglob("*"):
+            if binary.is_file() and not binary.is_symlink() and os.access(binary, os.X_OK):
+                require(output("lipo", "-archs", binary) == "arm64", f"Expected Apple silicon only in {binary}")
         identity = "-" if rehearsal else distribution_identity()
         prefix = f"{RELEASES}/download/v{version}/"
         key_args = ["--account", BUNDLE]

@@ -1,7 +1,8 @@
 # Mac releases
 
 The [CI workflow](../../../.github/workflows/ci.yml) tests pushes and pull requests on fresh Macs.
-It runs `scripts/check`, both Xcode test schemes and a universal Release build.
+It runs `scripts/check`, both Xcode test schemes and an Apple silicon Release build.
+Packaging verifies that every executable is arm64 and the appcast requires arm64.
 It signs a test update with a disposable key and verifies both the disk image and the Sparkle feed.
 It has read-only repository access and receives no release secrets.
 
@@ -18,7 +19,7 @@ It has read-only repository access and receives no release secrets.
    The build archive and signed assets are [Actions artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
    for one day. Anyone signed into GitHub with repository read access can download them before publication.
 4. Open the [draft](https://github.com/DimaMishchenko/moji-moji/releases), check the notes,
-   version, target and both attachments. Test the DMG on a clean Mac. Drag Moji Moji into Applications,
+   version, target and both attachments. Test the DMG on a clean Mac with Apple silicon. Drag Moji Moji into Applications,
    launch it and verify setup, the shortcut, insertion and the update controls. On an upgrade,
    check saved items, login, provider access and Accessibility permission.
 5. Publish the draft as **latest**. Keep non-app releases such as model downloads out of latest.
