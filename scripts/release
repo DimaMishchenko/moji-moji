@@ -70,6 +70,7 @@ def archive(version, build):
         "-onlyUsePackageVersionsFromResolvedFile", "CODE_SIGN_IDENTITY=-",
         f"MARKETING_VERSION={version}", f"CURRENT_PROJECT_VERSION={build}",
         f"MOJI_UPDATE_FEED={FEED}", "-quiet", "archive")
+    prepare_archive(ARCHIVE / "Products/Applications/Moji Moji.app", thin=True)
 
 
 def distribution_identity():
@@ -85,6 +86,21 @@ def validate_bundle_paths(app):
         if path.is_symlink():
             require(not path.readlink().is_absolute() and path.resolve(strict=True).is_relative_to(app.resolve()),
                     f"Unexpected application symlink at {path}")
+
+
+def prepare_archive(app, *, thin):
+    validate_bundle_paths(app)
+    run("codesign", "--verify", "--deep", "--strict", app)
+    for binary in app.rglob("*"):
+        if binary.is_symlink() or not binary.is_file() or not binary.stat().st_mode & 0o111:
+            continue
+        slices = output("xcrun", "lipo", "-archs", binary).split()
+        if thin and "arm64" in slices and len(slices) > 1:
+            run("xcrun", "lipo", binary, "-thin", "arm64", "-output", binary)
+            slices = output("xcrun", "lipo", "-archs", binary).split()
+        require(slices == ["arm64"], f"Expected Apple silicon only in {binary}, found {slices}.")
+    if thin:
+        run("codesign", "--verify", "--deep", "--strict", app)
 
 
 def format_update_prompts(resources):
@@ -155,9 +171,8 @@ def package(version, build, notes, rehearsal):
         contents.mkdir()
         app = contents / "Moji Moji.app"
         archived = ARCHIVE / "Products/Applications" / app.name
-        validate_bundle_paths(archived)
-        run("codesign", "--verify", "--deep", "--strict", archived)
-        run("ditto", "--arch", "arm64", archived, app)
+        prepare_archive(archived, thin=False)
+        run("ditto", archived, app)
         (contents / "Applications").symlink_to("/Applications")
         plist = app / "Contents/Info.plist"
         info = plistlib.loads(plist.read_bytes())
@@ -167,9 +182,6 @@ def package(version, build, notes, rehearsal):
                 info["SUVerifyUpdateBeforeExtraction"] and not info["SUAllowsPackageUpdates"] and
                 info["SUEnableAutomaticChecks"] and info["SUAutomaticallyUpdate"] and info["SUPublicEDKey"],
                 "Unexpected release configuration.")
-        for binary in app.rglob("*"):
-            if binary.is_file() and not binary.is_symlink() and os.access(binary, os.X_OK):
-                require(output("lipo", "-archs", binary) == "arm64", f"Expected Apple silicon only in {binary}")
         identity = "-" if rehearsal else distribution_identity()
         prefix = f"{RELEASES}/download/v{version}/"
         key_args = ["--account", BUNDLE]
