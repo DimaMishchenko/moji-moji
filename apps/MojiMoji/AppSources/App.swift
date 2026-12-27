@@ -289,10 +289,10 @@ struct App: SwiftUI.App {
         initialQuery: initialQuery,
         allowsRichContent: captured?.allowsRichContent ?? true,
         defaultSkinTone: settings.defaultSkinTone,
-        onCopySelection: { selection in
+        onCopySelection: { selection, format in
           guard sessionID == request, let frame = self.panel?.pickerFrame else { return }
           deliveryNotice.prepare(.beside(frame), recipient: recipient)
-          copy(selection)
+          copy(selection, as: format)
         },
         searchModels: searchModels,
         onOpenSettings: { page, destination in
@@ -471,12 +471,14 @@ struct App: SwiftUI.App {
   }
 
   private func prepareDelivery(
-    _ selection: EmojiSelection, request: TextPasteController.Session.Request
+    _ selection: EmojiSelection, as format: EmojiCopyFormat = .original,
+    request: TextPasteController.Session.Request
   ) async -> (EmojiUsageStore.Delivery, TextPasteController.Payload)? {
     let session = TextPasteController.session
     guard session.isPending(request), let delivery = await usageStore.delivery(for: selection),
       session.isPending(request), usageStore.contains(delivery),
-      let payload = await TextPasteController.Payload.prepare(selection, data: delivery.data),
+      let payload = await TextPasteController.Payload.prepare(
+        selection, data: delivery.data, format: format),
       session.isPending(request), usageStore.contains(delivery)
     else { return nil }
     return (delivery, payload)
@@ -513,12 +515,17 @@ struct App: SwiftUI.App {
       })
   }
 
-  private func copy(_ selection: EmojiSelection) {
+  private func copy(_ selection: EmojiSelection, as format: EmojiCopyFormat = .original) {
     let origin = sessionID
     let write = TextPasteController.session.beginRequest()
     Task {
-      guard let (delivery, payload) = await prepareDelivery(selection, request: write) else {
-        showUnavailableOriginal(selection, session: origin, write: write)
+      guard let (delivery, payload) = await prepareDelivery(selection, as: format, request: write)
+      else {
+        guard sessionID == origin else { return }
+        switch format {
+        case .original: showUnavailableOriginal(selection, session: origin, write: write)
+        case .image: showCopyFailure(for: write)
+        }
         return
       }
       let current = { sessionID == origin && usageStore.contains(delivery) }

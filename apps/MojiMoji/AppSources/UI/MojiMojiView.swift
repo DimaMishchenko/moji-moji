@@ -14,7 +14,7 @@ struct MojiMojiView: View {
   let defaultSkinTone: DefaultSkinTone
   let allowsRichContent: Bool
   let onClose: () -> Void
-  let onCopySelection: ((EmojiSelection) -> Void)?
+  let onCopySelection: EmojiCopyAction?
   let onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
   let prefilled: Bool
 
@@ -53,7 +53,7 @@ struct MojiMojiView: View {
     initialQuery: String = "",
     allowsRichContent: Bool = true,
     defaultSkinTone: DefaultSkinTone = .yellow,
-    onCopySelection: ((EmojiSelection) -> Void)? = nil,
+    onCopySelection: EmojiCopyAction? = nil,
     searchModels: [EmojiAsyncSearchModel] = [],
     onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
   ) {
@@ -97,7 +97,8 @@ struct MojiMojiView: View {
         horizontalContentInset: EmojiPickerMetrics.gridHorizontalInset,
         usageStore: usageStore,
         searchQuery: query,
-        selectedItemID: selectedItemID(in: content),
+        selectedItemID: showsSelection
+          ? navigation.returnTargetID(in: content.navigationLayout) : nil,
         expandedProviders: navigation.expandedProviders,
         onToggleExpansion: { provider in
           let previous = navigation.selectedItemID
@@ -217,17 +218,16 @@ struct MojiMojiView: View {
     presentation?.showsHeaderClose == true
   }
 
-  private func selectedItemID(in content: MojiMojiContent) -> String? {
-    guard gridNavigationActive || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    else { return nil }
-    return navigation.returnTargetID(in: content.navigationLayout)
+  private var showsSelection: Bool {
+    gridNavigationActive || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   private var topBar: some View {
     HStack(spacing: EmojiPickerMetrics.headerControlSpacing) {
       NativeEmojiSearchField(
         text: Binding(get: { query }, set: updateQuery),
-        onFocusSearch: { gridNavigationActive = false }, onKeyDown: handleSearchKey
+        onFocusSearch: { gridNavigationActive = false }, onKeyDown: handleSearchKey,
+        onCopyImage: copySelectedEmojiAsImage
       )
       .controlSize(.large)
       .frame(maxWidth: .infinity)
@@ -431,6 +431,14 @@ struct MojiMojiView: View {
     default:
       return false
     }
+  }
+
+  private func copySelectedEmojiAsImage() -> Bool {
+    guard let onCopySelection, showsSelection, !isComposing,
+      let selection = navigation.resolvedSelection(in: currentLayout), selection.canCopyAsImage
+    else { return false }
+    onCopySelection(selection, .image)
+    return true
   }
 
   private func submit() {

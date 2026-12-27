@@ -22,10 +22,29 @@ enum TextPasteController {
       return true
     }
 
-    @MainActor static func prepare(_ selection: EmojiSelection, data: Data?) async -> Self? {
+    @MainActor static func prepare(
+      _ selection: EmojiSelection, data: Data?, format: EmojiCopyFormat = .original
+    ) async -> Self? {
       guard !Task.isCancelled else { return nil }
+      if format == .image {
+        guard selection.canCopyAsImage else { return nil }
+        return await prepareEmojiImage(selection.value)
+      }
       guard selection.asset != nil else { return Self(selection, data: nil) }
       return await prepareImage(selection, data: data)
+    }
+
+    @concurrent private static func prepareEmojiImage(_ value: String) async -> Self? {
+      let pixels = 160
+      guard !Task.isCancelled,
+        let image = EmojiBitmap.render(value, pixels: pixels, fontSize: CGFloat(pixels)),
+        let png = pngRepresentation(of: image, maxPoints: CGFloat(pixels) / 2)
+      else { return nil }
+      return Self(png: png.data)
+    }
+
+    private init(png: Data) {
+      contents = .image(png, type: UTType.png.identifier)
     }
 
     @MainActor static func prepare(unsaved glyph: NSAdaptiveImageGlyph) async -> Self? {
@@ -87,7 +106,7 @@ enum TextPasteController {
         // Avoid decoding the lossy HEIC again to create a lossless fallback.
         image = sticker.canvas
       }
-      guard let png = Self.pngRepresentation(of: image) else { return nil }
+      guard let png = Self.pngRepresentation(of: image, maxPoints: 24) else { return nil }
       let html = """
         <img src="data:image/png;base64,\(png.data.base64EncodedString())" \
         style="width:\(png.size.width)px;height:\(png.size.height)px;vertical-align:middle">
@@ -120,14 +139,16 @@ enum TextPasteController {
       return item
     }
 
-    private static func pngRepresentation(of image: CGImage) -> (data: Data, size: CGSize)? {
+    private static func pngRepresentation(
+      of image: CGImage, maxPoints: CGFloat
+    ) -> (data: Data, size: CGSize)? {
       let result = NSMutableData()
       guard
         let destination = CGImageDestinationCreateWithData(
           result, UTType.png.identifier as CFString, 1, nil)
       else { return nil }
-      let scale = 24.0 / Double(max(image.width, image.height))
-      let size = CGSize(width: Double(image.width) * scale, height: Double(image.height) * scale)
+      let scale = maxPoints / CGFloat(max(image.width, image.height))
+      let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
       CGImageDestinationAddImage(
         destination, image,
         [

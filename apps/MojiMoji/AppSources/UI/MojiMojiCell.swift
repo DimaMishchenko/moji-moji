@@ -11,7 +11,7 @@ struct MojiMojiRow: NSViewRepresentable {
   let selectedItemID: String?
   let usageStore: EmojiUsageStore
   let onSelect: (EmojiSelection) -> Void
-  let onCopy: ((EmojiSelection) -> Void)?
+  let onCopy: EmojiCopyAction?
   @Binding var variantRequestID: String?
 
   func makeNSView(context: Context) -> MojiMojiRowView {
@@ -46,7 +46,7 @@ final class MojiMojiRowView: NSView {
   private var selectedColumn: Int?
   fileprivate var usageStore: EmojiUsageStore?
   fileprivate var onSelect: ((EmojiSelection) -> Void)?
-  fileprivate var onCopy: ((EmojiSelection) -> Void)?
+  fileprivate var onCopy: EmojiCopyAction?
 
   func configure(_ row: MojiMojiRow, rightToLeft: Bool, animates: Bool) {
     usageStore = row.usageStore
@@ -289,7 +289,7 @@ final class MojiMojiCell: NSView {
 
   override func menu(for event: NSEvent) -> NSMenu? { contextMenu() }
 
-  private enum Command: Int { case variants, favorite, recent, copy, delete }
+  private enum Command: Int { case variants, favorite, recent, copy, copyImage, delete }
 
   private func contextMenu() -> NSMenu? {
     guard let item, let row, let usageStore = row.usageStore else { return nil }
@@ -300,6 +300,10 @@ final class MojiMojiCell: NSView {
       entry.target = self
       entry.tag = command.rawValue
       entry.representedObject = item
+      if command == .copyImage {
+        entry.keyEquivalent = CopyImageShortcut.key
+        entry.keyEquivalentModifierMask = CopyImageShortcut.modifiers
+      }
     }
     if hasVariants { add(String(localized: .pickerVariantsMenuTitle), .variants) }
     add(
@@ -307,7 +311,10 @@ final class MojiMojiCell: NSView {
         ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
       .favorite)
     if item.id.hasPrefix("recent:") { add(String(localized: "Remove from Recents"), .recent) }
-    if row.onCopy != nil { add(String(localized: "Copy"), .copy) }
+    if row.onCopy != nil {
+      add(String(localized: "Copy"), .copy)
+      if item.selection.canCopyAsImage { add(String(localized: "Copy as Image"), .copyImage) }
+    }
     if usageStore.canDeleteImported(item.selection) {
       menu.addItem(.separator())
       add(String(localized: "Delete from Custom"), .delete)
@@ -324,7 +331,8 @@ final class MojiMojiCell: NSView {
     case .variants: presentVariants()
     case .favorite: if !usageStore.toggleFavorite(selection) { NSSound.beep() }
     case .recent: usageStore.removeRecent(selection)
-    case .copy: row.onCopy?(selection)
+    case .copy: row.onCopy?(selection, .original)
+    case .copyImage: row.onCopy?(selection, .image)
     case .delete: usageStore.deleteImported(selection)
     }
   }
@@ -352,7 +360,7 @@ enum EmojiGlyph {
   }
 
   static func draw(_ selection: EmojiSelection, in frame: NSRect, scale: CGFloat) {
-    if !selection.id.hasPrefix("symbol:"),
+    if !selection.isSymbol,
       let context = NSGraphicsContext.current?.cgContext,
       let image = renderer.image(for: selection.value, scale: scale)
     {
@@ -377,7 +385,6 @@ enum EmojiGlyph {
   private nonisolated final class Renderer: Sendable {
     private let side: CGFloat
     private let fontSize: CGFloat
-    private let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
     private let images: Mutex<NSCache<NSString, CGImage>>
 
     init(side: CGFloat, fontSize: CGFloat) {
@@ -402,27 +409,10 @@ enum EmojiGlyph {
       let key = "\(pixels):\(value)" as NSString
       if let image = images.withLock({ $0.object(forKey: key) }) { return image }
 
-      // Never hold the cache lock while decoding or drawing a miss.
-      let flags =
-        CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
       guard
-        let bitmap = CGContext(
-          data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-          space: space, bitmapInfo: flags)
+        let image = EmojiBitmap.render(
+          value, pixels: pixels, fontSize: fontSize * CGFloat(pixels) / side)
       else { return nil }
-      let factor = CGFloat(pixels) / side
-      let font = CTFontCreateWithName("AppleColorEmoji" as CFString, fontSize * factor, nil)
-      let line = CTLineCreateWithAttributedString(
-        NSAttributedString(string: value, attributes: [.font: font]))
-      var ascent: CGFloat = 0
-      var descent: CGFloat = 0
-      let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
-      bitmap.interpolationQuality = .high
-      bitmap.textPosition = CGPoint(
-        x: (CGFloat(pixels) - width) / 2,
-        y: (CGFloat(pixels) - ascent + descent) / 2 - factor)
-      CTLineDraw(line, bitmap)
-      guard let image = bitmap.makeImage() else { return nil }
       images.withLock { $0.setObject(image, forKey: key, cost: image.bytesPerRow * pixels) }
       return image
     }
