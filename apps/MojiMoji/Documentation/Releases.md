@@ -78,9 +78,9 @@ restricted to the `main` branch with owner approval and administrator bypass dis
 can approve their own run. Review changes to the workflows and signing scripts before granting access.
 Only the final publishing job has repository write access. It receives the signed assets by artifact ID,
 checks the artifact digest and publishes without checking out or executing repository code.
-[Dependabot](../../../.github/dependabot.yml) checks the pinned actions daily. It waits seven days
-before proposing routine upgrades. Security updates are exempt. Review the proposed commit hashes
-and verify downloaded tools against pinned checksums.
+Both workflows follow the latest minor and patch releases through each action’s major version tag.
+[Dependabot](../../../.github/dependabot.yml) checks daily for new major versions with no cooldown.
+Review major upgrades before merging. Separately downloaded tools still use verified checksums.
 
 | Environment secret | Contents |
 | --- | --- |
