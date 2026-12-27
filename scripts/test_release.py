@@ -52,6 +52,21 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "background"):
             installer["verify_layout"](self.root, self.positions)
 
+    def test_finder_files_must_be_readable_outside_the_signing_account(self):
+        with tempfile.TemporaryDirectory() as directory:
+            disk = Path(directory)
+            files = [disk / name for name in (".DS_Store", ".background.tiff", ".VolumeIcon.icns")]
+            for file in files:
+                file.touch()
+                file.chmod(0o644)
+            installer["verify_finder_files"](disk)
+            for file in files:
+                with self.subTest(file=file.name):
+                    file.chmod(0o600)
+                    with self.assertRaisesRegex(SystemExit, "readable by all users"):
+                        installer["verify_finder_files"](disk)
+                    file.chmod(0o644)
+
 
 class ReleaseTests(unittest.TestCase):
     def test_only_current_stable_series(self):

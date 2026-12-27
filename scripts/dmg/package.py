@@ -1,4 +1,5 @@
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -26,6 +27,13 @@ def verify_layout(root, positions):
         raise SystemExit("Missing Finder background.")
 
 
+def verify_finder_files(target):
+    for name in (".DS_Store", *OFFSCREEN):
+        mode = (target / name).lstat().st_mode
+        if not stat.S_ISREG(mode) or mode & 0o444 != 0o444:
+            raise SystemExit(f"{name} must be a regular file readable by all users.")
+
+
 def verify_contents(target, volume, artwork, icon):
     from ds_store import DSStore
     from mac_alias import Alias
@@ -34,6 +42,7 @@ def verify_contents(target, volume, artwork, icon):
         raise SystemExit("Unexpected items on the disk image.")
     if (target / "Applications").readlink() != Path("/Applications"):
         raise SystemExit("Incorrect Applications shortcut.")
+    verify_finder_files(target)
     if (target / ".VolumeIcon.icns").read_bytes() != icon.read_bytes():
         raise SystemExit("Incorrect disk icon.")
     with DSStore.open(str(target / ".DS_Store"), "r") as layout:
