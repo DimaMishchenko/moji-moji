@@ -8,6 +8,7 @@ struct MojiMojiSettingsView: View {
   static let windowIdentifier = NSUserInterfaceItemIdentifier("MojiMoji.Settings")
   @Bindable var settings: AppSettings
   let launchAtLogin: LaunchAtLogin
+  let updater: AppUpdater?
   let restoreAccess: (() -> Void)?
   let replayOnboarding: () -> Void
   let clearHistory: () -> Void
@@ -174,6 +175,29 @@ struct MojiMojiSettingsView: View {
           }
           .accessibilityLabel("Replay onboarding")
           .help("Run setup again with your current settings.")
+        }
+      }
+      if let updater {
+        Section {
+          LabeledContent("Moji Moji \(updater.installedVersion)") {
+            Button(updater.actionTitle, action: updater.checkForUpdates)
+              .disabled(!updater.canCheck)
+          }
+          Toggle(
+            "Automatically check for updates",
+            isOn: Binding(get: { updater.automaticChecks }, set: updater.setAutomaticChecks))
+          Toggle(
+            "Automatically install updates",
+            isOn: Binding(get: { updater.automaticInstalls }, set: updater.setAutomaticInstalls)
+          )
+          .disabled(!updater.automaticChecks)
+          .help("Download updates in the background and install them when Moji Moji quits.")
+        } header: {
+          Text("Updates")
+        } footer: {
+          if let lastCheck = updater.lastCheck {
+            Text("Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))")
+          }
         }
       }
     }

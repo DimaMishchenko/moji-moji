@@ -16,6 +16,7 @@ struct App: SwiftUI.App {
   private let deliveryNotice = DeliveryNotice()
   @State private var settings: AppSettings
   @State private var onboarding: OnboardingController?
+  @State private var updater: AppUpdater?
   @State private var started = false
   @State private var panel: MojiMojiPanel<MojiMojiView>?
   @State private var settingsWindow: DockWindow?
@@ -117,8 +118,14 @@ struct App: SwiftUI.App {
         Button("Discard Last Selection") { self.pendingCopy = nil }
       }
       if let error = settings.registrationError { Text(error) }
+      Divider()
       if onboarding?.isSettingUp != true {
         Button("Settings…") { openSettings() }.keyboardShortcut(",")
+      }
+      if let updater {
+        Button(updater.actionTitle, action: updater.checkForUpdates)
+          .disabled(!updater.canCheck)
+        Divider()
       }
       Button(String(localized: .menuQuit)) { NSApp.terminate(nil) }.keyboardShortcut("q")
     } label: {
@@ -145,6 +152,7 @@ struct App: SwiftUI.App {
           }
           if verificationLaunch == nil { prepareOnboarding() }
         #else
+          updater = AppUpdater.startIfConfigured()
           prepareOnboarding()
         #endif
         TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
@@ -574,7 +582,7 @@ struct App: SwiftUI.App {
       window.isReleasedWhenClosed = false
       window.contentViewController = NSHostingController(
         rootView: MojiMojiSettingsView(
-          settings: settings, launchAtLogin: launchAtLogin,
+          settings: settings, launchAtLogin: launchAtLogin, updater: updater,
           restoreAccess: onboarding?.show,
           replayOnboarding: {
             endPickerSession()
