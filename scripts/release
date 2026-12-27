@@ -17,6 +17,7 @@ RELEASES = f"https://github.com/{REPO}/releases"
 FEED = f"{RELEASES}/latest/download/appcast.xml"
 BUILD = ROOT / "build" / "distribution"
 ARCHIVE = BUILD / "MojiMoji.xcarchive"
+INSTALLER = ROOT / "scripts/dmg"
 TOOLS = Path(os.environ.get("SPARKLE_TOOLS", BUILD / "DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"))
 SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]?)){2}")
@@ -161,19 +162,32 @@ def make_feed(version, build, bundle, prefix, key_args, dmg):
     run(TOOLS / "sign_update", *key_args, "--verify", dmg, enclosure.attrib[SPARKLE + "edSignature"])
 
 
+def create_disk_image(version, app, dmg):
+    temp = app.parent
+    python = os.environ.get("INSTALLER_PYTHON")
+    if not python:
+        run(INSTALLER / "prepare", temp / "installer")
+        python = temp / "installer/bin/python3"
+    renderer = temp / "render"
+    artwork = temp / "background.tiff"
+    run("swiftc", ROOT / "apps/MojiMoji/AppSources/Onboarding/OnboardingBackground.swift",
+        INSTALLER / "Background.swift", "-o", renderer)
+    run(renderer, artwork)
+    subprocess.run([python, "-I", INSTALLER / "package.py", version, app, artwork, dmg], check=True,
+                   env={name: os.environ[name] for name in ("PATH", "HOME", "TMPDIR", "DEVELOPER_DIR")
+                        if name in os.environ})
+
+
 def package(version, build, notes, rehearsal):
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         temp = Path(folder)
         assets = temp / "assets"
         assets.mkdir()
         dmg = assets / "MojiMoji.dmg"
-        contents = temp / "disk"
-        contents.mkdir()
-        app = contents / "Moji Moji.app"
+        app = temp / "Moji Moji.app"
         archived = ARCHIVE / "Products/Applications" / app.name
         prepare_archive(archived, thin=False)
         run("ditto", archived, app)
-        (contents / "Applications").symlink_to("/Applications")
         plist = app / "Contents/Info.plist"
         info = plistlib.loads(plist.read_bytes())
         require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleVersion"] == build and
@@ -203,8 +217,7 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
         elif os.environ.get("SPARKLE_KEY_FILE"):
             key_args = ["--ed-key-file", os.environ["SPARKLE_KEY_FILE"]]
         sign_app(app, identity)
-        run("diskutil", "image", "create", "from", "--format", "UDZO",
-            "--volumeName", "Moji Moji", contents, dmg)
+        create_disk_image(version, app, dmg)
         if not rehearsal:
             notarize(identity, dmg)
         dmg.with_suffix(".md").write_text(notes)

@@ -6,6 +6,45 @@ from pathlib import Path
 
 
 release = runpy.run_path(str(Path(__file__).with_name("release")))
+installer = runpy.run_path(str(Path(__file__).with_name("dmg") / "package.py"))
+
+
+class InstallerTests(unittest.TestCase):
+    def setUp(self):
+        self.window = {
+            "WindowBounds": "{{250, 160}, {620, 384}}",
+            "ShowToolbar": False, "ShowSidebar": False, "ShowStatusBar": False,
+        }
+        self.view = {
+            "iconSize": 114, "arrangeBy": "none", "backgroundType": 2, "backgroundImageAlias": b"alias",
+        }
+        self.layout = {
+            ".": {"icvl": (b"type", b"icnv"), "bwsp": self.window, "icvp": self.view},
+            "Moji Moji.app": {"Iloc": (151, 178)}, "Applications": {"Iloc": (469, 178)},
+        }
+
+    def test_arrow_points_from_app_to_applications(self):
+        installer["verify_layout"](self.layout)
+        self.layout["Applications"], self.layout["Moji Moji.app"] = (
+            self.layout["Moji Moji.app"], self.layout["Applications"]
+        )
+        with self.assertRaisesRegex(SystemExit, "icon layout"):
+            installer["verify_layout"](self.layout)
+
+    def test_rejects_automatic_sorting(self):
+        self.view["arrangeBy"] = "name"
+        with self.assertRaisesRegex(SystemExit, "icon layout"):
+            installer["verify_layout"](self.layout)
+
+    def test_window_must_leave_room_for_the_caption_below_the_icons(self):
+        self.window["WindowBounds"] = "{{250, 160}, {620, 352}}"
+        with self.assertRaisesRegex(SystemExit, "window"):
+            installer["verify_layout"](self.layout)
+
+    def test_rejects_a_missing_background(self):
+        del self.view["backgroundImageAlias"]
+        with self.assertRaisesRegex(SystemExit, "background"):
+            installer["verify_layout"](self.layout)
 
 
 class ReleaseTests(unittest.TestCase):

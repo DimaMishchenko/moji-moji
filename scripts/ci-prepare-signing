@@ -1,6 +1,9 @@
 #!/bin/zsh
 set -euo pipefail
 
+scripts/dmg/prepare "$RUNNER_TEMP/installer"
+print -r -- "INSTALLER_PYTHON=$RUNNER_TEMP/installer/bin/python3" >> "$GITHUB_ENV"
+
 tools="$RUNNER_TEMP/sparkle"
 curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
   https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-for-Swift-Package-Manager.zip \

@@ -6,6 +6,17 @@ Packaging verifies that every executable is arm64 and the appcast requires arm64
 It signs a test update with a disposable key and verifies both the disk image and the Sparkle feed.
 It has read-only repository access and receives no release secrets.
 
+## Check the installer
+
+Open `build/distribution/rehearsal/MojiMoji.dmg` after a [local rehearsal](#local-verification-and-recovery-builds).
+Finder should show Moji Moji on the left, ➡️ in the middle and Applications on the right.
+The version in the disk name keeps different releases’ backgrounds separate.
+
+The [artwork](../../../scripts/dmg/Background.swift) renders the onboarding sky at 1× and 2×.
+The [packager](../../../scripts/dmg/package.py) positions the real Finder icons and checks the compressed
+image before signing it. Keep the arrow and icons on the same row when changing the layout.
+The 620 × 384 point window includes a 32 point title bar above the artwork.
+
 ## Check update behavior
 
 The app checks daily with no switch to turn checks off. Automatic installation starts off.
@@ -69,7 +80,9 @@ Never put private keys, passwords or a GitHub access token in the app, repositor
 
 ## Local verification and recovery builds
 
-Run `scripts/release --rehearse` on a Mac with the development tools installed. The rehearsal uses
+Run `scripts/release --rehearse` on a Mac with the development tools, Python 3.11+ and pip.
+Packaging installs [hash-pinned wheels](../../../scripts/dmg/requirements.txt) into a temporary virtual
+environment. In release CI this happens before the signing step receives its secrets. The rehearsal uses
 a separate bundle ID and an invalid feed host. It writes to `build/distribution/rehearsal` and
 cannot publish a release. Signed builds go to `build/distribution/assets`.
 
