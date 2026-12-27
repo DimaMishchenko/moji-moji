@@ -12,7 +12,7 @@ struct EmojiSearchObservationTests {
     store.prepare(preferred: ["en"])
     #expect(store.isPreparing)
     withObservationTracking {
-      #expect(store.results(for: "coffee", includeSensitive: true).matches.isEmpty)
+      #expect(store.results(for: "coffee").matches.isEmpty)
     } onChange: {
       changed.withLock { $0 = true }
     }
@@ -22,7 +22,7 @@ struct EmojiSearchObservationTests {
     #expect(store.loadError == nil)
     let revision = store.revision
     #expect(revision > 0)
-    #expect(store.results(for: "coffee", includeSensitive: true).matches.first?.emoji == "☕")
+    #expect(store.results(for: "coffee").matches.first?.emoji == "☕")
     store.prepare(preferred: ["en"])
     #expect(!store.isPreparing)
     #expect(store.revision == revision)
@@ -59,6 +59,15 @@ struct EmojiSearchObservationTests {
     await store.prepareResults(for: "клубинка", includeSensitive: false)
     #expect(store.results(for: "клубинка", includeSensitive: false).matches.first?.emoji == "🍓")
     #expect(store.loadError == nil)
+  }
+
+  @Test func pickerLoadsExactSlangFromAnUnlistedLanguage() async {
+    let store = EmojiSearchStore()
+    store.prepare(preferred: ["en"])
+    await store.prepareResults(for: "секстинг")
+    let result = store.results(for: "секстинг")
+    #expect(!result.isPending)
+    #expect(result.matches.contains { $0.emoji == "💬" && $0.kind == "sensitive" })
   }
 
   @Test func uncachedSearchWaitsForItsLanguageAndIgnoresCancelledWork() async {
@@ -98,7 +107,7 @@ struct EmojiSearchObservationTests {
     store.prepare(preferred: ["ru", "en"])
     await store.waitUntilPrepared()
     #expect(store.dictionary?.locale == "ru")
-    #expect(store.results(for: "кофе", includeSensitive: true).matches.first?.emoji == "☕")
+    #expect(store.results(for: "кофе").matches.first?.emoji == "☕")
     #expect(!store.isPreparing)
     #expect(store.loadError == nil)
     for query in ["coff", "cofee", "coffee"] {

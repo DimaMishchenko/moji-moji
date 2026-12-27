@@ -111,6 +111,7 @@ struct ChatGPTSearchSettings: View {
         refresh: { model.loadModels() })
       if let selected = selectedModel {
         if settings.onlineProviders.contains(.chatGPT) {
+          Text("Using ChatGPT plan").foregroundStyle(.secondary)
           CloudResponseSpeedPicker(
             provider: .chatGPT, model: selected,
             speed: Binding(

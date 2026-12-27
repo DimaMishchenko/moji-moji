@@ -96,7 +96,7 @@ enum TextPasteController {
         guard
           let sticker = try? InlineStickerImage.convert(
             source, identifier: InlineStickerImage.stableIdentifier(for: data),
-            description: selection.value)
+            description: localized("Imported image"))
         else {
           contents = .image(data, type: asset.typeIdentifier)
           return

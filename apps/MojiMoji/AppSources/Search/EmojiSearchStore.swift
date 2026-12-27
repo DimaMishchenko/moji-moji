@@ -72,7 +72,7 @@ final class EmojiSearchStore {
     while let preparation { await preparation.value }
   }
 
-  func prepareResults(for query: String, includeSensitive: Bool) async {
+  func prepareResults(for query: String, includeSensitive: Bool = true) async {
     guard let query = EmojiSearchQuery.normalized(query), !query.isEmpty else { return }
     await waitUntilPrepared()
     guard !Task.isCancelled, let index else { return }
@@ -96,7 +96,7 @@ final class EmojiSearchStore {
     }
   }
 
-  func results(for query: String, includeSensitive: Bool) -> Results {
+  func results(for query: String, includeSensitive: Bool = true) -> Results {
     guard let query = EmojiSearchQuery.normalized(query), !query.isEmpty else {
       return Results(matches: [], isPending: false)
     }

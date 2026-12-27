@@ -161,6 +161,7 @@ struct OnboardingPermissionView: View {
         }
       }
     }
+    .onboardingPrivacyPolicy()
     .alert(localized("Couldn’t open System Settings"), isPresented: $failedToOpen) {
       Button(localized("OK"), role: .cancel) {}
     } message: {
@@ -303,6 +304,7 @@ private struct OnboardingMacView: View {
           .keyboardShortcut(.defaultAction)
       }
     }
+    .onboardingPrivacyPolicy()
   }
 
   private func privacyRow(_ emoji: String, _ title: String, _ text: String) -> some View {

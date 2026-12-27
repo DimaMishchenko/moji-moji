@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 final class DockWindow: NSWindow {
   private var showsDockIcon = false
@@ -26,5 +27,19 @@ final class DockWindow: NSWindow {
     if !NSApp.windows.contains(where: { ($0 as? DockWindow)?.showsDockIcon == true }) {
       NSApp.setActivationPolicy(.accessory)
     }
+  }
+}
+
+extension NSWindow {
+  func setFullSizeContent<Content: View>(_ rootView: Content, size: CGSize) {
+    let container = NSView(frame: .init(origin: .zero, size: size))
+    let host = NSHostingView(rootView: rootView.appLanguage())
+    host.sizingOptions = []
+    host.safeAreaRegions = []
+    host.frame = container.bounds
+    host.autoresizingMask = [.width, .height]
+    container.addSubview(host)
+    contentView = container
+    setFrame(.init(origin: frame.origin, size: size), display: false)
   }
 }

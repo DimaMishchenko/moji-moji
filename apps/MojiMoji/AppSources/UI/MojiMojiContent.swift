@@ -32,7 +32,6 @@ final class MojiMojiContent {
       let indexRevision: UInt
       let preparing: Bool
       let libraryRevision: UInt
-      let includeSensitive: Bool
       let providers: Set<EmojiSearchProvider>
       let responses: [EmojiSearchProviderResult]
     }
@@ -52,7 +51,7 @@ final class MojiMojiContent {
   init(
     query: String, searchStore: EmojiSearchStore, usageStore: EmojiUsageStore,
     page: Int = 0, allowsRichContent: Bool = true, defaultSkinTone: DefaultSkinTone = .yellow,
-    includeSensitive: Bool = true, enabledSearchProviders: Set<EmojiSearchProvider> = [],
+    enabledSearchProviders: Set<EmojiSearchProvider> = [],
     providerResults: [EmojiSearchProviderResult] = []
   ) {
     let catalog = searchStore.catalog
@@ -63,7 +62,7 @@ final class MojiMojiContent {
       return
     }
     if !query.isEmpty {
-      let response = searchStore.results(for: query, includeSensitive: includeSensitive)
+      let response = searchStore.results(for: query)
       isPreparing = response.isPending
       let hits = response.matches
       let literal = hits.first?.kind == "emoji"

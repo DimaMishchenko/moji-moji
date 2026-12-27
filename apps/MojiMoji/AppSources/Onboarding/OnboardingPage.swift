@@ -1,20 +1,6 @@
 import DesignSystem
 import SwiftUI
 
-extension NSWindow {
-  func showOnboardingContent<Content: View>(_ rootView: Content, size: CGSize) {
-    let container = NSView(frame: .init(origin: .zero, size: size))
-    let host = NSHostingView(rootView: rootView.appLanguage())
-    host.sizingOptions = []
-    host.safeAreaRegions = []
-    host.frame = container.bounds
-    host.autoresizingMask = [.width, .height]
-    container.addSubview(host)
-    contentView = container
-    setFrame(.init(origin: frame.origin, size: size), display: false)
-  }
-}
-
 struct OnboardingPage<Content: View>: View {
   let onBack: (() -> Void)?
   private let content: Content
@@ -144,6 +130,17 @@ private struct OnboardingButton: View {
 }
 
 extension View {
+  func onboardingPrivacyPolicy() -> some View {
+    overlay(alignment: .topTrailing) {
+      AppDocumentButton(document: .privacy)
+        .buttonStyle(.link)
+        .foregroundStyle(Color.ds.link.mix(with: .primary, by: 0.5))
+        .font(.ds.body.weight(.medium))
+        .frame(height: 36)
+        .onboardingToolbarInset()
+    }
+  }
+
   func onboardingToolbarInset() -> some View {
     modifier(OnboardingToolbarInset())
   }

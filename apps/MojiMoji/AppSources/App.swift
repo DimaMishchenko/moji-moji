@@ -20,6 +20,8 @@ struct App: SwiftUI.App {
   @State private var started = false
   @State private var panel: MojiMojiPanel<MojiMojiView>?
   @State private var settingsWindow: DockWindow?
+  @State private var aboutWindow: DockWindow?
+  @State private var helpWindow: DockWindow?
   @State private var settingsPage: MojiMojiSettingsView.Page? = .general
   @State private var searchDestination: EmojiSearchSettingsDestination?
   @State private var sessionID = UUID()
@@ -140,6 +142,7 @@ struct App: SwiftUI.App {
       if onboarding?.isSettingUp != true {
         Button(localized("Settings…")) { openSettings() }.keyboardShortcut(",")
       }
+      Button(AppDocument.help.title, action: openHelp)
       if let updater {
         updateButton(updater)
         Divider()
@@ -213,8 +216,15 @@ struct App: SwiftUI.App {
     }
     .menuBarExtraStyle(.menu)
     .commands {
+      CommandGroup(replacing: .appInfo) {
+        Button(localized("About Moji Moji"), action: openAbout)
+      }
       CommandGroup(after: .appInfo) {
         if let updater { updateButton(updater) }
+      }
+      CommandGroup(replacing: .help) {
+        Button(AppDocument.help.title, action: openHelp)
+          .keyboardShortcut("?", modifiers: .command)
       }
     }
   }
@@ -226,6 +236,8 @@ struct App: SwiftUI.App {
 
   private func applyLanguage() {
     AppLanguage.shared.select(settings.language)
+    aboutWindow?.title = localized("About Moji Moji")
+    helpWindow?.title = AppDocument.help.title
     onboarding?.updateWindowTitles()
     searchStore.prepare()
   }
@@ -611,6 +623,49 @@ struct App: SwiftUI.App {
     alert.addButton(withTitle: localized("Replace Clipboard")).hasDestructiveAction = true
     guard alert.runModal() == .alertSecondButtonReturn else { return true }
     return session.replaceClipboard(payload, request: request, isCurrent: isCurrent)
+  }
+
+  private func openAbout() {
+    endPickerSession()
+    if aboutWindow == nil {
+      let size = NSSize(width: 528, height: 520)
+      let window = DockWindow(
+        contentRect: .init(origin: .zero, size: size),
+        styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+      window.title = localized("About Moji Moji")
+      window.titleVisibility = .hidden
+      window.titlebarAppearsTransparent = true
+      window.isMovableByWindowBackground = true
+      window.isReleasedWhenClosed = false
+      window.isRestorable = false
+      let copyright =
+        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String
+      window.setFullSizeContent(AboutView(copyright: copyright), size: size)
+      window.center()
+      aboutWindow = window
+    }
+    aboutWindow?.present()
+    NSApp.activate()
+  }
+
+  private func openHelp() {
+    endPickerSession()
+    if helpWindow == nil {
+      let window = DockWindow(
+        contentRect: .init(x: 0, y: 0, width: 540, height: 520),
+        styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        backing: .buffered, defer: false)
+      window.title = AppDocument.help.title
+      window.minSize = NSSize(width: 400, height: 340)
+      window.isReleasedWhenClosed = false
+      window.contentViewController = NSHostingController(
+        rootView: AppDocumentView(document: .help).appLanguage())
+      window.setContentSize(NSSize(width: 540, height: 520))
+      window.center()
+      helpWindow = window
+    }
+    helpWindow?.present()
+    NSApp.activate()
   }
 
   private func openSettings(

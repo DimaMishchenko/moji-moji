@@ -41,7 +41,7 @@ final class OnboardingAccessGuide {
   }
 
   private func configureContent() {
-    panel.showOnboardingContent(
+    panel.setFullSizeContent(
       AccessGuideContent(limited: limited, settings: settings, onBack: onBack),
       size: panel.frame.size)
   }

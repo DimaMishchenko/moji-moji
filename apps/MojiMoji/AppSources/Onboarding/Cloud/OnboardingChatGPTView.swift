@@ -116,6 +116,9 @@ struct OnboardingChatGPTView: View {
       .buttonStyle(.plain)
       .help("Compare Luna and Sol. These examples depend on your plan and search terms.")
       .accessibilityHint("Compare Luna and Sol")
+      Text(EmojiSearchProvider.chatGPT.disclosure)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
       ChatGPTContinueButton(minimumWidth: 316) { signIn() }
         .font(.system(size: 16))
         .keyboardShortcut(.defaultAction)

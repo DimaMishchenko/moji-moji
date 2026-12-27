@@ -12,7 +12,11 @@ On first launch, grant full Accessibility access and choose whether to launch at
 Resume [setup](apps/MojiMoji/Documentation/Onboarding.md) from the menu bar at any time before you finish.
 To replay it later, open Settings → General and click Replay next to Onboarding.
 
-[Feature map](apps/MojiMoji/Documentation/FeatureMap.md) · [Release guide](apps/MojiMoji/Documentation/Releases.md)
+[Feature map](apps/MojiMoji/Documentation/FeatureMap.md) ·
+[Help](apps/MojiMoji/Resources/Help.md) ·
+[Privacy Policy](apps/MojiMoji/Resources/PrivacyPolicy.md) ·
+[Terms of Use](apps/MojiMoji/Resources/TermsOfUse.md) ·
+[Release guide](apps/MojiMoji/Documentation/Releases.md)
 
 ## Install and update
 

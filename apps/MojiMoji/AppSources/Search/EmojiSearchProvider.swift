@@ -35,6 +35,12 @@ nonisolated enum EmojiSearchProvider: String, CaseIterable, Identifiable, Sendab
     }
   }
 
+  static var cloudDisclosure: String {
+    localized(
+      "Each enabled provider gets your search and language after a short pause. Selected text and edits can be sent before you press Return."
+    )
+  }
+
   var disclosure: String {
     localized("\(shortName) receives your searches, selected text and edits.")
   }

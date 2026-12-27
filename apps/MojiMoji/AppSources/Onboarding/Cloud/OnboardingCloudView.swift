@@ -20,6 +20,7 @@ struct OnboardingCloudView: View {
           onChatGPT: { checkpoint = .chatGPT(.luna) },
           onAPI: { checkpoint = .api($0, from: nil) })
       }
+      .onboardingPrivacyPolicy()
     case .chatGPT(let model), .review(_, let model), .notice(_, let model):
       OnboardingChatGPTView(
         plan: OnboardingPlan(settings: settings), preferred: model, checkpoint: $checkpoint,
@@ -69,7 +70,10 @@ private struct CloudIntro: View {
           withAnimation(.easeInOut(duration: .ds.motion.emphasis)) { secondPair.toggle() }
         }
       }
-      Text("Use a plan or API key you already have.")
+      Text(EmojiSearchProvider.cloudDisclosure)
+        .frame(maxWidth: 530)
+        .font(.ds.body)
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.secondary)
       HStack(spacing: .ds.spacing.xs) {
         Button(action: onChatGPT) {
@@ -182,9 +186,7 @@ struct CloudPrivacyButton: View {
       .popover(isPresented: $isPresented, arrowEdge: .bottom) {
         VStack(alignment: .leading, spacing: .ds.spacing.md) {
           Text("What goes to \(provider.shortName)?").font(.ds.title3.bold())
-          Text(
-            "After a short pause, Moji Moji sends your search and language. This includes selected text in the picker and your edits."
-          )
+          Text(EmojiSearchProvider.cloudDisclosure)
           Text("Moji Moji excludes your clipboard, surrounding text and history.")
           if let api, let url = api.billingURL {
             Link("Review \(api.name) API billing", destination: url)
@@ -197,7 +199,7 @@ struct CloudPrivacyButton: View {
         .padding(.ds.spacing.lg)
         .appLanguage()
       }
-      .padding(.top, .ds.spacing.md)
+      .frame(height: 36)
       .onboardingToolbarInset()
   }
 }

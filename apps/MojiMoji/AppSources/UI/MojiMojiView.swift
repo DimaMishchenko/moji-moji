@@ -167,12 +167,8 @@ struct MojiMojiView: View {
       retriedResources = true
       searchStore.reload()
     }
-    .task(
-      id: LocalInput(
-        query: query, preparing: searchStore.isPreparing,
-        includeSensitive: settings.includeSensitiveTerms)
-    ) {
-      await searchStore.prepareResults(for: query, includeSensitive: settings.includeSensitiveTerms)
+    .task(id: LocalInput(query: query, preparing: searchStore.isPreparing)) {
+      await searchStore.prepareResults(for: query)
     }
     .task(id: canOffer ? searchRevision : nil) {
       showsCloudRecommendation = false
@@ -478,15 +474,13 @@ struct MojiMojiView: View {
     let key = MojiMojiContent.Cache.Key(
       query: query, page: categoryPage,
       indexRevision: searchStore.revision, preparing: searchStore.isPreparing,
-      libraryRevision: usageStore.revision,
-      includeSensitive: settings.includeSensitiveTerms, providers: eligibleProviders,
+      libraryRevision: usageStore.revision, providers: eligibleProviders,
       responses: providerResults)
     return contentCache.snapshot(for: key) {
       MojiMojiContent(
         query: query, searchStore: searchStore, usageStore: usageStore,
         page: categoryPage, allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone,
-        includeSensitive: key.includeSensitive, enabledSearchProviders: key.providers,
-        providerResults: key.responses)
+        enabledSearchProviders: key.providers, providerResults: key.responses)
     }
   }
 
@@ -508,7 +502,6 @@ struct MojiMojiView: View {
   private struct LocalInput: Equatable {
     let query: String
     let preparing: Bool
-    let includeSensitive: Bool
   }
 
   private struct SearchInput: Hashable {

@@ -18,15 +18,18 @@ step. The regular picker and Settings use the same local preferences and connect
    returns to the search demo. Browsing leaves the Mac and picker preferences alone.
 3. **Permission.** Check live Accessibility access. When full access is missing, stop here.
    Preview the steps on macOS 27.3 and later. Open System Settings only from the user's
-   action and show the companion window beside it.
+   action and show the companion window beside it. Put Privacy Policy at the top right.
 4. **On this Mac.** Show permission, offline keyword search and launch at login. Suggest
    On for a new registration. Respect an existing login choice, including Off.
    Apply edits only on Continue and respect later changes in Login Items.
    Never register on launch, on a permission grant or
    on opening the checklist. A failed or pending registration offers a way to continue
-   without it. General changes the registration directly after setup.
+   without it. General changes the registration directly after setup. The on-device
+   privacy explanation links to the full policy at the top right.
 5. **Cloud search.** The offline examples introduce ChatGPT, OpenAI API and Anthropic API.
    Keep it local appears only here. Skip this offer when a provider is already enabled.
+   Explain automatic sharing of selections and edits before connection. Link the Privacy Policy
+   at the top right of the cloud choice. Provider forms have their own sharing details.
    Show “You may have free API credits” on both API forms before the user opens details.
    Verify a new key with a token count before saving it in Keychain. Use a single
    period as input.
@@ -43,8 +46,9 @@ step. The regular picker and Settings use the same local preferences and connect
 
 System Default follows the first supported Mac language and falls back to English.
 An explicit choice also sets the first search dictionary and the language of the picker’s emoji names.
-All 22 search languages ship in the app. No connection or download is required. Choosing Keep it local
-suppresses cloud suggestions in the picker. Cloud search remains available in Settings → Search.
+All 22 search languages ship in the app. No connection or download is required. Keep it local
+turns off any provider enabled during interrupted setup and suppresses cloud suggestions.
+Saved keys stay in Keychain. Users can opt in later in Settings → Search.
 
 ## Opening and finishing
 

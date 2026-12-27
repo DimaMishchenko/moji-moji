@@ -59,16 +59,14 @@ import Testing
       let search = try searchStore()
       @MainActor func snapshot(
         _ providers: Set<EmojiSearchProvider> = [], responses: [EmojiSearchProviderResult] = [],
-        revision: UInt = 1, preparing: Bool = false, includeSensitive: Bool = true
+        revision: UInt = 1, preparing: Bool = false
       ) -> MojiMojiContent {
         let key = MojiMojiContent.Cache.Key(
           query: "coffee", page: 0, indexRevision: revision, preparing: preparing,
-          libraryRevision: usage.revision, includeSensitive: includeSensitive,
-          providers: providers, responses: responses)
+          libraryRevision: usage.revision, providers: providers, responses: responses)
         return cache.snapshot(for: key) {
           MojiMojiContent(
             query: key.query, searchStore: search, usageStore: usage,
-            includeSensitive: includeSensitive,
             enabledSearchProviders: providers, providerResults: responses)
         }
       }
@@ -87,14 +85,13 @@ import Testing
       let sticker = try importImage(into: usage, title: "Coffee sticker")
       let updated = snapshot()
       #expect(updated.navigationLayout.items.contains { $0.selection == sticker })
-      let restricted = snapshot(includeSensitive: false)
-      #expect(restricted !== updated)
-      let loading = snapshot(preparing: true, includeSensitive: false)
-      #expect(loading !== restricted)
-      let reindexed = snapshot(revision: 2, preparing: true, includeSensitive: false)
+      #expect(updated !== disabled)
+      let loading = snapshot(preparing: true)
+      #expect(loading !== updated)
+      let reindexed = snapshot(revision: 2, preparing: true)
       #expect(reindexed !== loading)
       cache.clear()
-      #expect(snapshot(revision: 2, preparing: true, includeSensitive: false) !== reindexed)
+      #expect(snapshot(revision: 2, preparing: true) !== reindexed)
     }
   }
 
@@ -365,7 +362,7 @@ import Testing
       let early = navigation.takePendingSelection(in: pending)
       #expect(early == nil)
     }
-    await store.prepareResults(for: "кофе", includeSensitive: true)
+    await store.prepareResults(for: "кофе")
     try withStore { usage in
       let ready = MojiMojiContent(
         query: "кофе", searchStore: store, usageStore: usage,

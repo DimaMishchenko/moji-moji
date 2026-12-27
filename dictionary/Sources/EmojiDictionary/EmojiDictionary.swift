@@ -9,6 +9,10 @@ public struct EmojiDictionary: Sendable {
   fileprivate let primary: SearchIndex
   private let fallbacks: [SearchIndex]
 
+  public static var noticesURL: URL? {
+    Bundle.module.url(forResource: "NOTICES", withExtension: "txt")
+  }
+
   public static var availableLanguages: [String] {
     let files = Bundle.module.urls(forResourcesWithExtension: "edp", subdirectory: nil) ?? []
     return files.map { $0.deletingPathExtension().lastPathComponent }

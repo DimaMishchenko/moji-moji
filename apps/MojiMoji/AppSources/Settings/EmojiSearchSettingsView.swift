@@ -95,13 +95,6 @@ struct EmojiSearchSettingsView: View {
   private var searchForm: some View {
     Form {
       Section {
-        Toggle("Match adult slang", isOn: $settings.includeSensitiveTerms)
-      } header: {
-        Text("Offline dictionary · \(SearchLanguages.available.count) languages")
-      } footer: {
-        Text("Adult slang only matches complete search terms.")
-      }
-      Section {
         if guidance == .cloud {
           hint(
             localized("Sign in or add an API key for more matches."), symbol: "sparkles",
@@ -135,7 +128,11 @@ struct EmojiSearchSettingsView: View {
             .padding(.ds.spacing.md)
             .appLanguage()
           }
+          Spacer()
+          AppDocumentButton(document: .privacy).buttonStyle(.link)
         }
+      } footer: {
+        Text(EmojiSearchProvider.cloudDisclosure)
       }
       if settings.unconfirmedChatGPTSignOut {
         Section {

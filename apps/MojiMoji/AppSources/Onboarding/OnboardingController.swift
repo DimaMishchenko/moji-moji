@@ -78,7 +78,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         hasWelcomed = true
         motion = OnboardingMotion(in: window, scene: .welcome) { [weak self] in self?.stopMotion() }
       }
-      window.showOnboardingContent(OnboardingView(controller: self), size: OnboardingView.size)
+      window.setFullSizeContent(OnboardingView(controller: self), size: OnboardingView.size)
       window.delegate = self
       self.window = window
       updateWindowTitles()

@@ -87,7 +87,7 @@ import Testing
     #expect(CGImageDestinationFinalize(encoder))
     let original = encoded as Data
     let selection = EmojiSelection(
-      id: "image-sticker", value: "Photo sticker",
+      id: "image-sticker", value: "private-project-name",
       asset: .init(kind: .image, identifier: "original-image", typeIdentifier: "public.png"))
     let harness = PasteHarness()
     defer { harness.board.releaseGlobally() }
@@ -103,7 +103,7 @@ import Testing
       let glyph = try #require(
         attributed.attribute(.adaptiveImageGlyph, at: 0, effectiveRange: nil)
           as? NSAdaptiveImageGlyph)
-      #expect(glyph.contentDescription == "Photo sticker")
+      #expect(glyph.contentDescription == localized("Imported image"))
       #expect(glyph.contentIdentifier == InlineStickerImage.stableIdentifier(for: original))
       identifiers.append(glyph.contentIdentifier)
       #expect(attributed.attribute(.attachment, at: 0, effectiveRange: nil) == nil)
@@ -115,6 +115,7 @@ import Testing
         receiver.attributedString().attribute(.adaptiveImageGlyph, at: 0, effectiveRange: nil)
           as? NSAdaptiveImageGlyph)
       #expect(inserted.contentIdentifier == glyph.contentIdentifier)
+      #expect(inserted.contentDescription != selection.value)
       #expect(inserted.imageContent == glyph.imageContent)
       let png = try #require(harness.board.data(forType: .png))
       let fallbackSource = try #require(CGImageSourceCreateWithData(png as CFData, nil))

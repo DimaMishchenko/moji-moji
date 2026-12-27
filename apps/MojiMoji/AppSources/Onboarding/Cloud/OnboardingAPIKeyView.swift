@@ -170,6 +170,9 @@ struct OnboardingAPIKeyView: View {
       .font(.ds.body.weight(.medium))
       .frame(minHeight: 32)
       .disabled(operation != nil)
+      Text(api.provider.disclosure)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
       Button(
         resuming ? localized("Resume \(api.name)") : localized("Enable \(api.name)"), action: submit
       )

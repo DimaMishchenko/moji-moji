@@ -266,6 +266,51 @@ struct OnboardingCloudTests {
     #expect(await model.refreshConnection(api.provider, settings: settings))
   }
 
+  @Test(arguments: OnboardingAPI.allCases)
+  func keepingSearchLocalAfterInterruptedSetupRequiresANewOptIn(api: OnboardingAPI) async throws {
+    let suite = "MojiMoji.OnboardingLocal.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    func reopen() -> AppSettings { AppSettings(defaults: defaults) }
+    let initial = reopen()
+    initial.onboarding = OnboardingProgress(step: .cloud, cloud: .api(api, from: nil))
+    let readable = Mutex(true)
+    let model = EmojiSearchCredentialModel(
+      credentials: .init(
+        read: { _ in
+          guard readable.withLock({ $0 }) else { throw EmojiSearchIssue(.unreadableCredential) }
+          return "saved-key"
+        },
+        write: { _, _ in Issue.record("The saved key must be preserved.") }),
+      validate: { _, _, _ in
+        Issue.record("Resuming setup must not validate a key.")
+        throw CancellationError()
+      })
+    await model.refreshConnection(api.provider, settings: initial)
+    try #require(await model.enableInOnboarding(api, newKey: nil, settings: initial))
+
+    readable.withLock { $0 = false }
+    let resumed = reopen()
+    try #require(resumed.onboarding == initial.onboarding)
+    await model.refreshConnection(api.provider, settings: resumed)
+    try #require(model.readFailed)
+    try #require(resumed.onlineProviders == [api.provider])
+    resumed.onboarding.cloud = .intro
+    resumed.keepSearchLocal()
+    resumed.onboarding.startPractice()
+    resumed.onboarding.finish()
+
+    readable.withLock { $0 = true }
+    let restored = reopen()
+    #expect(!(await model.refreshConnection(api.provider, settings: restored)))
+    let saved = try #require(model.connection)
+    #expect(restored.searchProviders(prefilled: false).isEmpty)
+    #expect(restored.searchProviders(prefilled: true).isEmpty)
+    #expect(!restored.canRecommendCloud)
+    restored.enable(saved)
+    #expect(reopen().searchProviders(prefilled: true) == [api.provider])
+  }
+
   @Test func anInterruptedKeyWriteCannotAuthorizeAProviderOrReplayActivation() async throws {
     let suite = "MojiMoji.OnboardingInterrupted.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))

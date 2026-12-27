@@ -23,7 +23,7 @@ struct MojiMojiSettingsView: View {
   @State private var failedToOpenAccessibility = false
 
   enum Page: CaseIterable, Identifiable {
-    case general, search, stickers, genmoji
+    case general, search, stickers, genmoji, about
 
     var id: Self { self }
     var title: String {
@@ -32,6 +32,7 @@ struct MojiMojiSettingsView: View {
       case .search: localized("Search")
       case .stickers: localized("Stickers")
       case .genmoji: localized("Genmoji")
+      case .about: localized("About")
       }
     }
 
@@ -41,6 +42,7 @@ struct MojiMojiSettingsView: View {
       case .search: "magnifyingglass"
       case .stickers: "square.grid.2x2"
       case .genmoji: "apple.intelligence"
+      case .about: "info.circle"
       }
     }
   }
@@ -75,6 +77,7 @@ struct MojiMojiSettingsView: View {
         case .stickers: StickerLibrarySettingsView(model: library)
         case .genmoji:
           StickerLibrarySettingsView(model: genmojiLibrary, onCreateGenmoji: onCreateGenmoji)
+        case .about: AboutView()
         }
       }
       .id(page)
