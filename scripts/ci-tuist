@@ -1,0 +1,11 @@
+#!/bin/zsh
+set -euo pipefail
+
+tools=$(mktemp -d "$RUNNER_TEMP/tuist.XXXXXX")
+cd "$tools"
+curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+  https://github.com/tuist/tuist/releases/download/4.209.0/tuist.zip -o tuist.zip
+echo "d390e058348729acfc79e30bcc467aef2aabe3881edbd2c8d43fa7f4d62ea1d7  tuist.zip" | shasum -a 256 -c -
+ditto -x -k tuist.zip "$tools"
+"$tools/tuist" version
+print -r -- "$tools" >> "$GITHUB_PATH"

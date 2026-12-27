@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: scripts/ci-tuist
+      - run: scripts/check
+      - run: |
+          tuist generate --no-open
+          git diff --exit-code -- Package.resolved
+      - name: Run both Mac test suites
+        shell: bash
+        run: |
+          for scheme in AccessibilitySupport MojiMoji; do
+            xcodebuild -workspace moji-moji.xcworkspace -scheme "$scheme" \
+              -destination platform=macOS -onlyUsePackageVersionsFromResolvedFile \
+              CODE_SIGN_IDENTITY=- test 2>&1 | xcbeautify --quiet
+          done
