@@ -120,6 +120,14 @@ class EvidenceTests(unittest.TestCase):
             self.assertFalse(any(g in c["query"] for g in self.study.catalog.base))
             self.assertEqual(c["url"], self.study.sources[c["source"]]["url"])
 
+    def test_keyword_control_follows_the_frozen_schedule(self):
+        run = self.study.run
+        control = json.loads(checked(DATA / "exact.json.gz", run["inputs"]["exact.json.gz"]))
+        self.assertEqual(control["native"]["systems"]["exact"]["revision"], "CLDR 49")
+        self.assertEqual(set(self.study.calls), {"exact", *run["profiles"]})
+        self.assertEqual([(r["system"], r["id"], r["trial"]) for r in control["attempts"]],
+                         [("exact", key, int(key != "warmup")) for key, _ in benchmark.schedule(self.study)])
+
     def test_corrections_only_replace_discarded_calls(self):
         source = self.study.calls
         primary = [dict(system=k, id="warmup", trial=0, status="ok") for k in source for _ in range(4)]
@@ -150,10 +158,10 @@ class EvidenceTests(unittest.TestCase):
 
     def test_original_credit_and_spending(self):
         values = self.credits
-        self.assertEqual(len({(r["system"], r["id"]) for r in values}), 2784)
+        self.assertEqual(len({(r["system"], r["id"]) for r in values}), 2320)
         later = [r for r in values if r["later_rank"]]
-        self.assertEqual(len(later), 73)
-        self.assertEqual(len({r["id"] for r in later}), 52)
+        self.assertEqual(len(later), 28)
+        self.assertEqual(len({r["id"] for r in later}), 15)
         self.assertEqual(sum(r["phase"] == "correction" for r in values), 4)
         self.assertEqual(sum(r["cost_nusd"] for r in values), 2_415_685_600)
         self.assertEqual(self.study.billing["combined_nusd"], 5_062_344_800)
@@ -179,16 +187,16 @@ class EvidenceTests(unittest.TestCase):
             if not seen or seen[-1][0] != best["system"]:
                 seen.append((best["system"], cents))
         self.assertEqual(seen, [(s["system"], s["minimum_budget_cents"]) for s in self.data["steps"]])
-        self.assertEqual(seen, [("e5", 0), ("luna_default", 27), ("luna_fast", 54), ("terra_default", 254), ("sol_default", 546)])
+        self.assertEqual(seen, [("exact", 0), ("luna_default", 27), ("luna_fast", 54), ("terra_default", 254), ("sol_default", 546)])
 
     def test_ties_and_full_panel_interpretation(self):
         scores = self.data["scores"]
-        self.assertEqual([r["rank"] for r in scores], [1, 1, 3, 3, 5, 6, 7, 8, 9, 10, 11, 12])
+        self.assertEqual([r["rank"] for r in scores], [1, 1, 3, 3, 5, 6, 7, 8, 9, 10])
         self.assertEqual([round(r["score"], 2) for r in scores],
-                         [91.34, 91.34, 90.91, 90.91, 89.61, 85.04, 82.16, 67.33, 66.98, 30.43, 27.8, 21.98])
+                         [91.34, 91.34, 90.91, 90.91, 89.61, 85.04, 82.16, 67.33, 66.98, 21.98])
         self.assertEqual([round(r["cost_per_10000"], 2) for r in scores],
-                         [5.46, 42.04, 16.37, 20.87, 10.94, 2.53, 5.12, .53, .27, 0, 0, 0])
-        self.assertEqual(len(self.data["pairs"]), 66)
+                         [5.46, 42.04, 16.37, 20.87, 10.94, 2.53, 5.12, .53, .27, 0])
+        self.assertEqual(len(self.data["pairs"]), 45)
         first = self.data["pairs"][0]
         self.assertEqual((first["first"], first["second"]), ("sol_default", "astra_fast"))
         self.assertEqual((first["first_ahead"], first["second_ahead"], first["equal"]), (4, 4, 224))
@@ -204,12 +212,12 @@ class EvidenceTests(unittest.TestCase):
                 self.assertEqual(len({r["selection"] for r in rows}), len(rows))
                 for key in ("n", "full", "partial", "useful", "missed", "total_nusd", "credit_tenths"):
                     self.assertEqual(sum(r[key] for r in rows), s[key])
-        self.assertEqual(len(self.data["multiple_pairs"]), 66)
+        self.assertEqual(len(self.data["multiple_pairs"]), 45)
         multi = {r["system"]: r for r in self.data["multiple"]}
         for k, expected, useful in (("luna_default", 87.44, 79), ("terra_default", 95.22, 86), ("sol_default", 97.67, 88)):
             self.assertEqual((round(multi[k]["score"], 2), multi[k]["useful"], multi[k]["n"]), (expected, useful, 90))
 
-    def test_exact_published_tables(self):
+    def test_retained_table_digests(self):
         tables = {"scores": self.data["scores"], "by-price": price_order(self.data["scores"]),
                   "pairs": self.data["pairs"], "credits": self.credits, "budgets": self.data["steps"],
                   "breakdowns": self.data["splits"], "multiple": self.data["multiple"],

@@ -289,7 +289,7 @@ struct EmojiAPIModelCatalogTests {
     settings.selectAPIModel(sol, for: openAI)
     #expect(settings.apiSpeed(for: openAI) == .standard)
     #expect(settings.verifyPrefill(for: .openAI, connection: openAI))
-    #expect(sources.filter { $0.model.invalidated }.map(\.provider) == [.openAI])
+    #expect(sources.filter { $0.invalidated }.map(\.provider) == [.openAI])
     settings.setAPISpeed(.ultrafast, for: openAI)
     settings.selectAPIModel(sol, for: claude)
     #expect(settings.apiModel(for: claude)?.id == "claude-haiku-5-5")
@@ -325,7 +325,7 @@ struct EmojiAPIModelCatalogTests {
       services.models(settings: settings, prefilled: true).first { $0.provider == .openAI })
     let choices = [latest, earlier]
     settings.reconcileAPIModels(choices, for: key)
-    #expect(!search.model.invalidated)
+    #expect(!search.invalidated)
     #expect(settings.apiModel(for: key)?.id == earlier.id)
     #expect(settings.apiSpeed(for: key) == .fast)
     let pinned = CloudModelGroups(choices, selectedID: settings.apiModel(for: key)?.id)
@@ -390,9 +390,9 @@ struct EmojiAPIModelCatalogTests {
     let persisted = AppSettings(defaults: defaults)
     for source in services.models(settings: persisted, prefilled: true)
     where source.provider.usesAPIKey {
-      await source.model.request(query: "fruit", localeIdentifier: "en")
-      #expect(source.model.issue == nil)
-      #expect(!source.model.matches(for: "fruit", localeIdentifier: "en").isEmpty)
+      await source.request(query: "fruit", localeIdentifier: "en")
+      #expect(source.issue == nil)
+      #expect(!source.matches(for: "fruit", localeIdentifier: "en").isEmpty)
     }
     #expect(
       requests.withLock { $0 } == ["/v1/models", "/v1/models", "/v1/responses", "/v1/messages"])
@@ -420,8 +420,8 @@ struct EmojiAPIModelCatalogTests {
       }, readKey: { _, _ in "fixture" })
     let search = try #require(
       services.models(settings: reopened, prefilled: true).first { $0.provider == .openAI })
-    await search.model.request(query: "fruit", localeIdentifier: "en")
-    #expect(search.model.issue?.kind == .modelUnavailable)
+    await search.request(query: "fruit", localeIdentifier: "en")
+    #expect(search.issue?.kind == .modelUnavailable)
     reopened.reconcileAPIModels([sol, luna], for: key)
     #expect(reopened.apiModel(for: key) == sol)
     #expect(reopened.apiSpeed(for: key) == .standard)
@@ -458,7 +458,7 @@ struct EmojiAPIModelCatalogTests {
       credentials: credentials, gate: gate, validate: services.validate)
     let original = try #require(
       services.models(settings: settings).first { $0.provider == .openAI })
-    await original.model.request(query: "fruit", localeIdentifier: "en")
+    await original.request(query: "fruit", localeIdentifier: "en")
     await entry.refresh(provider: .openAI)
     #expect(entry.blocked == .insufficientPermission)
     await entry.selectModel(API.openAI.defaultModel, settings: settings)
@@ -467,11 +467,11 @@ struct EmojiAPIModelCatalogTests {
     await entry.selectModel(sol, settings: settings)
     #expect(entry.blocked == nil)
     #expect(count.withLock { $0 } == 1)
-    #expect(original.model.invalidated)
+    #expect(original.invalidated)
     let updated = try #require(
       services.models(settings: settings, prefilled: true).first { $0.provider == .openAI })
-    await updated.model.request(query: "pear", localeIdentifier: "en")
-    #expect(updated.model.issue == nil)
+    await updated.request(query: "pear", localeIdentifier: "en")
+    #expect(updated.issue == nil)
     #expect(count.withLock { $0 } == 2)
   }
 

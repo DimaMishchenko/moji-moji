@@ -7,6 +7,7 @@ struct OnboardingHighFive: View {
 
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+  static let wave = "👋"
   private static let handPointSize = 330.0
   private let handImage = renderHand()
   private var time: Double { motion.elapsed }
@@ -85,7 +86,7 @@ struct OnboardingHighFive: View {
   }
 
   private static var handGlyph: some View {
-    Text(verbatim: "👋").font(.system(size: handPointSize)).fixedSize()
+    Text(verbatim: wave).font(.system(size: handPointSize)).fixedSize()
   }
 
   @ViewBuilder private var handArtwork: some View {

@@ -1,208 +1,171 @@
 import DesignSystem
 import SwiftUI
 
-nonisolated struct OnboardingLanguages {
-  struct Example: Equatable {
-    let query: String
-    let emoji: String
-  }
-
-  let title: String
-  let examples: [Example]
-
-  static var preferred: Self? { Self(identifiers: Locale.preferredLanguages) }
-
-  init?(identifiers: [String]) {
-    var codes: [String] = []
-    for identifier in identifiers {
-      guard let code = Locale.Language(identifier: identifier).languageCode?.identifier,
-        code != "en", code != "und", !codes.contains(code)
-      else { continue }
-      codes.append(code)
-    }
-    guard !codes.isEmpty else { return nil }
-
-    let localized = codes.compactMap { Self.samples[$0] }
-    let names = codes.filter { Self.samples[$0] != nil }
-      .compactMap { Locale(identifier: "en").localizedString(forLanguageCode: $0) }
-    switch names.count {
-    case 1: title = "Search in \(names[0]), too."
-    case 2: title = "Search in \(names[0]) and \(names[1])."
-    default: title = "Search in more languages."
-    }
-    let phrases = localized.compactMap(\.first) + localized.flatMap { $0.dropFirst() }
-    let fallback = [("おやすみ", "😴"), ("fiesta", "🥳"), ("gato", "🐈")]
-    examples = (phrases.isEmpty ? fallback : phrases).prefix(3).map(Example.init)
-  }
-
-  private static let samples: [String: [(String, String)]] = [
-    "ru": [("я в шоке", "😲"), ("с днём рождения", "🎂"), ("кот", "🐈")],
-    "ja": [("おやすみ", "😴"), ("猫", "🐈"), ("おはよう", "🌅")],
-    "es": [("fiesta", "🥳"), ("gato", "🐈"), ("buenos días", "🌅")],
-    "uk": [("кава", "☕"), ("кіт", "🐈"), ("дякую", "🙏")],
-    "fr": [("bonjour", "👋"), ("merci", "🙏"), ("chat", "🐈")],
-    "ko": [("좋은 아침", "🌅"), ("감사합니다", "🙏"), ("고양이", "🐈")],
-    "zh": [("早上好", "🌅"), ("你好", "👋"), ("猫", "🐈")],
-    "de": [("guten Morgen", "🌅"), ("hallo", "👋"), ("Katze", "🐈")],
-    "it": [("buongiorno", "🌅"), ("grazie", "🙏"), ("gatto", "🐈")],
-    "pt": [("bom dia", "🌅"), ("festa", "🥳"), ("gato", "🐈")],
-    "nl": [("goedemorgen", "🌅"), ("feest", "🥳"), ("kat", "🐈")],
-    "ar": [("صباح الخير", "🌅"), ("شكرا", "🙏"), ("قطة", "🐈")],
-    "tr": [("günaydın", "🌅"), ("teşekkürler", "🙏"), ("kedi", "🐈")],
-    "hi": [("सुप्रभात", "🌅"), ("धन्यवाद", "🙏"), ("बिल्ली", "🐈")],
-    "id": [("selamat pagi", "🌅"), ("terima kasih", "🙏"), ("kucing", "🐈")],
-    "fil": [("magandang umaga", "🌅"), ("salamat", "🙏"), ("pusa", "🐈")],
-    "th": [("สวัสดีตอนเช้า", "🌅"), ("ขอบคุณ", "🙏"), ("แมว", "🐈")],
-    "cs": [("dobré ráno", "🌅"), ("káva", "☕"), ("kočka", "🐈")],
-    "pl": [("dziękuję", "🙏"), ("kawa", "☕"), ("kot", "🐈")],
-    "vi": [("cảm ơn", "🙏"), ("cà phê", "☕"), ("mèo", "🐈")],
-    "sv": [("god morgon", "🌅"), ("kaffe", "☕"), ("katt", "🐈")],
-    "da": [("godmorgen", "🌅"), ("kaffe", "☕"), ("kat", "🐈")],
-    "he": [("בוקר טוב", "🌅"), ("קפה", "☕"), ("חתול", "🐈")],
-    "el": [("καλημέρα", "🌅"), ("καφές", "☕"), ("γάτα", "🐈")]
-  ]
-}
-
 struct OnboardingLanguagesView: View {
-  let controller: OnboardingController
-  @State private var checking = true
-  private let languages = OnboardingLanguages.preferred
+  let onBack: () -> Void
+  let onContinue: () -> Void
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Namespace private var flags
+  @State private var gallery = OnboardingLanguageGallery()
+  @State private var answers: [String: [String: [String]]] = [:]
+  @State private var hovered: String?
+  @State private var entered = false
 
   var body: some View {
-    Group {
-      if let languages, let model = controller.multilingualModel, !checking {
-        switch model.state {
-        case .notInstalled:
-          if controller.settings.onboarding.languages == .downloading {
-            retry(nil)
-          } else {
-            offer(languages, model: model)
-          }
-        case .checking, .cancelling:
-          ProgressView().accessibilityLabel("Checking the language pack")
-        case .downloading(let fraction):
-          progress(model, fraction: fraction)
-        case .installing:
-          progress(model, fraction: nil)
-        case .failed(let reason):
-          retry(reason)
-        case .ready:
-          OnboardingPage {
-            VStack(spacing: .ds.spacing.xl) {
-              Text("🌎").font(.system(size: 66)).accessibilityHidden(true)
-              OnboardingHeading("More languages are ready.", subtitle: "You can search offline.")
-              if let sample = languages.examples.first { example(sample) }
-              Button("Continue") { controller.continueAfterLanguages(.accepted) }
-                .buttonStyle(OnboardingPrimaryButtonStyle())
-                .keyboardShortcut(.defaultAction)
-            }
-          }
-        }
-      } else {
-        ProgressView().accessibilityLabel("Checking the language pack")
-      }
-    }
-    .task {
-      guard let model = controller.multilingualModel, languages != nil else {
-        controller.continueAfterLanguages(.skipped)
-        return
-      }
-      if model.state == .notInstalled || model.state == .checking {
-        _ = try? await model.availableResourceDirectory(recheck: true)
-      }
-      guard !Task.isCancelled, controller.settings.onboarding.step == .languages else { return }
-      if model.state == .ready {
-        if controller.settings.onboarding.languages == .downloading {
-          controller.settings.multilingualSearchEnabled = true
-        }
-        controller.continueAfterLanguages(.accepted)
-      } else {
-        checking = false
-      }
-    }
-  }
-
-  private func example(_ sample: OnboardingLanguages.Example) -> some View {
-    HStack(spacing: .ds.spacing.sm) {
-      Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-      Text(sample.query).font(.system(size: 18, weight: .medium))
-      Spacer()
-      Text(sample.emoji).font(.system(size: 30))
-    }
-    .padding(.horizontal, .ds.spacing.lg)
-    .frame(width: 336, height: 56)
-    .onboardingCard(cornerRadius: 16)
-    .accessibilityElement(children: .combine)
-  }
-
-  private func offer(
-    _ languages: OnboardingLanguages, model: EmojiMultilingualModelStore
-  ) -> some View {
-    let size = (Double(model.downloadBytes) / 1_000_000).rounded().formatted() + " MB"
-    return OnboardingPage(onBack: { controller.settings.onboarding.step = .mac }) {
-      VStack(spacing: .ds.spacing.xxl) {
-        OnboardingHeading(languages.title, subtitle: "One download. Works offline.")
-        VStack(spacing: .ds.spacing.sm) {
-          ForEach(languages.examples.indices, id: \.self) { index in
-            example(languages.examples[index])
-          }
-        }
-        HStack(spacing: .ds.spacing.sm) {
-          Button("Not now", action: controller.skipLanguages)
-            .buttonStyle(OnboardingSecondaryButtonStyle())
-          Button(action: controller.download) {
-            Label("Download \(size)", systemImage: "arrow.down.to.line")
-          }
+    OnboardingPage(onBack: onBack) {
+      VStack(spacing: 0) {
+        Text("\(gallery.languages.count) languages. All offline.")
+          .font(.system(size: 39, weight: .bold, design: .rounded))
+          .tracking(-1)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .accessibilityAddTraits(.isHeader)
+          .frame(height: 48)
+        cards
+        flagRows
+        Spacer(minLength: .ds.spacing.sm)
+        Button("Continue", action: onContinue)
           .buttonStyle(OnboardingPrimaryButtonStyle())
           .keyboardShortcut(.defaultAction)
-          .help("Download from GitHub. " + model.downloadSummary)
-        }
+      }
+      .padding(.bottom, .ds.spacing.xl)
+    }
+    .onAppear {
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.62, bounce: 0.14)) {
+        entered = true
       }
     }
   }
 
-  private func progress(_ model: EmojiMultilingualModelStore, fraction: Double?) -> some View {
-    OnboardingPage {
-      VStack(spacing: .ds.spacing.xl) {
-        Text("🌎").font(.system(size: 66)).accessibilityHidden(true)
-        OnboardingHeading(fraction == nil ? "Installing languages…" : "Adding languages…")
-        if let fraction {
-          ProgressView(value: fraction)
-            .frame(width: 310)
-            .accessibilityLabel("Language pack")
-          Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-        } else {
-          ProgressView()
-        }
-        HStack(spacing: .ds.spacing.md) {
-          Button("Cancel download") {
-            controller.settings.onboarding.languages = .undecided
-            Task { await model.cancel() }
+  private var cards: some View {
+    HStack(spacing: 13) {
+      ForEach(gallery.featured, id: \.self) { position in
+        let language = gallery.languages[position]
+        let example = gallery.example(at: position)
+        let centered = position == 1
+        let side = CGFloat(position - 1)
+        let results = answers[language.id]?[example] ?? []
+        Button {
+          choose(position)
+        } label: {
+          VStack(spacing: 0) {
+            Text(verbatim: language.name)
+              .font(.system(size: centered ? 14 : 13, weight: .medium))
+              .foregroundStyle(.secondary)
+            Text(verbatim: example)
+              .font(.system(size: centered ? 25 : 23, weight: .bold, design: .rounded))
+              .tracking(-0.65)
+              .lineLimit(1)
+              .minimumScaleFactor(0.55)
+              .frame(height: 52)
+            HStack(spacing: .ds.spacing.sm) {
+              ForEach(results, id: \.self) { glyph in
+                Text(verbatim: glyph)
+                  .font(.system(size: centered ? 34 : 31))
+                  .shadow(color: .black.opacity(0.13), radius: 3, y: 3)
+                  .transition(.scale(scale: 0.8).combined(with: .opacity))
+              }
+            }
+            .frame(height: 42)
           }
-          .buttonStyle(.link)
-          Button("Continue in background") { controller.continueAfterLanguages(.accepted) }
-            .buttonStyle(OnboardingPrimaryButtonStyle())
-            .keyboardShortcut(.defaultAction)
+          .id(example)
+          .padding(.top, 21)
+          .padding(.horizontal, 12)
+          .frame(width: centered ? 196 : 178, height: centered ? 174 : 160)
+          .onboardingCard(cornerRadius: 28)
+          .overlay(alignment: .top) {
+            flag(language, size: centered ? 46 : 42)
+              .offset(y: -24)
+          }
+          .contentShape(.rect(cornerRadius: 28))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(
+          centered ? nil : KeyboardShortcut(position == 0 ? .leftArrow : .rightArrow, modifiers: [])
+        )
+        .accessibilityLabel(Text(verbatim: language.name))
+        .accessibilityValue(Text(verbatim: ([example] + results).joined(separator: " ")))
+        .accessibilityHint(centered ? "Show another example" : "Bring to center")
+        .scaleEffect(hovered == language.id && !reduceMotion ? 1.035 : 1)
+        .rotationEffect(.degrees(entered ? side * 7.5 : 0))
+        .offset(x: entered ? 0 : -side * 180, y: centered ? 11 : 33)
+        .opacity(entered || centered ? 1 : 0)
+        .zIndex(centered ? 1 : 0)
+        .onHover { hover(language, $0) }
+        .task(id: language.id) {
+          guard answers[language.id] == nil else { return }
+          let results = await language.results(for: language.cards)
+          guard !Task.isCancelled else { return }
+          withAnimation(reduceMotion ? nil : .easeOut(duration: .ds.motion.quick)) {
+            answers[language.id] = results
+          }
         }
       }
     }
+    .frame(height: 235)
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 28)
+        .onEnded { value in
+          let distance = value.translation
+          guard abs(distance.width) > abs(distance.height) else { return }
+          choose(distance.width > 0 ? 0 : 2)
+        })
   }
 
-  private func retry(_ reason: String?) -> some View {
-    OnboardingPage {
-      VStack(spacing: .ds.spacing.xl) {
-        Text(reason == nil ? "📡" : "🌎").font(.system(size: 66)).accessibilityHidden(true)
-        OnboardingHeading(
-          reason == nil ? "Download paused." : "Couldn’t add these languages.",
-          subtitle: reason ?? "English search still works offline.")
-        HStack(spacing: .ds.spacing.sm) {
-          Button("Later", action: controller.skipLanguages)
-            .buttonStyle(OnboardingSecondaryButtonStyle())
-          Button("Try again", action: controller.download)
-            .buttonStyle(OnboardingPrimaryButtonStyle())
-            .keyboardShortcut(.defaultAction)
+  private var flagRows: some View {
+    VStack(spacing: 2) {
+      ForEach(gallery.rows, id: \.lowerBound) { row in
+        HStack(spacing: 2) {
+          ForEach(row, id: \.self) { position in
+            let language = gallery.languages[position]
+            let distance = CGFloat(position - row.lowerBound) - CGFloat(row.count - 1) / 2
+            let active = hovered == language.id
+            Button {
+              choose(position)
+            } label: {
+              flag(language, size: 26)
+                .rotationEffect(.degrees(distance * 1.2))
+                .scaleEffect(active && !reduceMotion ? 1.2 : 1)
+                .frame(width: 44, height: 40)
+                .background(active ? Color.primary.opacity(0.08) : Color.clear, in: .circle)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .offset(y: 8 - 0.34 * distance * distance)
+            .accessibilityLabel(Text(verbatim: language.name))
+            .accessibilityHint("Show examples")
+            .help(language.name)
+            .onHover { hover(language, $0) }
+          }
         }
       }
+    }
+    .frame(height: 94)
+    .opacity(entered ? 1 : 0)
+    .offset(y: entered ? 0 : 12)
+  }
+
+  private func flag(_ language: OnboardingLanguage, size: CGFloat) -> some View {
+    Text(verbatim: language.flag)
+      .font(.system(size: size))
+      .fixedSize()
+      .shadow(color: .black.opacity(0.15), radius: 3, y: 4)
+      .matchedGeometryEffect(id: language.id, in: flags, properties: .position)
+      .id(language.id)
+  }
+
+  private func hover(_ language: OnboardingLanguage, _ active: Bool) {
+    guard active || hovered == language.id else { return }
+    withAnimation(reduceMotion ? nil : .easeOut(duration: .ds.motion.quick)) {
+      hovered = active ? language.id : nil
+    }
+  }
+
+  private func choose(_ position: Int) {
+    hovered = nil
+    withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
+      gallery.select(position)
     }
   }
 }

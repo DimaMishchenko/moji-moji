@@ -39,7 +39,7 @@ import Testing
   @Test func malformedAndMisroutedKeysAreRejectedWithoutDispatch() async throws {
     let inputs: [(EmojiSearchProvider, String)] = [
       (.openAI, ""), (.openAI, "sk-ant-fixture"), (.anthropic, "sk-proj-fixture"),
-      (.anthropic, "a\r\nb"), (.chatGPT, "fixture"), (.lexical, "fixture")
+      (.anthropic, "a\r\nb"), (.chatGPT, "fixture")
     ]
     for (provider, key) in inputs {
       await #expect(throws: EmojiSearchIssue(.rejectedCredential)) {

@@ -3,6 +3,9 @@
 # Moji Moji
 
 Press **Control-Command-Space**, type what you mean and press **Return** to insert an emoji on Mac.
+Keyword search works offline in 22 languages. The first two screens show examples in your Mac’s preferred languages.
+Optionally connect ChatGPT, OpenAI or Anthropic for additional suggestions.
+
 On first launch, grant full Accessibility access and choose whether to launch at login.
 Resume [setup](apps/MojiMoji/Documentation/Onboarding.md) from the menu bar at any time before you finish.
 To replay it later, open Settings → General and click Replay next to Onboarding.
@@ -24,12 +27,12 @@ Accessibility permissions. For a build without that identity, override `CODE_SIG
 
 ## Check changes
 
-- `scripts/check` runs strict Swift lint, package tests, model resource checks and offline benchmark replay.
-- `scripts/check --full` also verifies both models with Core ML. First [restore E5](scripts/emoji-models/README.md#restore-e5).
+- `scripts/check` runs strict Swift lint, both Swift packages’ tests, the language index check
+  and offline benchmark replay.
 - [`scripts/check-emoji-data`](scripts/check-emoji-data) fetches pinned Unicode and CLDR sources
   and compares a temporary build with the [bundled catalog](Sources/Emojis/Resources).
-- Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The first requires E5
-  and starts the app host, which can read the normal profile and register shortcuts. Use a disposable
+- Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The first
+  starts the app host, which can read the normal profile and register shortcuts. Use a disposable
   macOS account for hosted tests.
 
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
@@ -50,7 +53,12 @@ To preview an upgrade with `swift run emoji fetch latest --dry-run`, pass the
 Edit [product synonyms](apps/MojiMoji/Resources/emoji-search-aliases.json) separately.
 Keep the [Unicode notice](Sources/Emojis/Resources/Unicode-LICENSE.txt) with the catalog.
 
-[Search models](scripts/emoji-models/README.md) · [Benchmark](benchmark/README.md) · [Website](website/index.html)
+The picker and onboarding use the same [offline dictionary](dictionary/README.md).
+The app loads the Mac’s preferred language first and looks up other languages as needed.
+After replacing the Swift distribution in `dictionary/`, run `scripts/index-search-languages`
+to rebuild the language lookup table. Keep the matching packs and notices together.
+
+[Benchmark](benchmark/README.md) · [Website](website/index.html)
 
 The [ChatGPT mark](https://github.com/openai/sign-in-with-chatgpt-devkit/blob/main/assets/brand/chatgpt-button-black-21.svg)
 follows OpenAI’s [UI guidelines](https://developers.openai.com/siwc/ui-ux-guidelines)

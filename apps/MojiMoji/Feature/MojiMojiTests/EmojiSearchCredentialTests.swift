@@ -96,9 +96,6 @@ struct EmojiSearchCredentialTests {
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
     #expect(!(await model.save(" \n", provider: .openAI)))
-    #expect(!(await model.save("mock", provider: .lexical)))
-    #expect(!(await model.save("mock", provider: .miniLM)))
-    #expect(!(await model.save("mock", provider: .multilingual)))
     #expect(fixture.values.isEmpty)
     #expect(await model.save(" mock-luna \n", provider: .openAI))
     #expect(fixture.values[.openAI] == "mock-luna")
@@ -109,8 +106,8 @@ struct EmojiSearchCredentialTests {
     #expect(fixture.values.isEmpty)
   }
 
-  @Test(arguments: [EmojiSearchProvider.lexical, .miniLM, .multilingual, .chatGPT])
-  func otherSourcesNeverAccessAPIKeyStore(provider: EmojiSearchProvider) async {
+  @Test func chatGPTNeverAccessesTheAPIKeyStore() async {
+    let provider = EmojiSearchProvider.chatGPT
     let fixture = CredentialsFixture()
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })

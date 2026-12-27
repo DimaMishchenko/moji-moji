@@ -28,7 +28,7 @@ struct App: SwiftUI.App {
   private let usageStore: EmojiUsageStore
   private let systemShortcutMonitor = SystemShortcutMonitor()
   private let launchAtLogin: LaunchAtLogin
-  private let searchServices: EmojiSearchServices
+  private let searchServices = EmojiSearchServices()
   #if DEBUG
     @State private var didOpenVerificationWindow = false
     private var verificationLaunch: VerificationLaunch?
@@ -75,42 +75,21 @@ struct App: SwiftUI.App {
           let suite = AppIdentity.bundleID + ".verification." + directory.lastPathComponent
           let defaults = UserDefaults(suiteName: suite) ?? .standard
           launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
-          let model = try? EmojiMultilingualModelStore.live(
-            applicationSupportRoot: directory.appending(path: "models"))
           _settings = State(
             initialValue: AppSettings(
               defaults: defaults, prefix: "verification.settings",
-              credentialService: suite + ".search", credentialDirectory: directory,
-              multilingualModel: model))
+              credentialService: suite + ".search", credentialDirectory: directory))
           usageStore = EmojiUsageStore(
             defaults: defaults, storageKey: "verification.history",
             libraryDirectory: directory.appendingPathComponent("library"),
             preparesInBackground: true)
-          searchServices = Self.makeSearchServices(model: model)
           return
         }
       }
     #endif
     launchAtLogin = LaunchAtLogin()
     usageStore = EmojiUsageStore(preparesInBackground: true)
-    let model = try? EmojiMultilingualModelStore.live(
-      applicationSupportRoot: AppIdentity.applicationSupport.appending(path: "Models"))
-    _settings = State(initialValue: AppSettings(multilingualModel: model))
-    searchServices = Self.makeSearchServices(model: model)
-  }
-
-  private static func makeSearchServices(
-    model: EmojiMultilingualModelStore?
-  ) -> EmojiSearchServices {
-    EmojiSearchServices(
-      multilingualResourceDirectory: {
-        guard let model else { throw EmojiSearchIssue(.modelUnavailable) }
-        do {
-          return try await model.availableResourceDirectory()
-        } catch EmojiMultilingualModelStore.Failure.notInstalled {
-          throw EmojiSearchIssue(.modelNotInstalled)
-        }
-      })
+    _settings = State(initialValue: AppSettings())
   }
 
   var body: some Scene {
@@ -191,12 +170,6 @@ struct App: SwiftUI.App {
         PickerPerformance.mark("CatalogReady")
         await EmojiGlyph.prepareFirstPage()
       }
-      .task {
-        _ = try? await settings.multilingualModel?.availableResourceDirectory()
-      }
-      .onChange(of: settings.multilingualSearchEnabled) { _, enabled in
-        if !enabled { Task { await searchServices.releaseMultilingualResources() } }
-      }
       .onChange(of: settings.openShortcut, initial: true) { _, shortcut in
         systemShortcutMonitor.shortcut = shortcut
       }
@@ -221,7 +194,6 @@ struct App: SwiftUI.App {
     opening?.cancel()
     opening = nil
     sessionID = UUID()
-    if panel != nil { searchServices.endSession() }
     genmojiCapture?.cancel()
     genmojiCapture = nil
     panel?.close()
@@ -283,10 +255,9 @@ struct App: SwiftUI.App {
       contentSize: size,
       onClose: { frame in
         PickerPerformance.mark("Closed")
-        for source in searchModels { source.model.invalidate() }
+        for model in searchModels { model.invalidate() }
         guard sessionID == request else { return }
         deliveryNotice.prepare(.inPicker(frame, anchor: appKitAnchor), recipient: recipient)
-        searchServices.endSession()
         searchStore.clearQuery()
         self.panel = nil
       }
@@ -316,7 +287,6 @@ struct App: SwiftUI.App {
           copy(selection)
         },
         searchModels: searchModels,
-        onClearQuery: searchServices.clearQuery,
         onOpenSettings: { page, destination in
           guard request == sessionID else { return }
           openSettings(page: page, destination: destination)
@@ -632,12 +602,7 @@ struct App: SwiftUI.App {
                 x: anchor.midX, y: anchor.minY, width: 1, height: anchor.height),
               onFinish: restoreSettingsAfterGenmoji)
           },
-          searchServices: searchServices,
-          onRemoveMultilingualModel: {
-            await searchServices.releaseMultilingualResources()
-            try await settings.multilingualModel?.remove()
-            settings.pickerHints.snoozeRecommendation(.multilingual)
-          }))
+          searchServices: searchServices))
       window.center()
       settingsWindow = window
     }

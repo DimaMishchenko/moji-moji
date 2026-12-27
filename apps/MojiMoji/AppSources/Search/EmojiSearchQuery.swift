@@ -2,8 +2,8 @@ import Foundation
 
 nonisolated enum EmojiSearchQuery {
   static let maximumCharacters = 256
-  static let maximumUnicodeScalars = EmojiSearchInput.maximumUnicodeScalars
-  static let maximumUTF8Bytes = EmojiSearchInput.maximumUTF8Bytes
+  static let maximumUnicodeScalars = 2_000
+  static let maximumUTF8Bytes = 8_000
 
   static func accepts(_ query: String) -> Bool {
     // UTF-8 bytes bound both the scalar and grapheme counts. This covers most edits.

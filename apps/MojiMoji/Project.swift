@@ -13,7 +13,8 @@ let project = Project(
   name: "MojiMoji",
   organizationName: "dimasike",
   packages: [
-    .package(path: "../../")
+    .package(path: "../../"),
+    .package(path: "../../dictionary")
   ],
   targets: [
     .target(
@@ -38,8 +39,7 @@ let project = Project(
           "CFBundleDisplayName": .string("$(PRODUCT_NAME)"),
           "NSHumanReadableCopyright": .string("Copyright © 2026 Dmytro Mishchenko"),
           "LSUIElement": .boolean(true),
-          "LSApplicationCategoryType": .string("public.app-category.utilities"),
-          "EmojiMultilingualDownloadDescriptor": .string("multilingual-download")
+          "LSApplicationCategoryType": .string("public.app-category.utilities")
         ]
       ),
       buildableFolders: [
@@ -48,6 +48,7 @@ let project = Project(
       ],
       dependencies: [
         .package(product: "DesignSystem"),
+        .package(product: "EmojiDictionary"),
         .package(product: "Emojis"),
         .target(name: "AccessibilitySupport")
       ],

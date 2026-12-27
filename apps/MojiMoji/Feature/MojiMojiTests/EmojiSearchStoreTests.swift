@@ -302,9 +302,10 @@ import Testing
     let store = EmojiSearchStore()
     #expect(Set(store.results(for: "phone off").map(\.value)) == ["📵", "📴"])
     #expect(Set(store.results(for: "tears of joy").map(\.value)).isSuperset(of: ["😂", "😹"]))
-    for query in ["good morning", "good-morning", ":good_morning:"] {
-      #expect(store.results(for: query).map(\.value) == ["🌅"])
+    for query in ["good morning", "good-morning"] {
+      #expect(store.results(for: query, limit: 3).map(\.value) == ["🌅", "👋", "☕"])
     }
+    #expect(store.results(for: ":good_morning:").map(\.value) == ["🌅"])
   }
 
   @Test func typingInsideALongerNameKeepsEveryMatchingFamily() {
@@ -333,8 +334,8 @@ import Testing
     #expect(!store.results(for: "cat food").contains { ["🍔", "🍕", "🌽"].contains($0.value) })
     #expect(store.results(for: "black dog").first?.value == "🐕")
     #expect(store.results(for: "green drink").map(\.value) == ["🍵"])
-    #expect(store.results(for: "quiet moment").contains { $0.value == "🤫" })
-    #expect(store.strongResults(for: "quiet moment").isEmpty)
+    #expect(store.strongResults(for: "quiet moment").first?.value == "🕯️")
+    #expect(store.results(for: "wrong group chat").map(\.value) == ["🫠", "🫣"])
     #expect(store.results(for: "flag").count > 200)
   }
 
@@ -372,7 +373,7 @@ import Testing
     }
     #expect(store.strongResults(for: "anim").contains { $0.value == "🌸" })
     #expect(store.strongResults(for: "slee").contains { $0.value == "😴" })
-    #expect(store.results(for: "greet").map(\.value) == ["👋"])
+    #expect(store.results(for: "greet").map(\.value) == ["👋", "👊"])
     #expect(!store.results(for: "than").contains { $0.value == "🧞" })
     #expect(store.strongResults(for: "haert").first?.value == "❤️")
   }
@@ -405,13 +406,15 @@ import Testing
   @Test func commonQueriesKeepUsefulBreadthWithoutUnrelatedFamilies() {
     let store = EmojiSearchStore()
     let cats = store.results(for: "cat").map(\.value)
-    #expect(cats.prefix(3) == ["🐈", "🐱", "🐈‍⬛"])
+    #expect(cats.prefix(3) == ["🐈", "🐱", "😺"])
+    #expect(cats.prefix(6).contains("🐈‍⬛"))
     #expect(Set(cats).isSuperset(of: ["😺", "😸", "😹", "😻", "😼", "😽", "🙀", "😿", "😾"]))
     #expect(Set(cats).isDisjoint(with: ["⌛", "⏳", "✂️", "💇", "🪚", "💅"]))
     #expect(store.results(for: "black cat").map(\.value) == ["🐈‍⬛"])
     #expect(store.results(for: "cat face").first?.value == "🐱")
     #expect(store.results(for: "black dog").first?.value == "🐕")
     #expect(store.results(for: "hi").map(\.value) == ["👋"])
+    #expect(store.results(for: "zzzzzz").first?.value == "💤")
     #expect(store.results(for: "-1").map(\.value) == ["👎"])
     #expect(!store.results(for: "cake").contains { ["🦯", "☕", "🧑‍🦯"].contains($0.value) })
     #expect(!store.results(for: "apple").contains { $0.value == "🍍" })
@@ -437,22 +440,28 @@ import Testing
     for (query, expected) in [
       ("bonjour", "👋"), ("привіт", "👋"), ("hola", "👋"), ("こんにちは", "👋"),
       ("merci", "🙏"), ("дякую", "🙏"), ("thank you", "🙏"),
-      ("yes", "👍"), ("yep", "👍"), ("так", "👍"), ("nope", "👎"), ("wow", "🤩"),
-      ("car", "🚗"), ("moon", "🌙"), ("puppy", "🐶"), ("кава", "☕"),
+      ("yep", "👍"), ("так", "👍"), ("nope", "👎"),
+      ("car", "🚗"), ("puppy", "🐶"), ("кава", "☕"),
       ("rain", "🌧️"), ("snowing", "🌨️"), ("bike", "🚲"), ("us flag", "🇺🇸"),
-      ("work", "💼"), ("smiel", "😊"), ("haert", "❤️")
+      ("smiel", "😊"), ("haert", "❤️")
     ] {
       #expect(store.strongResults(for: query).first?.value == expected, "\(query)")
     }
+    for (query, choices) in [
+      ("yes", ["🙂‍↕️", "👍"]), ("wow", ["😮", "🤩"]), ("moon", ["🌕", "🌙"]),
+      ("work", ["💻", "💼"]), ("under review", ["👀", "⏳"])
+    ] {
+      #expect(store.strongResults(for: query).prefix(2).map(\.value) == choices, "\(query)")
+    }
   }
 
-  @Test func completeMorningGreetingsExcludeIncidentalKeywords() {
+  @Test func completeMorningGreetingsLeadWithSunrise() {
     let store = EmojiSearchStore()
     for query in [
       "good morning", "buenos días", "buenos dias", "Guten Morgen", "доброе утро",
       "おはよう", "早上好", "صباح الخير"
     ] {
-      #expect(store.results(for: query).map(\.value) == ["🌅"], "\(query)")
+      #expect(store.results(for: query).first?.value == "🌅", "\(query)")
     }
   }
 
@@ -473,7 +482,7 @@ import Testing
       ("emoji for the “red heart” heading", ["❤️"]),
       ("heart", ["❤️"]), ("anime", ["🌸", "🍥"]), ("soft spring vibe", ["🌸"]),
       ("winter aesthetic", ["❄️"]), ("rizz", ["😉", "😏"]),
-      ("approved", ["✅"]), ("pending", ["⏳"]), ("under review", ["⏳"]),
+      ("approved", ["✅"]), ("pending", ["⏳"]), ("under review", ["👀"]),
       ("lmao", ["😂"]), ("crying laughing", ["😂"]), ("laughing with tears", ["😂"]),
       ("subtle celebration", ["✨"])
     ]
@@ -499,7 +508,7 @@ import Testing
       ("ice, snow and rain", "ice, snow and rain"),
       ("A cat's  favorite meal", "A cat's  favorite meal")
     ] {
-      #expect(EmojiSearchNormalization.localModelInput(query) == expected)
+      #expect(EmojiSearchNormalization.originalSubject(query) == expected)
       #expect(
         EmojiSearchNormalization.searchQuery(query) == EmojiSearchNormalization.normalize(expected))
     }
@@ -714,6 +723,17 @@ import Testing
 
     #expect(results.first?.id == "1F600")
     #expect(results.first?.displayName == "Café")
+  }
+
+  @Test func bundledNamesAreSearchableInEveryCatalogLocale() throws {
+    let store = EmojiSearchStore()
+    let catalog = try Emojis.searchIndex()
+    let rainbow = try #require(catalog.entries.first { $0.value == "🌈" })
+    #expect(!catalog.availableLocaleIdentifiers.isEmpty)
+    for locale in catalog.availableLocaleIdentifiers {
+      let label = try #require(rainbow.localizations.first { $0.localeIdentifier == locale })
+      #expect(store.results(for: label.name).contains { $0.id == rainbow.id.rawValue }, "\(locale)")
+    }
   }
 
   @Test func multilingualTokensAreIncludedInSearch() {

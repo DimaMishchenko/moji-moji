@@ -11,7 +11,6 @@ nonisolated struct EmojiSearchIssue: Error, Sendable, Equatable {
     case offline
     case timedOut
     case inputTooLong
-    case modelNotInstalled
     case modelUnavailable
     case malformedResponse
     case refusal

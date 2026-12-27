@@ -1,0 +1,25 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h:h}"
+
+if (( $# > 1 )) || [[ -n "${1:-}" && "$1" != --check ]]; then
+  print -u2 'Usage: scripts/index-search-languages [--check]'
+  exit 2
+fi
+
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+source_dir=dictionary/Sources/EmojiDictionary
+resource=apps/MojiMoji/Resources/emoji-languages.bin
+swiftc -O -whole-module-optimization -module-cache-path "$build/Modules" \
+  "$source_dir"/*.swift apps/MojiMoji/AppSources/Search/EmojiLanguageHints.swift \
+  scripts/emoji-languages/main.swift -o "$build/index"
+"$build/index" "$source_dir/Resources" "$build/emoji-languages.bin"
+if [[ "${1:-}" == --check ]]; then
+  if ! cmp -s "$build/emoji-languages.bin" "$resource"; then
+    print -u2 'Search languages changed. Run scripts/index-search-languages to refresh the index.'
+    exit 1
+  fi
+else
+  cp "$build/emoji-languages.bin" "$resource"
+fi

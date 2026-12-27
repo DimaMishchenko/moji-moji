@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 enum PickerHint: Hashable {
-  case recommendation(PickerRecommendation)
+  case recommendCloud
   case repair(PickerRepair)
   case reviewConnections([PickerRepair])
   case genmoji
@@ -17,7 +17,7 @@ enum PickerHint: Hashable {
   var dismissalHelp: String? {
     switch self {
     case .reload: nil
-    case .recommendation: "Hide this suggestion for 30 days"
+    case .recommendCloud: "Hide this suggestion for 30 days"
     case .repair, .reviewConnections: "Hide for 24 hours"
     case .genmoji, .retryDeletion: "Dismiss"
     }
@@ -26,12 +26,10 @@ enum PickerHint: Hashable {
   fileprivate var content: (text: String, symbol: String, tone: PickerHintView.Tone, action: String)
   {
     switch self {
-    case .recommendation(.cloud):
+    case .recommendCloud:
       return (
         "Try ChatGPT, OpenAI or Anthropic for more matches.", "sparkles", .suggestion, "Set Up…"
       )
-    case .recommendation(.multilingual):
-      return ("Search in more languages, even offline.", "globe", .language, "Set Up…")
     case .reviewConnections(let repairs):
       return (
         "\(repairs.count) cloud connections paused", "pause.circle",

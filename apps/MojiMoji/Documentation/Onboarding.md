@@ -6,24 +6,24 @@ step. The regular picker and Settings use the same local preferences and connect
 
 ## Order
 
-1. **Find the emoji you mean.** Open with a wave. The hand lands in the first result for
-   “hello”. One second later, cycle through cat, trees, rizz, aww, ship it and hello.
-   Give each example 1.6 seconds, restarting the timer on any manual pick. Pause while
-   the window is out of sight. Use system emoji. Continue requires no typing.
-2. **Permission.** Check live Accessibility access. When full access is missing, stop here.
+1. **Find the emoji you mean.** The wave lands on a greeting in the first supported Mac
+   language. In English, show “hello”, “cat”, “chef” → “chef’s kiss”, “things that fly” and
+   “group chat” → “wrong group chat”. Use the offline picker dictionary. Pause rotation on
+   manual selection or while the window is hidden. VoiceOver and Reduce Motion use still
+   examples. Continue requires no typing.
+2. **Languages.** Show all languages. Put a preferred non-English language in the center
+   when available. Fill gaps with English, Spanish and Japanese. Choose a flag or side
+   card to swap it into the center. Click the center card to cycle its examples. Back
+   returns to the search demo. Browsing leaves the Mac and picker preferences alone.
+3. **Permission.** Check live Accessibility access. When full access is missing, stop here.
    Preview the steps on macOS 27.3 and later. Open System Settings only from the user's
    action and show the companion window beside it.
-3. **On this Mac.** Show permission, on-device search and launch at login. The login switch
-   suggests On for a new registration. Preserve an earlier version’s configured state,
-   including a disabled login item. Save edits and apply them only on Continue. Respect
-   later changes in Login Items. Never register on launch, on a permission grant or
+4. **On this Mac.** Show permission, offline keyword search and launch at login. Suggest
+   On for a new registration. Respect an existing login choice, including Off.
+   Apply edits only on Continue and respect later changes in Login Items.
+   Never register on launch, on a permission grant or
    on opening the checklist. A failed or pending registration offers a way to continue
    without it. General changes the registration directly after setup.
-4. **Languages.** Offer the offline pack when a preferred language other than English is
-   present and the pack is missing. Use preferred languages for examples when possible.
-   Show the download size before starting. Cancel returns to the offer. Continue in background
-   advances immediately. Only a verified install can enable the model. Installed models
-   contribute to the same ranked list as names, keywords and bundled English search.
 5. **Cloud search.** The offline examples introduce ChatGPT, OpenAI API and Anthropic API.
    Keep it local appears only here. Skip this offer when a provider is already enabled.
    Show “You may have free API credits” on both API forms before the user opens details.
@@ -40,19 +40,19 @@ step. The regular picker and Settings use the same local preferences and connect
    available throughout. The shortcut stays inside setup until the farewell ends or
    the window closes.
 
-Choosing Keep it local or skipping the language pack suppresses the matching picker
-suggestion. Both options remain available in Settings → Search.
+All 22 search languages ship in the app. No connection or download is required. Choosing Keep it local
+suppresses cloud suggestions in the picker. Cloud search remains available in Settings → Search.
 
 ## Opening and finishing
 
 Play the entrance on a fresh welcome screen and on explicit replay. Five emoji
 fan out around 👋. A ripple reveals the window, and the hand settles into the search
 preview. Choosing a term or continuing ends the entrance immediately. Back and Continue
-Setup return directly to the examples when the welcome screen has already appeared.
+Setup return to the saved screen without repeating the wave in the same session.
 
 After setup, choose Settings → General → Onboarding → Replay… to see the tour again.
 Replay keeps the completed checkpoint on disk and starts a temporary walkthrough.
-Check the current grant, installed language pack and enabled providers as usual.
+Check the current grant and enabled providers as usual.
 Closing a replay returns the shortcut to normal. Quitting during replay keeps setup
 complete on next launch. Explicit changes to settings still apply.
 
@@ -124,13 +124,11 @@ reports full access.
 
 | Interruption | Resume |
 | --- | --- |
-| Before the first Continue | Show the examples. Only a fresh launch replays the wave. |
+| Search demo | Show the greeting. Only a fresh launch replays the wave. |
+| Language gallery | Reopen the gallery using current Mac preferences. |
 | Permission, guide, denial or limited access | Show the permission request. Recheck access without opening Settings or replaying a prompt. |
 | Permission repair during setup | Resume the saved step. A first grant returns to On this Mac. |
 | Checklist, explanation or Login Items | Show the checklist with the saved choice and live service status. |
-| Language offer | Recheck preferred languages and installed files. Skip when no longer relevant. |
-| Foreground download | Continue the live operation in the same process. After a quit, use a verified pack or offer retry. Never invent a progress percentage. |
-| Background download | Keep the later step. A quit can interrupt the transfer. Search settings can start it again. |
 | Cloud intro | Show the three destinations and Keep it local. |
 | Model comparison, sign-in or incomplete browser exchange | Restore the last confirmed recommendation. Cancel unfinished authorization and require a new click to start it again. |
 | Model alternative or no eligible model | Recheck the authorized model list. Ask before changing models or accounts. |
@@ -140,8 +138,8 @@ reports full access.
 | Shortcut practice or open practice picker | Restore practice with the current shortcut. Clear pressed keys, query and selection. |
 | Successful first pick, including during the tip or exit | Launch quietly in the menu bar. Repair a later revocation without repeating the tour or posting an insertion. |
 
-The versioned defaults record contains only step, language decision, cloud route, account
-reference and model choice. Missing or unknown records start at the introduction. Login
+The versioned defaults record contains only step, cloud route, account reference and
+model choice. Missing or unknown records start at the introduction. Login
 choice, registration-specific usage acknowledgement and provider settings have their own
 storage. Never persist a permission verdict, text, search, clipboard item, secret, callback,
 pressed key or practice selection in onboarding state. Reinstalling the app can leave
@@ -149,16 +147,15 @@ preferences, Keychain entries and system grants intact. Recheck each independent
 
 Search selected text defaults on in General. Each provider’s info button explains what gets
 sent, including selected text and edits. The connection buttons include a VoiceOver hint.
-The grant belongs to that account or exact key.
-Changing its model or speed preserves the grant. An older typed-only connection retains
-its scope until explicitly enabled again or reconnected.
+Only share selected text with the approved account or exact key. Changing the model
+or speed preserves that grant.
 
 ## Cloud setup
 
 For a new or replacement API key, show two choices with estimated prices per 1,000 requests.
 Start with Haiku 5.5 or Luna for low cost. Offer Sonnet 5.6 or Sol for more accurate results.
 Validate the choice before saving the key. A saved key keeps its model and any supported speed.
-Anthropic always uses Standard. Restoring a previous Fast selection keeps the model and key.
+Anthropic always uses Standard.
 
 For ChatGPT, offer Luna and Sol. Check the signed-in account’s available models and ask before switching.
 Keep ChatGPT off until the first usage notice is acknowledged for that registration.

@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
-RUN_SHA = "6ee76a86fcffc55a3ff92a9061d2543e799a094f97d0a6001471c8ed5d1b6b79"
+RUN_SHA = "c7fbfa5eb15bb8546b5d719e231ce9998091952d584225a40d85e0cf9b27b3ed"
 REPLACEMENTS = {(system, case) for system in ("astra_default", "astra_fast") for case in ("D11", "B01")}
 WARMUPS = ("violet", "ice skating", "an invitation to dinner", "bonjour")
 RATE_KEYS = ("uncached", "output", "cached", "write_30m", "write_12h")
@@ -234,15 +234,17 @@ def load():
     files = {k: checked(DATA / k, sha) for k, sha in run["inputs"].items()}
     catalog = Catalog(json.loads(checked(DATA / "emojis.json.gz", run["catalog_sha256"])))
     cases, sources = panel(files, catalog)
-    local = json.loads(files["local.json.gz"])
-    require(local["freeze_sha256"] == run["freeze_sha256"] and local["native"]["revision"] == run["revision"],
-            "Native plan drift")
-    require(all(local["host"][k] == v for k, v in run["host"].items()), "Different client host")
+    exact = json.loads(files["exact.json.gz"])
+    require(exact["freeze_sha256"] == run["freeze_sha256"] and exact["native"]["revision"] == run["revision"],
+            "Keyword plan drift")
+    require(all(exact["host"][k] == v for k, v in run["host"].items()), "Different client host")
+    require(exact["native"]["systems"].keys() == {"exact"} and all(r["system"] == "exact" for r in exact["attempts"]),
+            "Unexpected keyword control")
     cloud = billed_calls(files["openai.jsonl.gz"], run["original_receipt"], run["profiles"])
     fixed = billed_calls(files["replacements.jsonl"], run["replacement_receipt"], run["profiles"])
-    systems = [*local["native"]["systems"], *run["profiles"]]
-    require(set(systems) == run["names"].keys() and len(systems) == 12, "Unexpected settings")
-    calls = combine(cases, systems, local["attempts"] + cloud, fixed)
+    systems = ["exact", *run["profiles"]]
+    require(set(systems) == run["names"].keys() and len(systems) == 10, "Unexpected settings")
+    calls = combine(cases, systems, exact["attempts"] + cloud, fixed)
     billing = dict(prior_nusd=run["prior_nusd"], original_nusd=run["original_receipt"]["cost_nusd"],
                    replacement_nusd=run["replacement_receipt"]["cost_nusd"])
     billing["combined_nusd"] = sum(billing.values())

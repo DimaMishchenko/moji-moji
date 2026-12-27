@@ -278,7 +278,7 @@ struct EmojiOnlineIsolationTests {
         calls.withLock { $0.isEmpty ? "original-key" : "replacement-key" }
       }, openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0))
     let model = try #require(
-      services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?.model)
+      services.models(settings: settings, prefilled: true).first { $0.provider == .openAI })
     await model.request(query: "cat", localeIdentifier: "en")
     #expect(model.matches(for: "cat", localeIdentifier: "en").first?.value == "🐱")
     await model.request(query: "cats", localeIdentifier: "en")
@@ -293,7 +293,7 @@ struct EmojiOnlineIsolationTests {
       EmojiSearchConnection(apiKey: "replacement-key", provider: .openAI))
     reopened.enable(replacement)
     let approved = try #require(
-      services.models(settings: reopened, prefilled: true).first { $0.provider == .openAI }?.model)
+      services.models(settings: reopened, prefilled: true).first { $0.provider == .openAI })
     await approved.request(query: "cat", localeIdentifier: "en")
     #expect(calls.withLock { $0 } == ["Bearer original-key", "Bearer replacement-key"])
   }
@@ -341,25 +341,24 @@ struct EmojiOnlineIsolationTests {
         return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
       }, readKey: { _, provider in "\(provider.rawValue)-key" })
     let sources = services.models(settings: settings, prefilled: true)
-      .filter { $0.provider.isOnline }
     #expect(sources.map(\.provider) == [.chatGPT, .openAI, .anthropic])
     let tasks = sources.map { source in
-      Task { await source.model.request(query: "science", localeIdentifier: "en") }
+      Task { await source.request(query: "science", localeIdentifier: "en") }
     }
     let deadline = ContinuousClock.now + .seconds(5)
     while await paused.count < 3 && ContinuousClock.now < deadline {
       try? await Task.sleep(for: .milliseconds(5))
     }
     #expect(await paused.count == 3)
-    #expect(sources.allSatisfy { $0.model.isLoading })
+    #expect(sources.allSatisfy { $0.isLoading })
     await paused.release()
     for task in tasks { await task.value }
     func firstResults() -> [String?] {
-      sources.map { $0.model.matches(for: "science", localeIdentifier: "en").first?.value }
+      sources.map { $0.matches(for: "science", localeIdentifier: "en").first?.value }
     }
     #expect(firstResults() == ["🔬", "🧬", "👩‍🔬"])
     for source in sources {
-      await source.model.request(query: "science", localeIdentifier: "en")
+      await source.request(query: "science", localeIdentifier: "en")
     }
     #expect(await paused.count == 3)
     #expect(firstResults() == ["🔬", "🧬", "👩‍🔬"])
@@ -371,7 +370,7 @@ struct EmojiOnlineIsolationTests {
     #expect(firstResults() == [nil, nil, "👩‍🔬"])
     #expect(!settings.sharesPrefill(with: .chatGPT))
     #expect(
-      services.models(settings: settings, prefilled: true).filter { $0.provider.isOnline }
+      services.models(settings: settings, prefilled: true)
         .map(\.provider) == [.anthropic])
   }
 
@@ -380,7 +379,7 @@ struct EmojiOnlineIsolationTests {
     let directory = FileManager.default.temporaryDirectory.appending(path: service)
     let storage = ChatGPTAccounts.Storage.keychain(service: service, directory: directory)
     defer {
-      for provider in EmojiSearchProvider.online {
+      for provider in EmojiSearchProvider.allCases {
         try? EmojiKeychain(service: service, account: provider.rawValue).write(nil)
       }
       try? FileManager.default.removeItem(at: directory)
@@ -442,15 +441,15 @@ struct EmojiOnlineIsolationTests {
       if provider == .chatGPT {
         settings.configureTestConnections([])
         settings.enable(EmojiSearchConnection(chatGPTAccount: UUID()))
-        #expect(!services.models(settings: settings).contains { $0.provider.isOnline })
+        #expect(services.models(settings: settings).isEmpty)
         continue
       }
       settings.configureTestConnections([])
       let key = provider == .openAI ? "openai-fixture" : "anthropic-fixture"
       settings.enable(try #require(EmojiSearchConnection(apiKey: key, provider: provider)))
-      let sources = services.models(settings: settings).filter { $0.provider.isOnline }
+      let sources = services.models(settings: settings)
       #expect(sources.map(\.provider) == [provider])
-      let model = try #require(sources.first?.model)
+      let model = try #require(sources.first)
       await model.request(query: "science", localeIdentifier: "en")
       switch provider {
       case .anthropic:
@@ -463,7 +462,7 @@ struct EmojiOnlineIsolationTests {
     #expect(reads == [.openAI, .anthropic, .openAI])
   }
 
-  @Test(arguments: EmojiSearchProvider.online)
+  @Test(arguments: EmojiSearchProvider.allCases)
   func lateCompletionCannotRestoreResultsOrRestartAfterProviderSwitch(
     provider: EmojiSearchProvider
   ) async throws {
@@ -492,7 +491,7 @@ struct EmojiOnlineIsolationTests {
       },
       readKey: { _, _ in "fixture-key" })
     let model = try #require(
-      services.models(settings: settings).first { $0.provider == provider }?.model)
+      services.models(settings: settings).first { $0.provider == provider })
     let first = Task { await model.request(query: "coffee", localeIdentifier: "en") }
     let deadline = ContinuousClock.now + .seconds(5)
     while await paused.count == 0 && ContinuousClock.now < deadline {
@@ -508,7 +507,7 @@ struct EmojiOnlineIsolationTests {
     #expect(model.matches(for: "coffee", localeIdentifier: "en").isEmpty)
     await model.request(query: "coffee", localeIdentifier: "en")
     #expect(await paused.count == 1)
-    let result = model.result(for: "coffee", localeIdentifier: "en", provider: provider)
+    let result = model.result(for: "coffee", localeIdentifier: "en")
     #expect(!result.isPending && !result.isLoading && result.matches.isEmpty)
   }
 

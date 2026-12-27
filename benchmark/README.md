@@ -1,8 +1,16 @@
 # Emoji Match 0.2.3
 
-A frozen comparison of 12 provider settings at [`b85caf3`](data/run.json). Each returned up to
-six results for [232 searches](data/cases.csv). The [scores](results/scores.csv) measure those
-responses before picker filtering. They describe the recorded versions and hardware.
+This subset of the [frozen run](data/run.json) at `b85caf3` compares nine OpenAI settings
+and an [exact keyword control](data/exact.json.gz) on [232 searches](data/cases.csv).
+The [scores](results/scores.csv) measure up to six results before picker filtering.
+The control used CLDR 49 names and whole search tokens across all bundled locales.
+Its score applies only to the December 22, 2026 implementation.
+
+The manifest records the original benchmark commit and checksums under `source`.
+The control keeps all four warm-ups and 232 measurements with their original timings.
+The cloud journals, receipts and answer key are unchanged. Replay recomputes ranks,
+budget steps and comparisons for the retained settings. The `results` checksums cover
+the eight [scoring tables](test_benchmark.py) before export adds the `failures` column.
 
 ## Replay offline
 
@@ -24,8 +32,8 @@ by the original Unicode validator have [replacement records](data/replacements.j
 The [extended results](results/with-anthropic.csv) keep the four Claude releases shown in
 the [main model menu](../apps/MojiMoji/AppSources/Search/CloudModelGroups.swift) for the test
 key, with no saved selection. Releases under Older models are excluded. Replay the
-[standard-speed journals](data/anthropic) alongside the nine OpenAI settings and three
-local search methods from the `benchmark` directory.
+[standard-speed journals](data/anthropic) alongside the nine OpenAI settings and the
+keyword control from the `benchmark` directory.
 
 ```sh
 python3 -B benchmark.py data/anthropic/*.jsonl.gz

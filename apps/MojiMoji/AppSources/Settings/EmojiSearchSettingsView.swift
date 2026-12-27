@@ -3,7 +3,6 @@ import SwiftUI
 
 enum EmojiSearchSettingsDestination: Hashable {
   case cloud
-  case multilingual
   case repairs([PickerRepair])
 }
 
@@ -29,17 +28,14 @@ struct EmojiSearchSettingsView: View {
   @State private var anthropic: EmojiSearchCredentialModel
   @State private var showingCloudInfo = false
   private let searchServices: EmojiSearchServices
-  private let onRemoveMultilingualModel: () async throws -> Void
 
   init(
     settings: AppSettings, destination: Binding<EmojiSearchSettingsDestination?>,
-    searchServices: EmojiSearchServices,
-    onRemoveMultilingualModel: @escaping () async throws -> Void
+    searchServices: EmojiSearchServices
   ) {
     self.settings = settings
     self.searchServices = searchServices
     self._destination = destination
-    self.onRemoveMultilingualModel = onRemoveMultilingualModel
     _chatGPT = State(initialValue: ChatGPTSettingsModel(settings: settings))
     let credentials = EmojiSearchCredentials.keychain(service: settings.searchCredentialService)
     _openAI = State(
@@ -53,69 +49,51 @@ struct EmojiSearchSettingsView: View {
   }
 
   var body: some View {
-    ScrollViewReader { proxy in
-      searchForm
-        .onChange(of: destination, initial: true) { _, target in
-          guard let target else { return }
-          destination = nil
-          if case .repairs(let requested) = target, requested.count == 1 {
-            guidance = nil
-            connection = requested[0].provider
-          } else {
-            connection = nil
-            guidance = target
-            proxy.scrollTo(
-              target == .multilingual
-                ? EmojiSearchSettingsDestination.multilingual : .cloud, anchor: .center)
-          }
+    searchForm
+      .onChange(of: destination, initial: true) { _, target in
+        guard let target else { return }
+        destination = nil
+        if case .repairs(let requested) = target, requested.count == 1 {
+          guidance = nil
+          connection = requested[0].provider
+        } else {
+          connection = nil
+          guidance = target
         }
-    }
-    .planUsageNotice(chatGPT, active: connection == nil)
-    .sheet(item: $connection) { provider in
-      connectionSettings(provider)
-    }
-    .task {
-      await openAI.refreshConnection(.openAI, settings: settings)
-      await anthropic.refreshConnection(.anthropic, settings: settings)
-    }
-    .task(id: settings.onlineProviders.contains(.chatGPT)) {
-      chatGPT.cancel()
-      await chatGPT.refresh()
-    }
-    .onDisappear { chatGPT.cancel() }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { event in
-      if (event.object as? NSWindow)?.identifier == MojiMojiSettingsView.windowIdentifier {
-        connection = nil
-        guidance = nil
+      }
+      .planUsageNotice(chatGPT, active: connection == nil)
+      .sheet(item: $connection) { provider in
+        connectionSettings(provider)
+      }
+      .task {
+        await openAI.refreshConnection(.openAI, settings: settings)
+        await anthropic.refreshConnection(.anthropic, settings: settings)
+      }
+      .task(id: settings.onlineProviders.contains(.chatGPT)) {
         chatGPT.cancel()
+        await chatGPT.refresh()
       }
-    }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
-      event in
-      if (event.object as? NSWindow)?.identifier == MojiMojiSettingsView.windowIdentifier,
-        !chatGPT.isBusy, !chatGPT.isLoadingModels
-      {
-        Task { await chatGPT.refresh() }
+      .onDisappear { chatGPT.cancel() }
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) {
+        event in
+        if (event.object as? NSWindow)?.identifier == MojiMojiSettingsView.windowIdentifier {
+          connection = nil
+          guidance = nil
+          chatGPT.cancel()
+        }
       }
-    }
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
+        event in
+        if (event.object as? NSWindow)?.identifier == MojiMojiSettingsView.windowIdentifier,
+          !chatGPT.isBusy, !chatGPT.isLoadingModels
+        {
+          Task { await chatGPT.refresh() }
+        }
+      }
   }
 
   private var searchForm: some View {
     Form {
-      Section("Local") {
-        if guidance == .multilingual, settings.canRecommendMultilingual {
-          hint(
-            "Search offline in more languages with one download.", symbol: "globe", tone: .language)
-        }
-        EmojiMultilingualModelSettings(
-          settings: settings,
-          onDownload: {
-            if guidance == .multilingual { guidance = nil }
-            settings.downloadMultilingualModel()
-          }, onRemove: onRemoveMultilingualModel
-        )
-      }
-      .id(EmojiSearchSettingsDestination.multilingual)
       Section {
         if guidance == .cloud {
           hint("Sign in or add an API key for more matches.", symbol: "sparkles", tone: .suggestion)
@@ -123,7 +101,7 @@ struct EmojiSearchSettingsView: View {
           let names = pending.map(\.provider.shortName).formatted(.list(type: .and))
           hint("Search is paused for \(names).", symbol: "pause.circle", tone: .warning)
         }
-        ForEach(EmojiSearchProvider.online) { provider in
+        ForEach(EmojiSearchProvider.allCases) { provider in
           providerRow(provider)
         }
       } header: {
@@ -137,9 +115,8 @@ struct EmojiSearchSettingsView: View {
           .help("Cloud search, privacy and costs")
           .popover(isPresented: $showingCloudInfo) {
             VStack(alignment: .leading, spacing: .ds.spacing.sm) {
-              Text(
-                "Providers receive your searches, language, selected text and edits."
-              )
+              Text("Keyword search works offline.")
+              Text("Enabled providers receive your searches, language, selected text and edits.")
               Text("ChatGPT uses your plan or credits. OpenAI and Anthropic charge for API use.")
             }
             .font(.ds.body)
@@ -149,7 +126,6 @@ struct EmojiSearchSettingsView: View {
           }
         }
       }
-      .id(EmojiSearchSettingsDestination.cloud)
       if settings.unconfirmedChatGPTSignOut {
         Section {
           Text(

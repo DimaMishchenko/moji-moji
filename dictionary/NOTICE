@@ -1,0 +1,55 @@
+Emoji Dictionary
+Copyright 2026 Dmytro Mishchenko and Emoji Dictionary contributors
+
+The contributors license their rights in the original code, editorial material
+and synthetic evaluation cases under the Apache License, Version 2.0. AI
+systems wrote and reviewed vocabulary, explanations, examples and test cases.
+Source links document usage or technical context. Linked works and emoji
+artwork belong to their respective owners. The project includes no vendor
+font or rendered emoji artwork.
+
+Unicode Emoji 18.0, Unihan 18.0 and CLDR 49.0 annotations and territory names
+are used under the Unicode License v3. See licenses/Unicode-Data.txt and
+licenses/CLDR.txt. The project modifies and combines those data for lookup.
+https://www.unicode.org/emoji/
+https://www.unicode.org/reports/tr38/
+https://github.com/unicode-org/cldr-json
+
+The shortcode data use GitHub's gemoji 4.1.0, copyright 2019 GitHub, Inc.,
+under the MIT license. See licenses/gemoji.txt.
+https://github.com/github/gemoji
+
+The shared everyday aliases are adapted from Moji Moji's emoji search
+vocabulary by Dmytro Mishchenko and contributors, distributed under the
+Apache License, Version 2.0. The dictionary includes a standalone copy.
+
+The work and software vocabulary refers to the Gitmoji commit conventions
+by Carlos Cuesta. The documentation of these conventions is MIT licensed.
+See licenses/gitmoji.txt.
+https://gitmoji.dev/
+https://github.com/carloscuesta/gitmoji
+
+The aggregate frequency and word association signals use EmoTag,
+copyright 2019 Abu Shoeb, under the MIT license. See licenses/EmoTag.txt.
+Abu Awal Md Shoeb and Gerard de Melo, 2020, EmoTag1200: Understanding
+the Association between Emojis and Emotions.
+https://github.com/abushoeb/EmoTag
+https://aclanthology.org/2020.emnlp-main.720/
+
+This project includes material derived from Unicode code point frequency data
+version 1.1 at https://github.com/w3c/ift-encoder-data
+Copyright © 2026 World Wide Web Consortium.
+https://www.w3.org/copyright/software-license-2023/
+All data in that repository are licensed by contributors under the W3C
+Software and Document License. See licenses/W3C.txt. This project selects
+individual emoji code points, associates them with qualified sequences,
+and combines their web-page counts with a separate frequency signal.
+
+Made with Natural Earth. Selected populated place names and associated
+location codes are derived from public-domain Natural Earth data.
+https://www.naturalearthdata.com/
+
+Wikidata country codes and demonyms were consulted in preparing the
+editorial flag descriptors. Structured Wikidata facts are available under CC0.
+https://www.wikidata.org/wiki/Property:P1549
+https://www.wikidata.org/wiki/Wikidata:Licensing

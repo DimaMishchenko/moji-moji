@@ -37,25 +37,12 @@ final class MojiMojiContent {
       let localeIdentifier: String
       let providers: Set<EmojiSearchProvider>
       let responses: [EmojiSearchProviderResult]
-
-      private var hasNoSupplement: Bool {
-        providers.isDisjoint(with: EmojiSearchProvider.online)
-          && responses.allSatisfy { $0.matches.isEmpty }
-      }
-
-      fileprivate func sharesLocalResults(with previous: Self) -> Bool {
-        query == previous.query && page == previous.page && indexRevision == previous.indexRevision
-          && preparing == previous.preparing && catalogRevision == previous.catalogRevision
-          && libraryRevision == previous.libraryRevision
-          && localeIdentifier == previous.localeIdentifier
-          && hasNoSupplement && previous.hasNoSupplement
-      }
     }
 
     private var last: (key: Key, content: MojiMojiContent)?
 
     func snapshot(for key: Key, make: () -> MojiMojiContent) -> MojiMojiContent {
-      if let last, last.key == key || key.sharesLocalResults(with: last.key) {
+      if let last, last.key == key {
         return last.content
       }
       let content = make()
@@ -70,7 +57,7 @@ final class MojiMojiContent {
     query: String, searchStore: EmojiSearchStore, usageStore: EmojiUsageStore,
     catalog: EmojiBrowserCatalog = .shared, page: Int = 0, allowsRichContent: Bool = true,
     defaultSkinTone: DefaultSkinTone = .yellow,
-    enabledSearchProviders: Set<EmojiSearchProvider> = [.lexical],
+    enabledSearchProviders: Set<EmojiSearchProvider> = [],
     providerResults: [EmojiSearchProviderResult] = []
   ) {
     categories = Self.categories(
@@ -82,7 +69,6 @@ final class MojiMojiContent {
     if !query.isEmpty {
       let keywords = searchStore.lookup(query)
       let imported: [MojiMojiItem]
-      var hasExactTitle = false
       if allowsRichContent {
         let term = EmojiSearchNormalization.normalize(query)
         let matchWordBoundaries =
@@ -91,9 +77,7 @@ final class MojiMojiContent {
         imported = usageStore.matchingImports(term)
           .compactMap { selection in
             let title = EmojiSearchNormalization.normalize(selection.value)
-            if title == term {
-              hasExactTitle = true
-            } else if matchWordBoundaries {
+            if matchWordBoundaries && title != term {
               let words = EmojiSearchNormalization.tokens(inNormalized: title)
                 .joined(separator: " ")
               guard " \(words) ".contains(wordQuery) else { return nil }
@@ -105,12 +89,9 @@ final class MojiMojiContent {
       } else {
         imported = []
       }
-      let activeProviders = keywords.literal == nil ? enabledSearchProviders : [.lexical]
-      let cloud = EmojiSearchProvider.online.filter(activeProviders.contains)
-      let localResults = providerResults.filter {
-        !$0.provider.isOnline && $0.provider != .lexical && activeProviders.contains($0.provider)
-          && !$0.matches.isEmpty && $0.issue == nil
-      }
+      let cloud =
+        keywords.literal == nil
+        ? EmojiSearchProvider.allCases.filter(enabledSearchProviders.contains) : []
       let hasStrongKeywords = !keywords.strong.isEmpty
       hasLeadingMatch = hasStrongKeywords || !imported.isEmpty
 
@@ -149,29 +130,13 @@ final class MojiMojiContent {
           return nil
         }
         return Section(
-          id: "provider:\(provider.rawValue)", title: provider.title,
+          id: "provider:\(provider.rawValue)", title: provider.sourceName,
           items: items, cloudProvider: provider, isLoading: items.isEmpty,
           isPending: items.isEmpty && pending)
       }
 
       var searchSections = cloud.compactMap(cloudSection)
-      var ranked = keywords.all
-      if !localResults.isEmpty && !hasExactTitle && !keywords.hasMatchingPhrase {
-        let lexicalIDs: [String]
-        if keywords.strong.isEmpty {
-          let candidates = Set(localResults.flatMap { $0.matches.map(\.id) })
-          lexicalIDs = keywords.all.compactMap { candidates.contains($0.id) ? $0.id : nil }
-        } else {
-          lexicalIDs = keywords.strong.map(\.id)
-        }
-        let fused = EmojiSearchFusion.rankedIDs(
-          exactIDs: keywords.leadingIDs, lexicalIDs: lexicalIDs, providers: localResults)
-        let seen = Set(fused)
-        ranked = fused.compactMap { searchStore.result(id: $0) }
-        ranked.append(contentsOf: keywords.all.filter { !seen.contains($0.id) })
-        if !ranked.isEmpty { hasLeadingMatch = true }
-      }
-      var local = ranked.map(item(for:))
+      var local = keywords.all.map(item(for:))
       if !imported.isEmpty {
         local.insert(contentsOf: imported, at: min(keywords.exact.count, local.count))
       }
@@ -180,9 +145,10 @@ final class MojiMojiContent {
           contentsOf: catalog.symbols(
             matching: query, hasStrongKeywords: hasStrongKeywords && !keywords.isWordPrefix))
       }
-      if !local.isEmpty {
+      if !local.isEmpty || searchStore.isResolvingLanguage {
         let title = searchSections.isEmpty ? "" : String(localized: "Local")
-        searchSections.append(Section(id: "search", title: title, items: local))
+        searchSections.append(
+          Section(id: "search", title: title, items: local, isLoading: local.isEmpty))
       }
       sections = searchSections
       return

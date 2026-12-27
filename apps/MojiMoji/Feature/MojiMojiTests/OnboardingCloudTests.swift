@@ -286,7 +286,7 @@ struct OnboardingCloudTests {
     #expect(!(await saving.value))
     #expect(stored == "example-key")
     #expect(settings.onlineProviders.isEmpty)
-    #expect(settings.searchProviders(prefilled: true).allSatisfy { !$0.isOnline })
+    #expect(settings.searchProviders(prefilled: true).isEmpty)
     #expect(!(await model.refreshConnection(.openAI, settings: settings)))
     #expect(settings.onlineProviders.isEmpty)
     let approved = await model.enableInOnboarding(.openAI, newKey: nil, settings: settings)
@@ -354,8 +354,8 @@ struct OnboardingCloudTests {
       #expect(restored.apiSpeed(for: connection) == .standard)
       let sources = services.models(settings: restored, prefilled: true)
       let search = try #require(sources.first { $0.provider == api.provider })
-      await search.model.request(query: "fruit", localeIdentifier: "en")
-      #expect(search.model.issue == nil)
+      await search.request(query: "fruit", localeIdentifier: "en")
+      #expect(search.issue == nil)
       let paths =
         api == .openAI
         ? ["/v1/responses/input_tokens", "/v1/responses"]

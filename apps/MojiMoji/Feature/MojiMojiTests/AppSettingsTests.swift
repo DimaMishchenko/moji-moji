@@ -51,35 +51,19 @@ struct AppSettingsTests {
     #expect(accepted.error == nil)
   }
 
-  @Test func onlyBundledSourcesDefaultOn() throws {
+  @Test func cloudIsOffForBothTypedAndSelectedTextOnFirstLaunch() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(!settings.multilingualSearchEnabled)
       #expect(settings.onlineProviders.isEmpty)
       #expect(settings.canRecommendCloud)
-      #expect(!settings.canRecommendMultilingual)
-      #expect(
-        settings.searchProviders(prefilled: true).isDisjoint(with: EmojiSearchProvider.online))
-      #expect(settings.enabledSearchProviders == [.lexical, .miniLM])
+      #expect(settings.searchProviders(prefilled: false).isEmpty)
+      #expect(settings.searchProviders(prefilled: true).isEmpty)
       #expect(settings.searchCredentialService == "settings.search")
       #expect(defaults.dictionaryRepresentation().keys.allSatisfy { !$0.hasPrefix("settings.") })
     }
   }
 
-  @Test func olderDisabledPreferencesCannotTurnOffBundledSearch() throws {
-    try withDefaults { defaults in
-      defaults.set(false, forKey: "settings.lexicalSearchEnabled")
-      defaults.set(false, forKey: "settings.miniLMSearchEnabled")
-      defaults.set(false, forKey: "settings.multilingualSearchEnabled")
-      let settings = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(settings.enabledSearchProviders == [.lexical, .miniLM])
-      #expect(settings.searchProviders(prefilled: true) == [.lexical, .miniLM])
-      #expect(settings.canRecommendCloud)
-      #expect(!settings.canRecommendMultilingual)
-    }
-  }
-
-  @Test(arguments: EmojiSearchProvider.online)
+  @Test(arguments: EmojiSearchProvider.allCases)
   func turningOffCloudSearchSuppressesSetupAcrossLaunches(provider: EmojiSearchProvider) throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
@@ -91,11 +75,10 @@ struct AppSettingsTests {
       let restored = AppSettings(defaults: defaults, prefix: "settings")
       #expect(restored.onlineProviders.isEmpty)
       #expect(!restored.canRecommendCloud)
-      #expect(!restored.canRecommendMultilingual)
     }
   }
 
-  @Test(arguments: EmojiSearchProvider.online)
+  @Test(arguments: EmojiSearchProvider.allCases)
   func enablingAConnectionIncludesSelectedTextForThatIdentity(provider: EmojiSearchProvider) throws
   {
     try withDefaults { defaults in
@@ -110,12 +93,12 @@ struct AppSettingsTests {
       initial.enable(connection)
       let restored = AppSettings(defaults: defaults, prefix: "settings")
       #expect(restored.verifyPrefill(for: provider, connection: connection))
-      #expect(restored.searchProviders(prefilled: true) == [.lexical, .miniLM, provider])
+      #expect(restored.searchProviders(prefilled: true) == [provider])
       #expect(
         restored.searchProviders(prefilled: false) == restored.searchProviders(prefilled: true))
       let saved = try #require(defaults.data(forKey: "settings.onlineSearch"))
       #expect(!String(decoding: saved, as: UTF8.self).contains("fixture-key"))
-      let other = try #require(EmojiSearchProvider.online.first { $0 != provider })
+      let other = try #require(EmojiSearchProvider.allCases.first { $0 != provider })
       restored.credentialsWillChange(for: other)
       #expect(restored.sharesPrefill(with: provider))
       restored.credentialsWillChange(for: provider)
@@ -140,19 +123,19 @@ struct AppSettingsTests {
       ])
       defaults.set(data, forKey: "settings.onlineSearch")
       let settings = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(settings.onlineProviders == Set(EmojiSearchProvider.online))
-      #expect(settings.searchProviders(prefilled: true) == [.lexical, .miniLM, .openAI])
+      #expect(settings.onlineProviders == Set(EmojiSearchProvider.allCases))
+      #expect(settings.searchProviders(prefilled: true) == [.openAI])
       #expect(settings.verifyPrefill(for: .openAI, connection: approved))
       let saved = try #require(EmojiSearchConnection(apiKey: "saved-key", provider: .anthropic))
       #expect(!settings.verifyPrefill(for: .anthropic, connection: saved))
       settings.chatGPTModel = "fixture-model"
       let restored = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(restored.searchProviders(prefilled: true) == [.lexical, .miniLM, .openAI])
+      #expect(restored.searchProviders(prefilled: true) == [.openAI])
       restored.disable(.anthropic)
       restored.enable(saved)
-      #expect(restored.searchProviders(prefilled: true) == [.lexical, .miniLM, .openAI, .anthropic])
+      #expect(restored.searchProviders(prefilled: true) == [.openAI, .anthropic])
       restored.enable(EmojiSearchConnection(chatGPTAccount: id))
-      #expect(restored.searchProviders(prefilled: true) == restored.enabledSearchProviders)
+      #expect(restored.searchProviders(prefilled: true) == restored.onlineProviders)
     }
   }
 
@@ -174,22 +157,6 @@ struct AppSettingsTests {
       #expect(restored.chatGPTModel == nil)
       restored.enable(original)
       #expect(!restored.sharesPrefill(with: .chatGPT))
-    }
-  }
-
-  @Test func previousSingleSourceCannotEnableCloudSearch() throws {
-    try withDefaults { defaults in
-      let id = UUID()
-      let data = try JSONSerialization.data(withJSONObject: [
-        "accountID": id.uuidString, "model": "chosen-model", "provider": "chatGPT",
-        "sharePrefilled": true
-      ])
-      defaults.set(data, forKey: "settings.onlineSearch")
-      let settings = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(settings.onlineProviders.isEmpty)
-      #expect(settings.chatGPTAccountID == nil)
-      #expect(settings.chatGPTModel == nil)
-      #expect(!settings.sharesPrefill(with: .chatGPT))
     }
   }
 
@@ -216,12 +183,11 @@ struct AppSettingsTests {
     }
   }
 
-  @Test func corruptedSettingsNeverOptInOrSelectAnEncoderAsAnOnlineProvider() throws {
+  @Test func corruptedSettingsNeverOptIntoCloudSearch() throws {
     try withDefaults { defaults in
       for raw in [
         "broken", #"{"provider":"other","sharePrefilled":true}"#,
-        #"{"provider":"miniLM","sharePrefilled":true}"#,
-        #"{"enabled":["lexical"],"sharing":{}}"#,
+        #"{"enabled":["luna","unknown"],"sharing":{}}"#,
         #"{"enabled":["luna"],"sharing":["luna"]}"#,
         #"{"enabled":["chatGPT"],"sharing":["chatGPT"]}"#,
         #"{"enabled":["luna"],"sharing":{"luna":"unverified"}}"#,
@@ -231,8 +197,7 @@ struct AppSettingsTests {
         defaults.set(Data(raw.utf8), forKey: "settings.onlineSearch")
         let settings = AppSettings(defaults: defaults, prefix: "settings")
         #expect(settings.onlineProviders.isEmpty)
-        #expect(
-          settings.searchProviders(prefilled: true).isDisjoint(with: EmojiSearchProvider.online))
+        #expect(settings.searchProviders(prefilled: true).isEmpty)
       }
     }
   }
@@ -252,57 +217,6 @@ struct AppSettingsTests {
       #expect(settings.onlineProviders == [.openAI])
       settings.disable(.openAI, userInitiated: false)
       #expect(settings.canRecommendCloud)
-    }
-  }
-
-  @Test func optionalLocalAndCloudSourcesPersistTogether() async throws {
-    let fixture = EmojiMultilingualModelStoreTests.Fixture()
-    defer { fixture.clean() }
-    let model = try await fixture.verifiedStore()
-    try withDefaults { defaults in
-      let settings = AppSettings(defaults: defaults, prefix: "settings", multilingualModel: model)
-      settings.multilingualSearchEnabled = true
-      settings.configureTestConnections([.openAI])
-      let restored = AppSettings(defaults: defaults, prefix: "settings", multilingualModel: model)
-      #expect(restored.multilingualSearchEnabled)
-      #expect(restored.onlineProviders == [.openAI])
-      #expect(restored.enabledSearchProviders == [.lexical, .miniLM, .multilingual, .openAI])
-    }
-  }
-
-  @Test(arguments: ["fastMode", "earlyStarts"])
-  func obsoleteTimingPreferencesDoNotAffectConnectionsOrSpeeds(_ field: String) throws {
-    try withDefaults { defaults in
-      let settings = AppSettings(defaults: defaults, prefix: "settings")
-      let providers = Set(EmojiSearchProvider.online)
-      settings.configureTestConnections(providers)
-      let model = CloudSearchModel(id: "first", name: "First", serviceTiers: ["fast"])
-      settings.setChatGPTSpeed(.fast, for: model)
-      let data = try #require(defaults.data(forKey: "settings.onlineSearch"))
-      var saved = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-      if field == "fastMode" {
-        saved[field] = true
-      } else {
-        saved[field] = providers.map(\.rawValue)
-      }
-      defaults.set(
-        try JSONSerialization.data(withJSONObject: saved), forKey: "settings.onlineSearch")
-
-      let restored = AppSettings(defaults: defaults, prefix: "settings")
-      #expect(restored.onlineProviders == providers)
-      #expect(restored.chatGPTAccountID == settings.chatGPTAccountID)
-      #expect(restored.chatGPTModel == model.id)
-      #expect(restored.chatGPTSpeed == .fast)
-      let key = try #require(EmojiSearchConnection(apiKey: "fixture-key", provider: .openAI))
-      #expect(restored.apiSpeed(for: key) == .standard)
-      let sources = EmojiSearchServices().models(settings: restored, prefilled: true)
-        .filter { $0.provider.isOnline }
-      #expect(Set(sources.map(\.provider)) == providers)
-      #expect(sources.allSatisfy { $0.model.delay(hasLocalResults: true) == .milliseconds(300) })
-      restored.setChatGPTSpeed(.standard, for: model)
-      let updated = try #require(defaults.data(forKey: "settings.onlineSearch"))
-      let stored = try #require(JSONSerialization.jsonObject(with: updated) as? [String: Any])
-      #expect(stored[field] == nil)
     }
   }
 
@@ -335,9 +249,9 @@ struct AppSettingsTests {
   @Test func responseSpeedChangesCancelOnlyTheirOwnSearch() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
-      settings.configureTestConnections(Set(EmojiSearchProvider.online))
+      settings.configureTestConnections(Set(EmojiSearchProvider.allCases))
       var cancelled: [EmojiSearchProvider] = []
-      for provider in EmojiSearchProvider.online {
+      for provider in EmojiSearchProvider.allCases {
         settings.bindOnlineSearch(provider) { cancelled.append(provider) }
       }
       let key = try #require(EmojiSearchConnection(apiKey: "fixture-key", provider: .openAI))
@@ -357,7 +271,7 @@ struct AppSettingsTests {
   @Test func fasterProcessingStaysWithTheApprovedAccountModelAndKey() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")
-      settings.configureTestConnections(Set(EmojiSearchProvider.online))
+      settings.configureTestConnections(Set(EmojiSearchProvider.allCases))
       let key = try #require(EmojiSearchConnection(apiKey: "fixture-key", provider: .openAI))
       let other = try #require(EmojiSearchConnection(apiKey: "second-key", provider: .openAI))
       let model = CloudSearchModel(id: "first", name: "First", serviceTiers: ["ultrafast"])
@@ -393,13 +307,10 @@ struct AppSettingsTests {
     }
   }
 
-  @Test func allLocalAndCloudCombinationsAreIndependent() async throws {
-    let fixture = EmojiMultilingualModelStoreTests.Fixture()
-    defer { fixture.clean() }
-    let model = try await fixture.verifiedStore()
+  @Test func cloudProvidersCanBeEnabledAndRestoredIndependently() throws {
     try withDefaults { defaults in
-      let settings = AppSettings(defaults: defaults, prefix: "settings", multilingualModel: model)
-      let providers = [EmojiSearchProvider.multilingual] + EmojiSearchProvider.online
+      let settings = AppSettings(defaults: defaults, prefix: "settings")
+      let providers = EmojiSearchProvider.allCases
       for mask in 0..<(1 << providers.count) {
         let expected = Set(
           providers.enumerated()
@@ -407,14 +318,12 @@ struct AppSettingsTests {
               mask & (1 << position) == 0 ? nil : provider
             }
         )
-        .union([.lexical, .miniLM])
-        settings.multilingualSearchEnabled = expected.contains(.multilingual)
-        settings.configureTestConnections(expected.intersection(EmojiSearchProvider.online))
-        #expect(settings.enabledSearchProviders == expected)
+        settings.configureTestConnections(expected)
+        #expect(settings.searchProviders(prefilled: false) == expected)
         #expect(settings.searchProviders(prefilled: true) == expected)
-        #expect(
-          AppSettings(defaults: defaults, prefix: "settings", multilingualModel: model)
-            .enabledSearchProviders == expected)
+        let restored = AppSettings(defaults: defaults, prefix: "settings")
+        #expect(restored.onlineProviders == expected)
+        #expect(restored.searchProviders(prefilled: true) == expected)
       }
     }
   }

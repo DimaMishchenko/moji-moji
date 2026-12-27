@@ -6,112 +6,81 @@ import Testing
 @testable import MojiMoji
 
 @Suite struct EmojiSearchProviderContentTests {
-  @Test(arguments: EmojiSearchProvider.online)
-  func eachCloudKeepsItsOwnRankAboveOneMergedLocalList(online: EmojiSearchProvider) throws {
+  @Test(arguments: EmojiSearchProvider.allCases)
+  func eachCloudKeepsItsOwnRankAboveKeywordResults(provider: EmojiSearchProvider) throws {
     try withStore { usage in
       let store = EmojiSearchStore()
       let catalog = catalog()
-      func snapshot(_ results: [EmojiSearchProviderResult]) -> MojiMojiContent {
+      func snapshot(_ ids: [String]) -> MojiMojiContent {
         MojiMojiContent(
           query: "coffee", searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [online, .lexical, .miniLM, .multilingual],
-          providerResults: results)
+          enabledSearchProviders: [provider], providerResults: [result(provider, ids)])
       }
-      let models = [
-        result(.multilingual, ["1FA81", "1F375"]),
-        result(.miniLM, ["1F375", "2615", "1F375"])
-      ]
-      let content = snapshot([result(online, ["1F375", "2615"])] + models)
-      #expect(content.sections.map(\.id) == ["provider:\(online.rawValue)", "search"])
-      #expect(content.sections.map(\.title) == [online.title, "Local"])
-      #expect(content.sections.map(\.cloudProvider) == [online, nil])
+      let content = snapshot(["1F375", "2615"])
+      #expect(content.sections.map(\.id) == ["provider:\(provider.rawValue)", "search"])
+      #expect(content.sections.map(\.title) == [provider.sourceName, "Local"])
+      #expect(content.sections.map(\.cloudProvider) == [provider, nil])
       #expect(content.sections.first?.items.map(\.selection.id) == ["1F375", "2615"])
       let local = try #require(content.sections.last)
-      let ids = local.items.map(\.selection.id)
-      #expect(ids.first == "2615")
-      #expect(ids.contains("1F375"))
-      #expect(Set(ids).count == ids.count)
+      let keywords = store.results(for: "coffee").map(\.id)
+      #expect(keywords.first == "2615")
+      #expect(local.items.map(\.selection.id) == keywords + ["symbol:coffee"])
       #expect(content.navigationLayout.items == content.sections.flatMap(\.items))
       #expect(
         Set(content.navigationLayout.items.map(\.id)).count == content.navigationLayout.items.count)
 
-      let miss = snapshot(models.reversed() + [result(online, [])])
+      let miss = snapshot([])
       #expect(miss.sections.map(\.title) == [""])
       #expect(miss.sections.first?.items == local.items)
     }
   }
 
-  @Test func mixedContentCountsIndependentLocalProvidersAndFiltersDisabledEvidence() throws {
-    try withStore { usage in
-      let content = MojiMojiContent(
-        query: "unmatched phrase", searchStore: EmojiSearchStore(), usageStore: usage,
-        catalog: catalog(), enabledSearchProviders: [.miniLM, .multilingual, .openAI],
-        providerResults: [
-          result(.miniLM, ["1F375", "2615"]), result(.multilingual, ["2615"]),
-          result(.openAI, ["1FA81"]), result(.anthropic, ["1F44D"])
-        ])
-      let ids = content.navigationLayout.items.map(\.selection.id)
-      #expect(ids.first == "1FA81")
-      #expect(content.sections.last?.items.first?.selection.id == "2615")
-      #expect(Set(ids) == ["1F375", "2615", "1FA81"])
-      #expect(ids.count == 3)
-      #expect(content.sections.map(\.id) == ["provider:luna", "search"])
-      #expect(content.sections.last?.title == "Local")
-    }
-  }
-
-  @Test func standaloneLocalMatchesOmitTheHeadingRegardlessOfTheirSource() throws {
+  @Test func onlyEnabledCloudProvidersCanAnswerAKeywordMiss() throws {
     try withStore { usage in
       let store = EmojiSearchStore()
-      func search(_ query: String) -> MojiMojiContent {
+      let catalog = catalog()
+      func snapshot(_ enabled: Set<EmojiSearchProvider>) -> MojiMojiContent {
         MojiMojiContent(
-          query: query, searchStore: store, usageStore: usage, catalog: catalog(),
-          enabledSearchProviders: [.lexical, .multilingual],
-          providerResults: [result(.multilingual, ["1F375", "2615"])])
+          query: "zzzzxxyy", searchStore: store, usageStore: usage, catalog: catalog,
+          enabledSearchProviders: enabled,
+          providerResults: [
+            result(.openAI, ["1FA81"]), result(.anthropic, ["1F44D"]),
+            .init(provider: .chatGPT, matches: [], isLoading: true)
+          ])
       }
-      let direct = search("coffee")
-      #expect(direct.sections.first?.title == "")
-      #expect(direct.navigationLayout.items.first?.selection.id == "2615")
-      let suggestion = search("no matching entry in this fixture")
-      #expect(suggestion.sections.first?.title == "")
-      #expect(suggestion.navigationLayout.items.first?.selection.id == "1F375")
+      let content = snapshot([.openAI])
+      #expect(content.sections.map(\.id) == ["provider:luna"])
+      #expect(content.navigationLayout.items.map(\.selection.id) == ["1FA81"])
+      #expect(content.navigationLayout.firstLocalItem == nil)
+      #expect(snapshot([.anthropic]).navigationLayout.items.map(\.selection.id) == ["1F44D"])
+      #expect(snapshot([]).sections.isEmpty)
     }
   }
 
   @Test(arguments: [
     "green t", "green te", "green tea", "green-tea", "tea green", ":green_tea:", "tea gr"
   ])
-  func matchingPhrasesStayFocusedWhenBothModelsAgreeOnOtherItems(query: String) throws {
+  func partialAndReorderedPhrasesFindTheSameKeywordMatch(query: String) throws {
     try withStore { usage in
-      let store = EmojiSearchStore()
-      let catalog = catalog()
-      let guesses = ["1F957", "1F9CB", "1F34F"]
-      func search(predictions: [EmojiSearchProviderResult]) -> MojiMojiContent {
-        MojiMojiContent(
-          query: query, searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .miniLM, .multilingual],
-          providerResults: predictions)
-      }
-      let predictions = [result(.miniLM, guesses), result(.multilingual, guesses)]
-      let before = search(predictions: [])
-      let after = search(predictions: predictions)
-      #expect(before.navigationLayout.items.map(\.selection.value) == ["🍵"])
-      #expect(after.navigationLayout == before.navigationLayout)
+      let content = MojiMojiContent(
+        query: query, searchStore: EmojiSearchStore(), usageStore: usage, catalog: catalog())
+      #expect(content.sections.map(\.title) == [""])
+      #expect(content.navigationLayout.items.map(\.selection.value) == ["🍵"])
     }
   }
 
-  @Test func duplicateSelectionsRemainSeparatelyNavigableAcrossProviders() throws {
+  @Test func duplicateSelectionsRemainSeparatelyNavigableAcrossSections() throws {
     try withStore { usage in
       let search = EmojiSearchStore()
-      func content(_ results: [EmojiSearchProviderResult]) -> MojiMojiContent {
+      let catalog = catalog()
+      func content(_ ids: [String]) -> MojiMojiContent {
         MojiMojiContent(
-          query: "unmatched phrase", searchStore: search, usageStore: usage, catalog: catalog(),
-          enabledSearchProviders: [.miniLM, .openAI],
-          providerResults: results)
+          query: "green tea", searchStore: search, usageStore: usage, catalog: catalog,
+          enabledSearchProviders: [.openAI], providerResults: [result(.openAI, ids)])
       }
-      let initial = content([result(.miniLM, ["2615", "2615"]), result(.openAI, ["2615"])])
+      let initial = content(["1F375", "1F375"])
       let items = initial.navigationLayout.items
-      #expect(items.count == 2)
+      try #require(items.count == 2)
       #expect(items[0].selection == items[1].selection)
       #expect(items[0].id != items[1].id)
       var navigation = MojiMojiNavigationState()
@@ -120,8 +89,7 @@ import Testing
       #expect(moved)
       #expect(navigation.selectedItemID == items[1].id)
       #expect(navigation.resolvedSelection(in: initial.navigationLayout) == items[1].selection)
-      let updated = content([result(.miniLM, ["1F375", "2615"]), result(.openAI, ["2615", "1FA81"])]
-      )
+      let updated = content(["2615", "1F375"])
       navigation.clampSelection(in: updated.navigationLayout)
       #expect(navigation.selectedItemID == items[1].id)
       #expect(navigation.resolvedSelection(in: updated.navigationLayout) == items[1].selection)
@@ -134,17 +102,16 @@ import Testing
       let catalog = catalog()
       let base = try #require(search.result(id: "1F44D"))
       let variant = try #require(catalog.variants(for: base.selection).first { $0.value == "👍🏿" })
-      func content() -> MojiMojiContent {
+      func content(tone: DefaultSkinTone = .yellow) -> MojiMojiContent {
         MojiMojiContent(
-          query: "zzzzxxyy", searchStore: search, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.miniLM, .openAI],
-          providerResults: [result(.miniLM, [base.id, base.id]), result(.openAI, [base.id])])
+          query: ":thumbsup:", searchStore: search, usageStore: usage, catalog: catalog,
+          defaultSkinTone: tone, enabledSearchProviders: [.openAI],
+          providerResults: [result(.openAI, [base.id, base.id])])
       }
-      let originalIDs = content().navigationLayout.items.map(\.id)
-      let defaultTone = MojiMojiContent(
-        query: "zzzzxxyy", searchStore: search, usageStore: usage, catalog: catalog,
-        defaultSkinTone: .dark, enabledSearchProviders: [.miniLM, .openAI],
-        providerResults: [result(.miniLM, [base.id]), result(.openAI, [base.id])])
+      let original = content()
+      #expect(original.sections.map(\.cloudProvider) == [.openAI, nil])
+      let originalIDs = original.navigationLayout.items.map(\.id)
+      let defaultTone = content(tone: .dark)
       #expect(defaultTone.navigationLayout.items.map(\.id) == originalIDs)
       #expect(defaultTone.navigationLayout.items.allSatisfy { $0.selection == variant })
       usage.setPreferredSelection(variant, for: base.selection)
@@ -179,35 +146,33 @@ import Testing
     }
   }
 
-  @Test func keywordSearchRemainsCompleteWithoutOptionalProviders() throws {
+  @Test func keywordSearchByDefaultIgnoresStaleCloudResults() throws {
     try withStore { usage in
       let search = EmojiSearchStore()
       let catalog = catalog()
-      let imported = try importImage(into: usage, title: "coffee")
       func results(_ query: String) -> [String] {
         MojiMojiContent(
           query: query, searchStore: search, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [],
-          providerResults: [result(.miniLM, ["1FA81"]), result(.openAI, ["1FA81"])]
+          providerResults: [result(.openAI, ["1FA81"])]
         )
         .navigationLayout.items.map(\.selection.id)
       }
-      let items = results("coffee")
-      #expect(items.contains(imported.id))
-      #expect(items.contains("2615"))
-      #expect(items.contains("symbol:coffee"))
-      #expect(!items.contains("1FA81"))
+      let heart = results("heart")
+      #expect(heart.first == "2764-FE0F")
+      #expect(heart == search.results(for: "heart").map(\.id))
       #expect(results("cofee").first == "2615")
       #expect(results("☕") == ["2615"])
+      #expect(results("zzzzxxyy").isEmpty)
     }
   }
 
-  @Test func localSearchIncludesImportedCatalogAndSymbolMatches() throws {
+  @Test func importedTitlesFollowExactNamesAndPrecedeOtherKeywordsAndSymbols() throws {
     try withStore { usage in
+      let store = EmojiSearchStore()
+      let catalog = catalog()
       let imported = try importImage(into: usage, title: "coffee sticker")
       let content = MojiMojiContent(
-        query: "coffee", searchStore: EmojiSearchStore(), usageStore: usage, catalog: catalog(),
-        enabledSearchProviders: [.lexical])
+        query: "coffee", searchStore: store, usageStore: usage, catalog: catalog)
       let section = try #require(content.sections.first)
       #expect(content.sections.count == 1)
       #expect(section.title.isEmpty)
@@ -215,6 +180,13 @@ import Testing
       #expect(section.items.first?.selection == imported)
       #expect(section.items.contains { $0.selection.id == "2615" })
       #expect(section.items.last?.selection.id == "symbol:coffee")
+
+      let renamed = try usage.renameImported(imported, to: "avocado sticker")
+      let avocado = MojiMojiContent(
+        query: "avocado", searchStore: store, usageStore: usage, catalog: catalog,
+        enabledSearchProviders: [.openAI], providerResults: [result(.openAI, ["2615"])])
+      let local = try #require(avocado.sections.last)
+      #expect(local.items.prefix(2).map(\.selection.value) == ["🥑", renamed.value])
     }
   }
 
@@ -225,9 +197,7 @@ import Testing
       let catalog = catalog()
       func snapshot(_ query: String) -> MojiMojiContent {
         MojiMojiContent(
-          query: query, searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .miniLM],
-          providerResults: [result(.miniLM, ["2615"])])
+          query: query, searchStore: store, usageStore: usage, catalog: catalog)
       }
       let greeting = snapshot("hi")
       #expect(greeting.navigationLayout.items.first?.selection.value == "👋")
@@ -245,8 +215,7 @@ import Testing
       let catalog = catalog()
       func ids(_ query: String) -> Set<String> {
         let content = MojiMojiContent(
-          query: query, searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical])
+          query: query, searchStore: store, usageStore: usage, catalog: catalog)
         return Set(content.navigationLayout.items.map(\.selection.id))
       }
       for query in ["gree", "green", "green t", "green tea"] {
@@ -262,21 +231,6 @@ import Testing
     }
   }
 
-  @Test func pendingAndFailedLocalSourcesLeaveOnlyCloudMatches() throws {
-    try withStore { usage in
-      let content = MojiMojiContent(
-        query: "zzzzzzzz", searchStore: EmojiSearchStore(), usageStore: usage, catalog: catalog(),
-        enabledSearchProviders: [.lexical, .miniLM, .multilingual, .openAI],
-        providerResults: [
-          .init(provider: .miniLM, matches: [], isLoading: true),
-          .init(provider: .multilingual, matches: [], issue: .init(.modelUnavailable)),
-          result(.openAI, ["2615"])
-        ])
-      #expect(content.sections.map(\.cloudProvider) == [.openAI])
-      #expect(content.navigationLayout.items.map(\.selection.id) == ["2615"])
-    }
-  }
-
   @Test func emptyQueryIgnoresProvidersAndTheirResults() throws {
     try withStore { usage in
       let search = EmojiSearchStore()
@@ -286,8 +240,10 @@ import Testing
           query: "", searchStore: search, usageStore: usage, catalog: catalog, page: page)
         let content = MojiMojiContent(
           query: " \n", searchStore: search, usageStore: usage, catalog: catalog, page: page,
-          enabledSearchProviders: [],
-          providerResults: [.init(provider: .miniLM, matches: [], isLoading: true)])
+          enabledSearchProviders: [.openAI, .chatGPT],
+          providerResults: [
+            .init(provider: .openAI, matches: [], isLoading: true), result(.chatGPT, ["2615"])
+          ])
         #expect(content.sections.map(\.id) == baseline.sections.map(\.id))
         #expect(content.navigationLayout == baseline.navigationLayout)
         #expect(content.categories.map(\.id) == baseline.categories.map(\.id))
@@ -296,7 +252,7 @@ import Testing
     }
   }
 
-  @Test func literalKeepsItsOwnToneAheadOfTitlesPreferencesAndLateModels() throws {
+  @Test func literalKeepsItsOwnToneAheadOfTitlesPreferencesAndCloudResults() throws {
     try withStore { usage in
       let catalog = catalog()
       let search = EmojiSearchStore()
@@ -308,11 +264,11 @@ import Testing
         let content = MojiMojiContent(
           query: sequence, searchStore: search, usageStore: usage, catalog: catalog,
           defaultSkinTone: .dark, enabledSearchProviders: Set(EmojiSearchProvider.allCases),
-          providerResults: [result(.miniLM, ["1F375", "2615"])])
+          providerResults: [result(.openAI, ["1F375", "2615"])])
         let first = try #require(content.navigationLayout.items.first)
         #expect(first.selection.value == sequence)
         #expect(first.familyBase != nil)
-        #expect(content.sections.count == 1)
+        #expect(content.sections.map(\.id) == ["search"])
         if sequence == "☕" {
           #expect(content.navigationLayout.items.last?.selection.id == title.id)
         }
@@ -320,79 +276,78 @@ import Testing
     }
   }
 
-  @Test func reliableLeadAndNavigatedTargetsSurviveProviderUpdates() throws {
+  @Test(arguments: ["cofee", "quiet moment", "heart"])
+  func keywordReturnTargetAndNavigationSurviveCloudUpdates(query: String) throws {
     try withStore { usage in
       let search = EmojiSearchStore()
       let catalog = catalog()
       func snapshot(_ query: String, _ matches: [String] = []) -> MojiMojiContent {
         MojiMojiContent(
           query: query, searchStore: search, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .miniLM],
-          providerResults: [result(.miniLM, matches)])
+          enabledSearchProviders: [.openAI], providerResults: [result(.openAI, matches)])
       }
       var navigation = MojiMojiNavigationState()
-      let early = snapshot("cofee")
+      let early = snapshot(query)
+      let lead = try #require(early.navigationLayout.firstLocalItem)
       navigation.update(for: early, newQuery: true, navigating: false)
-      let late = snapshot("cofee", ["1F375", "1FA81"])
+      let late = snapshot(query, ["1F375", "1FA81"])
       navigation.update(for: late, newQuery: false, navigating: false)
-      #expect(navigation.resolvedSelection(in: late.navigationLayout)?.value == "☕")
-      #expect(late.navigationLayout.items.map(\.selection.value) == ["☕"])
-      let tea = snapshot("tea", ["1F375", "2615"])
-      navigation.update(for: tea, newQuery: true, navigating: false)
-      let moved = navigation.move(.right, in: tea.navigationLayout)
+      #expect(navigation.resolvedSelection(in: late.navigationLayout) == lead.selection)
+      #expect(late.sections.last?.items == early.navigationLayout.items)
+      let moved = navigation.move(.up, in: late.navigationLayout)
       #expect(moved)
-      let chosen = navigation.selectedItemID
-      let last = snapshot("tea", ["2615", "1F375"])
-      navigation.update(for: last, newQuery: false, navigating: true)
+      let chosen = try #require(navigation.selectedItemID)
+      let reordered = snapshot(query, ["1FA81", "1F375"])
+      navigation.update(for: reordered, newQuery: false, navigating: true)
       #expect(navigation.selectedItemID == chosen)
-      let heart = snapshot("heart", ["2665-FE0F", "1F375"])
-      #expect(heart.navigationLayout.items.first?.selection.value == "❤️")
-      let other = snapshot("kite")
+      #expect(navigation.resolvedSelection(in: reordered.navigationLayout)?.value == "🍵")
+      let other = snapshot("kite", ["1F375"])
       navigation.update(for: other, newQuery: true, navigating: false)
-      #expect(navigation.selectedItemID == other.navigationLayout.items.first?.id)
+      #expect(navigation.selectedItemID == other.navigationLayout.firstLocalItem?.id)
+      #expect(navigation.resolvedSelection(in: other.navigationLayout)?.value == "🪁")
     }
   }
 
-  @Test func hiddenModelStatesReuseTheSameSnapshotUntilMatchesOrRevisionsChange() throws {
+  @Test func cacheTracksEnabledProvidersRepliesAndKeywordRevisions() throws {
     try withStore { usage in
       let cache = MojiMojiContent.Cache()
       let search = EmojiSearchStore()
       let catalog = catalog()
-      func snapshot(
-        _ result: EmojiSearchProviderResult? = nil,
-        revision: UInt = 0, query: String = "coffee"
+      @MainActor func snapshot(
+        _ providers: Set<EmojiSearchProvider> = [], responses: [EmojiSearchProviderResult] = [],
+        query: String = "coffee", indexRevision: UInt = 1
       ) -> MojiMojiContent {
-        let providers: Set<EmojiSearchProvider> =
-          result == nil ? [.lexical] : [.lexical, .multilingual]
         let key = MojiMojiContent.Cache.Key(
-          query: query, page: 0, indexRevision: 1,
-          preparing: false, catalogRevision: 1, libraryRevision: revision, localeIdentifier: "en",
-          providers: providers, responses: result.map { [$0] } ?? [])
+          query: query, page: 0, indexRevision: indexRevision,
+          preparing: false, catalogRevision: catalog.revision, libraryRevision: usage.revision,
+          localeIdentifier: "en", providers: providers, responses: responses)
         return cache.snapshot(for: key) {
           MojiMojiContent(
             query: query, searchStore: search, usageStore: usage, catalog: catalog,
-            enabledSearchProviders: providers,
-            providerResults: key.responses)
+            enabledSearchProviders: providers, providerResults: responses)
         }
       }
-      let pending = EmojiSearchProviderResult(provider: .multilingual, matches: [], isPending: true)
-      let missing = EmojiSearchProviderResult(
-        provider: .multilingual, matches: [], issue: .init(.modelNotInstalled))
       let initial = snapshot()
-      #expect(snapshot(pending) === initial)
-      #expect(snapshot(.init(provider: .multilingual, matches: [], isLoading: true)) === initial)
-      #expect(snapshot(missing) === initial)
-      #expect(snapshot(missing, revision: 1) !== initial)
-      let next = snapshot(pending)
-      #expect(snapshot(result(.multilingual, ["1F375"])) !== next)
-      let noMatches = snapshot(missing)
-      #expect(snapshot(pending) === noMatches)
-      #expect(noMatches.navigationLayout == initial.navigationLayout)
-      let noAnswer = snapshot(query: "zzzzxxyy")
-      #expect(snapshot(missing, query: "zzzzxxyy") === noAnswer)
-      let beforeClear = snapshot()
+      #expect(snapshot() === initial)
+      let waiting = snapshot([.openAI])
+      #expect(waiting !== initial)
+      #expect(waiting.sections.first?.isPending == true)
+      let responses = [result(.openAI, ["1F375"])]
+      let answered = snapshot([.openAI], responses: responses)
+      #expect(answered !== waiting)
+      #expect(answered.sections.first?.items.first?.selection.id == "1F375")
+      #expect(snapshot([.openAI], responses: responses) === answered)
+      let disabled = snapshot()
+      #expect(disabled.navigationLayout == initial.navigationLayout)
+      let sticker = try importImage(into: usage, title: "coffee")
+      let updated = snapshot()
+      #expect(updated.navigationLayout.items.first?.selection == sticker)
+      let reindexed = snapshot(indexRevision: 2)
+      #expect(reindexed !== updated)
+      let miss = snapshot(query: "zzzzxxyy", indexRevision: 2)
+      #expect(miss.sections.isEmpty)
       cache.clear()
-      #expect(snapshot() !== beforeClear)
+      #expect(snapshot(query: "zzzzxxyy", indexRevision: 2) !== miss)
     }
   }
 
@@ -405,36 +360,21 @@ import Testing
       ] {
         let content = MojiMojiContent(
           query: query, searchStore: store, usageStore: usage, catalog: catalog(),
-          enabledSearchProviders: [.lexical, .miniLM],
-          providerResults: [result(.miniLM, ["1F375", "2615", "1FA81"])])
-        let values = content.navigationLayout.items.map(\.selection.value)
+          enabledSearchProviders: [.openAI],
+          providerResults: [result(.openAI, ["1F375", "2615", "1FA81"])])
+        let local = try #require(content.sections.last)
+        #expect(local.id == "search")
+        let values = local.items.map(\.selection.value)
         #expect(Set(values.prefix(2)) == expected)
         #expect(!values.contains("🍵"))
       }
-      #expect(EmojiSearchStore.literal(for: "😀😀")?.value == "😀")
-      #expect(EmojiSearchStore.literal(for: "😀😍") == nil)
-      #expect(EmojiSearchStore.literal(for: "👍👍🏻") == nil)
     }
   }
 
-  @Test func missingModelsNeverAddASection() throws {
-    try withStore { usage in
-      let search = EmojiSearchStore()
-      let catalog = catalog()
-      func snapshot(_ query: String) -> MojiMojiContent {
-        MojiMojiContent(
-          query: query, searchStore: search, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .miniLM, .multilingual],
-          providerResults: [
-            .init(provider: .multilingual, matches: [], issue: .init(.modelNotInstalled)),
-            .init(provider: .miniLM, matches: [], isPending: true)
-          ])
-      }
-      let answered = snapshot("avocado")
-      #expect(answered.sections.count == 1)
-      #expect(answered.navigationLayout.items.first?.selection.value == "🥑")
-      #expect(snapshot("zzzzxxyy").sections.isEmpty)
-    }
+  @Test func onlyIdenticalRepeatedEmojiCountAsALiteral() {
+    #expect(EmojiSearchStore.literal(for: "😀😀")?.value == "😀")
+    #expect(EmojiSearchStore.literal(for: "😀😍") == nil)
+    #expect(EmojiSearchStore.literal(for: "👍👍🏻") == nil)
   }
 
   @Test func lateCloudAnswersNeverRerankLocalFamiliesOrOtherCloudSections() throws {
@@ -445,11 +385,9 @@ import Testing
         MojiMojiContent(
           query: "coffee", searchStore: store, usageStore: usage, catalog: catalog,
           enabledSearchProviders: Set(EmojiSearchProvider.allCases),
-          providerResults: [
-            result(.miniLM, ["2615", "1FA81"]), result(.multilingual, ["1F375", "2615"])
-          ] + results)
+          providerResults: results)
       }
-      let pending = EmojiSearchProvider.online.map {
+      let pending = EmojiSearchProvider.allCases.map {
         EmojiSearchProviderResult(provider: $0, matches: [], isLoading: true)
       }
       let start = snapshot(pending)
@@ -486,7 +424,7 @@ import Testing
       func snapshot(_ results: [EmojiSearchProviderResult]) -> MojiMojiContent {
         MojiMojiContent(
           query: "coffee", searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .chatGPT, .openAI], providerResults: results)
+          enabledSearchProviders: [.chatGPT, .openAI], providerResults: results)
       }
       let waiting = snapshot([])
       let first = snapshot([result(.openAI, ids)])
@@ -532,7 +470,7 @@ import Testing
       func snapshot(_ results: [EmojiSearchProviderResult]) -> MojiMojiContent {
         MojiMojiContent(
           query: "zzzzxxyy", searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.miniLM, .chatGPT, .openAI, .anthropic], providerResults: results
+          enabledSearchProviders: Set(EmojiSearchProvider.allCases), providerResults: results
         )
       }
       var navigation = MojiMojiNavigationState()
@@ -541,7 +479,7 @@ import Testing
       #expect(navigation.resolvedSelection(in: start.navigationLayout) == nil)
       let answers = [
         result(.anthropic, ["1F375"]), result(.chatGPT, ["1FA81"]),
-        result(.miniLM, ["2615"]), result(.openAI, ["1F44D"])
+        result(.openAI, ["1F44D"])
       ]
       for count in 1...answers.count {
         let next = snapshot(Array(answers.prefix(count)))
@@ -554,39 +492,6 @@ import Testing
     }
   }
 
-  @Test func fastCloudAnswersDoNotPinAWeakLocalLead() throws {
-    try withStore { usage in
-      let store = EmojiSearchStore()
-      let catalog = catalog()
-      func snapshot(_ results: [EmojiSearchProviderResult]) -> MojiMojiContent {
-        MojiMojiContent(
-          query: "quiet moment", searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .miniLM, .multilingual, .openAI],
-          providerResults: results)
-      }
-      let weak = snapshot([])
-      let original = try #require(weak.navigationLayout.items.first)
-      let cloud = result(.openAI, ["1F375"])
-      let partial = snapshot([cloud])
-      let complete = snapshot([
-        cloud, result(.miniLM, ["1F62F"]), result(.multilingual, ["1F92B"])
-      ])
-      #expect(!weak.hasLeadingMatch)
-      #expect(!partial.hasLeadingMatch)
-      #expect(complete.hasLeadingMatch)
-      #expect(complete.sections.last?.items.first?.selection.value == "🤫")
-      for navigating in [false, true] {
-        var navigation = MojiMojiNavigationState()
-        navigation.update(for: weak, newQuery: true, navigating: false)
-        navigation.update(for: partial, newQuery: false, navigating: navigating)
-        #expect(navigation.selectedItemID == original.id)
-        navigation.update(for: complete, newQuery: false, navigating: navigating)
-        let expected = navigating ? original.selection.value : "🤫"
-        #expect(navigation.resolvedSelection(in: complete.navigationLayout)?.value == expected)
-      }
-    }
-  }
-
   @Test func cloudPlaceholdersDisappearWithoutChangingTheLocalReturnTarget() throws {
     try withStore { usage in
       let store = EmojiSearchStore()
@@ -594,7 +499,7 @@ import Testing
       func snapshot(_ cloud: [EmojiSearchProviderResult]) -> MojiMojiContent {
         MojiMojiContent(
           query: "coffee", searchStore: store, usageStore: usage, catalog: catalog,
-          enabledSearchProviders: [.lexical, .chatGPT, .anthropic],
+          enabledSearchProviders: [.chatGPT, .anthropic],
           providerResults: cloud)
       }
       let typing = snapshot([])
@@ -641,9 +546,7 @@ import Testing
         enabledSearchProviders: Set(EmojiSearchProvider.allCases),
         providerResults: [
           result(.chatGPT, []), result(.openAI, ["unknown"]),
-          .init(provider: .anthropic, matches: [], issue: .init(.offline)),
-          .init(provider: .miniLM, matches: [], isLoading: true),
-          .init(provider: .multilingual, matches: [], issue: .init(.modelNotInstalled))
+          .init(provider: .anthropic, matches: [], issue: .init(.offline))
         ])
       #expect(content.sections.isEmpty)
       #expect(content.navigationLayout.rows.isEmpty)

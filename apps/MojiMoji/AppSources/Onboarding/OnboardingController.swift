@@ -10,11 +10,9 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   let shortcut: SystemShortcutMonitor
   let searchStore: EmojiSearchStore
   let services: EmojiSearchServices
-  var multilingualModel: EmojiMultilingualModelStore? { settings.multilingualModel }
   private let usageStore: EmojiUsageStore
 
   private(set) var access = AccessibilityPermission.Status.notGranted
-  private(set) var showingExamples = false
   private(set) var isWindowVisible = false
   private(set) var requestedAccess = false
   private(set) var shortcutPresses = 0
@@ -46,10 +44,6 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   var isPracticePickerOpen: Bool { practicePanel != nil }
   var isSettingUp: Bool { !settings.onboarding.isFinished || selectedEmoji != nil }
 
-  var wantsWelcome: Bool {
-    showingExamples || settings.onboarding.step == .welcome
-  }
-
   func resumeIfNeeded() {
     if isSettingUp || !AccessibilityPermission.isGranted { show() }
   }
@@ -66,9 +60,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   func show() {
     if selectedEmoji != nil && motion != nil { return }
     if window == nil {
-      requestedAccess = settings.onboarding.step != .welcome
-      showingExamples = false
-      if !wantsWelcome { access = AccessibilityPermission.status }
+      requestedAccess = !settings.onboarding.step.isIntroduction
+      if requestedAccess { access = AccessibilityPermission.status }
       guard !settings.onboarding.isFinished || access != .granted else { return }
       let window = DockWindow(
         contentRect: .init(origin: .zero, size: OnboardingView.size),
@@ -82,7 +75,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
       window.isReleasedWhenClosed = false
       window.isRestorable = false
       window.center()
-      if wantsWelcome && !hasWelcomed {
+      if settings.onboarding.step == .welcome && !hasWelcomed {
         hasWelcomed = true
         motion = OnboardingMotion(in: window, scene: .welcome) { [weak self] in self?.stopMotion() }
       }
@@ -165,13 +158,14 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     checkAccess()
   }
 
-  func showExamples() { showingExamples = true }
-
-  func begin() {
+  func showLanguages() {
     stopMotion()
-    showingExamples = false
+    settings.onboarding.step = .languages
+  }
+
+  func beginSetup() {
     access = AccessibilityPermission.status
-    if settings.onboarding.step == .welcome { settings.onboarding.step = .mac }
+    settings.onboarding.step = .mac
   }
 
   func openAccessSettings() -> Bool {
@@ -206,7 +200,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   }
 
   private func checkAccess() {
-    guard !wantsWelcome, window != nil else { return }
+    guard !settings.onboarding.step.isIntroduction, window != nil else { return }
     let current = AccessibilityPermission.status
     guard access != current else { return }
     access = current
@@ -247,31 +241,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
   func continueAfterMac() {
     guard !requireAccess() else { return }
-    settings.onboarding.continueAfterMac(
-      offerLanguages: multilingualModel != nil && OnboardingLanguages.preferred != nil
-        && multilingualModel?.state != .ready,
-      hasCloud: !settings.onlineProviders.isEmpty)
+    settings.onboarding.continueAfterMac(hasCloud: !settings.onlineProviders.isEmpty)
     shortcut.isSuspended = !needsShortcut
-  }
-
-  func continueAfterLanguages(_ decision: OnboardingProgress.Languages) {
-    guard settings.onboarding.step == .languages else { return }
-    var progress = settings.onboarding
-    progress.languages = decision
-    progress.continueToCloud(hasCloud: !settings.onlineProviders.isEmpty)
-    settings.onboarding = progress
-    shortcut.isSuspended = !needsShortcut
-  }
-
-  func skipLanguages() {
-    settings.pickerHints.snoozeRecommendation(.multilingual)
-    continueAfterLanguages(.skipped)
-  }
-
-  func download() {
-    guard multilingualModel != nil else { return }
-    settings.onboarding.languages = .downloading
-    settings.downloadMultilingualModel()
   }
 
   func startPractice() {
@@ -284,15 +255,12 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     guard settings.onboarding.step == .practice, let window, window.isKeyWindow,
       practicePanel == nil, !requireAccess()
     else { return }
-    let models = services.models(settings: settings, localOnly: true)
     let size = CGSize(
       width: EmojiPickerMetrics.contentWidth, height: EmojiPickerMetrics.expandedHeight)
     let panel = MojiMojiPanel(
       contentSize: size,
       onClose: { [weak self] _ in
-        for source in models { source.model.invalidate() }
         self?.searchStore.clearQuery()
-        self?.services.endSession()
         self?.practicePanel = nil
       }
     ) { [weak self] close in
@@ -302,8 +270,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
           usageStore: usageStore,
           onSelectEmoji: finishPractice, onCreateGenmoji: { _ in },
           onClose: close, allowsRichContent: false, defaultSkinTone: settings.defaultSkinTone,
-          searchModels: models, onClearQuery: services.clearQuery,
-          onOpenSettings: nil)
+          searchModels: [], onOpenSettings: nil)
       }
     }
     practicePanel = panel

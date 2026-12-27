@@ -12,15 +12,8 @@ struct OnboardingView: View {
   var body: some View {
     ZStack {
       OnboardingBackground()
-      if controller.wantsWelcome {
-        OnboardingWelcomeView(
-          motion: controller.motion?.timeline, isVisible: controller.isWindowVisible,
-          onSelect: controller.stopMotion, onContinue: controller.begin)
-      } else if controller.access != .granted {
-        OnboardingPermissionView(controller: controller)
-      } else {
-        setup
-      }
+        .zIndex(-1)
+      setup
     }
     .font(.system(size: 15))
     .tint(Color.ds.link)
@@ -34,11 +27,16 @@ struct OnboardingView: View {
   @ViewBuilder private var setup: some View {
     switch settings.onboarding.step {
     case .welcome:
-      EmptyView()
+      OnboardingWelcomeView(
+        motion: controller.motion?.timeline, isVisible: controller.isWindowVisible,
+        onSelect: controller.stopMotion, onContinue: controller.showLanguages)
+    case .languages:
+      OnboardingLanguagesView(
+        onBack: { settings.onboarding.step = .welcome }, onContinue: controller.beginSetup)
+    case _ where controller.access != .granted:
+      OnboardingPermissionView(controller: controller)
     case .mac:
       OnboardingMacView(controller: controller)
-    case .languages:
-      OnboardingLanguagesView(controller: controller)
     case .cloud:
       @Bindable var settings = settings
       OnboardingCloudView(
@@ -82,7 +80,7 @@ struct OnboardingPermissionView: View {
 
   private var back: (() -> Void)? {
     guard !limited, !repair, !controller.requestedAccess else { return nil }
-    return controller.showExamples
+    return controller.showLanguages
   }
 
   private var title: String {
@@ -175,7 +173,7 @@ private struct OnboardingMacView: View {
   }
 
   private var checklist: some View {
-    OnboardingPage(onBack: controller.showExamples) {
+    OnboardingPage(onBack: controller.showLanguages) {
       VStack(spacing: 0) {
         OnboardingAppIcon(size: 82)
         OnboardingHeading("On this Mac")
@@ -185,7 +183,7 @@ private struct OnboardingMacView: View {
             info("Permission details", .permission)
           }
           Divider()
-          row("On-device search", enabled: localSearch) {
+          row("Offline keyword search", enabled: localSearch) {
             if !localSearch {
               Text(search.isPreparing ? "Preparing…" : "Unavailable")
                 .foregroundStyle(.secondary)

@@ -11,10 +11,10 @@ struct OnboardingProgressTests {
     defer { defaults.removePersistentDomain(forName: suite) }
     func reopen() -> AppSettings { AppSettings(defaults: defaults, prefix: "setup") }
     let settings = reopen()
-    settings.onboarding.step = .languages
+    settings.onboarding.step = .cloud
     settings.beginOnboardingReplay()
     #expect(!settings.isReplayingOnboarding)
-    #expect(settings.onboarding.step == .languages)
+    #expect(settings.onboarding.step == .cloud)
 
     let id = UUID()
     settings.selectChatGPTAccount(id)
@@ -24,7 +24,7 @@ struct OnboardingProgressTests {
     settings.prefillSelectedText = false
     settings.onboarding.finish()
     let saved = defaults.data(forKey: "setup.onboarding.v1")
-    for step in [OnboardingProgress.Step.welcome, .mac, .languages, .cloud, .practice, .finished] {
+    for step in [OnboardingProgress.Step.welcome, .languages, .mac, .cloud, .practice, .finished] {
       settings.beginOnboardingReplay()
       #expect(settings.isReplayingOnboarding)
       #expect(settings.onboarding == OnboardingProgress())
@@ -53,14 +53,11 @@ struct OnboardingProgressTests {
     #expect(initial.prefillSelectedText)
     #expect(initial.openShortcut == .defaultOpen)
 
+    initial.onboarding.step = .languages
+    #expect(reopen().onboarding.step == .languages)
     initial.onboarding.step = .mac
     #expect(reopen().onboarding.step == .mac)
-    initial.onboarding.continueAfterMac(offerLanguages: true, hasCloud: false)
-    #expect(reopen().onboarding.step == .languages)
-    initial.onboarding.languages = .downloading
-    #expect(reopen().onboarding.languages == .downloading)
-    initial.onboarding.languages = .skipped
-    initial.onboarding.continueToCloud(hasCloud: false)
+    initial.onboarding.continueAfterMac(hasCloud: false)
     #expect(reopen().onboarding.step == .cloud)
     let id = UUID()
     let paths: [OnboardingCloudCheckpoint] = [
@@ -94,37 +91,15 @@ struct OnboardingProgressTests {
   @Test func missingOrUnknownStateNeverSkipsSetup() {
     #expect(OnboardingProgress.load(nil).step == .welcome)
     #expect(OnboardingProgress.load(Data([0xFF])).step == .welcome)
-    let changed = Data(#"{"step":"future","languages":"accepted","cloud":{"intro":{}}}"#.utf8)
+    let changed = Data(#"{"step":"future","cloud":{"intro":{}}}"#.utf8)
     #expect(OnboardingProgress.load(changed) == OnboardingProgress())
   }
 
   @Test(arguments: [true, false])
-  func onlyRelevantOffersInterruptSetup(hasCloud: Bool) {
+  func cloudSetupIsOfferedOnlyWithoutAnEnabledProvider(hasCloud: Bool) {
     var progress = OnboardingProgress(step: .mac)
-    let next: OnboardingProgress.Step = hasCloud ? .practice : .cloud
-    progress.continueAfterMac(offerLanguages: false, hasCloud: hasCloud)
-    #expect(progress.step == next)
-    for choice in [OnboardingProgress.Languages.undecided, .downloading, .skipped, .accepted] {
-      progress = OnboardingProgress(step: .mac, languages: choice)
-      progress.continueAfterMac(offerLanguages: true, hasCloud: hasCloud)
-      #expect(progress.step == (choice == .undecided || choice == .downloading ? .languages : next))
-      progress.continueToCloud(hasCloud: hasCloud)
-      #expect(progress.step == next)
-    }
-  }
-
-  @Test func languageExamplesFollowPreferredLanguagesAndSkipEnglishOnly() throws {
-    #expect(OnboardingLanguages(identifiers: []) == nil)
-    #expect(OnboardingLanguages(identifiers: ["en-US", "en-GB"]) == nil)
-    let japanese = try #require(OnboardingLanguages(identifiers: ["ja-JP", "ja", "en"]))
-    #expect(japanese.title.contains("Japanese"))
-    #expect(japanese.examples.map(\.query) == ["おやすみ", "猫", "おはよう"])
-    let mixed = try #require(OnboardingLanguages(identifiers: ["en", "es-MX", "es-ES", "ru-RU"]))
-    #expect(mixed.examples.map(\.query).prefix(2) == ["fiesta", "я в шоке"])
-    #expect(mixed.examples.count == 3)
-    let fallback = try #require(OnboardingLanguages(identifiers: ["en", "is-IS"]))
-    #expect(fallback.examples.contains { $0.query == "fiesta" })
-    #expect(fallback.examples.contains { $0.query == "おやすみ" })
+    progress.continueAfterMac(hasCloud: hasCloud)
+    #expect(progress.step == (hasCloud ? .practice : .cloud))
   }
 
   @Test func keepingSearchLocalSurvivesRelaunchAndAllowsALaterOptIn() throws {
@@ -144,7 +119,7 @@ struct OnboardingProgressTests {
     #expect(reopen().canRecommendCloud)
   }
 
-  @Test func practiceDoesNotConstructCloudModelsEvenWithEveryProviderEnabled() throws {
+  @Test func returningToPracticePreservesProviderAndSharingChoices() throws {
     let suite = "MojiMoji.Practice.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
@@ -156,11 +131,14 @@ struct OnboardingProgressTests {
       settings.enable(
         try #require(EmojiSearchConnection(apiKey: "fixture-key", provider: provider)))
     }
-    let services = EmojiSearchServices()
-    let practice = services.models(settings: settings, localOnly: true)
-    #expect(Set(practice.map(\.provider)) == [.miniLM])
-    #expect(settings.onlineProviders == Set(EmojiSearchProvider.online))
-    let everyday = services.models(settings: settings)
-    #expect(Set(everyday.map(\.provider).filter(\.isOnline)) == settings.onlineProviders)
+    settings.credentialsWillChange(for: .anthropic)
+    settings.onboarding.startPractice()
+    let restored = AppSettings(defaults: defaults, prefix: "practice")
+    #expect(restored.onboarding == OnboardingProgress(step: .practice))
+    #expect(restored.chatGPTAccountID == id)
+    #expect(restored.onlineProviders == Set(EmojiSearchProvider.allCases))
+    #expect(restored.searchProviders(prefilled: true) == [.chatGPT, .openAI])
+    restored.onboarding.finish()
+    #expect(AppSettings(defaults: defaults, prefix: "practice").onboarding.isFinished)
   }
 }

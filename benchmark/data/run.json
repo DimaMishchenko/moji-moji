@@ -50,8 +50,6 @@
     "terra_fast": "Terra Fast",
     "luna_fast": "Luna Fast",
     "luna_default": "Luna Standard",
-    "e5": "E5",
-    "mini": "MiniLM",
     "exact": "Exact terms"
   },
   "profiles": {
@@ -215,25 +213,40 @@
   "prior_nusd": 2580504500,
   "inputs": {
     "cases.csv": "3138583f85726050af2f8931e52aa8de4f1bca9019945859cb710fa9440084c7",
-    "local.json.gz": "d8220c86689d60d8359fc7599c07a781d49f92c43130a2c2a1c015dbeb2377bf",
+    "exact.json.gz": "7fe466fa9beb770fdcd314cce7588d664219c91fb9c5ef1d649bf7c59f02da38",
     "openai.jsonl.gz": "c1ee4a8cb17f3331c5a3c7834c360c22ab57f04b771b55923a97b3a798f261c8",
     "replacements.jsonl": "6c5bd5fa3dc800dd93a5015d44e8e69ee9e9209773920a95cc61f678427375d1",
     "sources.csv": "8b39d81a7716de392c7ce76babcdae6e02cf9220ea4de23dadd8de225ac46c72"
   },
   "results": {
-    "breakdowns.csv": "63eec3df9637d2faa4d9c94cdf9e8e44237307c6063d05317525d146d051386e",
-    "budgets.csv": "d741a746a2cbf65af04e91540f63447a4f1f742ab55425f79754294984781294",
-    "by-price.csv": "0c037f0678443ee21edcb3cf9ced28ba281ccd80f246c0710f33c4c1ef8d43d1",
-    "credits.csv": "0f307fcbe6db2bc08ca205c1262f8832ea0836906a4c19c7bc74ea1a6f3ce7e4",
-    "multiple-pairs.csv": "e7b86aac1f56f97cf14dc9bfdb39a817fcb78a801b8271dc77571a6361f818c1",
-    "multiple.csv": "4a62a848978d55ae425b8ee8647f68b52c9bde1cf4b8a7bd5bbb21b526d880a9",
-    "pairs.csv": "78e609919b3e129a93505005cd01a1404654f47199213cc9ddef66453c9bdc8f",
-    "scores.csv": "524556459cc70910b0b0285cf7e40190f1d0f2156b676fda13d6a0ff78c2bab2"
+    "scores.csv": "98cb268ec325525529d4326d0bf572d816f42c897219f2a6be1901af8e0dba59",
+    "by-price.csv": "b5a5261b80256801c3c78377cf5fd3ffdfb1c458dfe01cc4a134a3975b66f1ee",
+    "pairs.csv": "3bc4eedafe94a942ee24e1e0b55acae2a43255551949c90a0c5adef61697724c",
+    "credits.csv": "20789827097b6db8f70b5874c72e9c0f6f696167ac764da756f355df092624eb",
+    "budgets.csv": "6422379513d7569c47c82ac56bedfb96a9edf1a10e0a46a4a008a66373b276a3",
+    "breakdowns.csv": "9a413289dcbc4880aa01d98c353a24847f256831fac8733ca1daecb2153b1589",
+    "multiple.csv": "5d567faa9a906a7d8332fe1dd042c3588dc57ca88a944ac2013fb92ae3a8581c",
+    "multiple-pairs.csv": "480d7136d01c1889be45acabe2ee7f695b249563242b3f968c8ce989c3e3d067"
   },
-  "archives": {
-    "0.1": "0b246af57ea55e0a4ce24c5419557de4822d3afc003a1386524c604a488390bc",
-    "0.2": "0fca57b3105c8e6a9a4a9fad8388d2814f32207be95bcc34209d5307fefac47a",
-    "0.2.1": "d94642bcda955e906eca1acf7b3764edfa0456a7ab08068827df3cc2322d3cd6",
-    "0.2.3": "062eb1532175708cab4ca1d825aefc4e3b83dd86e92b7328c440df0a1438df4c"
+  "source": {
+    "commit": "d241d794da1bd4a0cb342bb8c9a8670a53458d23",
+    "manifest_sha256": "6ee76a86fcffc55a3ff92a9061d2543e799a094f97d0a6001471c8ed5d1b6b79",
+    "native_sha256": "d8220c86689d60d8359fc7599c07a781d49f92c43130a2c2a1c015dbeb2377bf",
+    "results": {
+      "breakdowns.csv": "63eec3df9637d2faa4d9c94cdf9e8e44237307c6063d05317525d146d051386e",
+      "budgets.csv": "d741a746a2cbf65af04e91540f63447a4f1f742ab55425f79754294984781294",
+      "by-price.csv": "0c037f0678443ee21edcb3cf9ced28ba281ccd80f246c0710f33c4c1ef8d43d1",
+      "credits.csv": "0f307fcbe6db2bc08ca205c1262f8832ea0836906a4c19c7bc74ea1a6f3ce7e4",
+      "multiple-pairs.csv": "e7b86aac1f56f97cf14dc9bfdb39a817fcb78a801b8271dc77571a6361f818c1",
+      "multiple.csv": "4a62a848978d55ae425b8ee8647f68b52c9bde1cf4b8a7bd5bbb21b526d880a9",
+      "pairs.csv": "78e609919b3e129a93505005cd01a1404654f47199213cc9ddef66453c9bdc8f",
+      "scores.csv": "524556459cc70910b0b0285cf7e40190f1d0f2156b676fda13d6a0ff78c2bab2"
+    },
+    "archives": {
+      "0.1": "0b246af57ea55e0a4ce24c5419557de4822d3afc003a1386524c604a488390bc",
+      "0.2": "0fca57b3105c8e6a9a4a9fad8388d2814f32207be95bcc34209d5307fefac47a",
+      "0.2.1": "d94642bcda955e906eca1acf7b3764edfa0456a7ab08068827df3cc2322d3cd6",
+      "0.2.3": "062eb1532175708cab4ca1d825aefc4e3b83dd86e92b7328c440df0a1438df4c"
+    }
   }
 }

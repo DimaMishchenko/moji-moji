@@ -5,7 +5,7 @@ import Testing
 @testable import MojiMoji
 
 @Suite struct EmojiCatalogMappingTests {
-  @Test func allSupportedSequencesHaveAnExactLiteralAndSkipInference() throws {
+  @Test func allSupportedSequencesHaveAnExactLiteralAndSkipCloudSearch() throws {
     let store = EmojiSearchStore()
     let catalog = EmojiBrowserCatalog.shared
     let enabled = Set(EmojiSearchProvider.allCases)
@@ -17,7 +17,7 @@ import Testing
         let found = store.exactResults(for: choice.value).first
         let route = EmojiSearchRoute(enabled: enabled, query: choice.value)
         let providers = route.providers
-        if found?.id != choice.id || found?.value != choice.value || providers != [.lexical] {
+        if found?.id != choice.id || found?.value != choice.value || !providers.isEmpty {
           missing.append(choice.id)
         }
       }
@@ -28,7 +28,7 @@ import Testing
     #expect(EmojiSearchStore.literal(for: "😀😃") == nil)
     #expect(EmojiSearchStore.literal(for: "🏿") == nil)
     #expect(EmojiSearchStore.literal(for: "👩‍🦄") == nil)
-    #expect(EmojiSearchRoute(enabled: [.openAI], query: "☕").providers == [.lexical])
+    #expect(EmojiSearchRoute(enabled: [.openAI], query: "☕").providers.isEmpty)
   }
 
   @Test func completeSequencesPreserveFamiliesAndOrder() throws {

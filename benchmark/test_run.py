@@ -116,23 +116,23 @@ class RunTests(unittest.TestCase):
         self.assertEqual(len(calls), 236)
         self.assertEqual(bill, 236 * 562000)
         external = self.file.with_name("external.jsonl")
-        rows = [dict(system="local", panel_sha256=self.study.run["inputs"]["cases.csv"])]
+        rows = [dict(system="keyword-replay", panel_sha256=self.study.run["inputs"]["cases.csv"])]
         for c in reversed(self.study.cases):
-            r = self.study.calls["e5"][c["id"]]
+            r = self.study.calls["exact"][c["id"]]
             rows.append(dict(id=c["id"], status="ok", items=r["items"], cost_nusd=0, elapsed_ns=r["elapsed_ns"]))
         external.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
         result = benchmark.compare(self.study, [self.file, external])
         key = "test-model-default-low"
-        self.assertEqual(len(result["decisions"]), 14)
-        self.assertEqual(len(result["pairs"]), 91)
+        self.assertEqual(len(result["decisions"]), 12)
+        self.assertEqual(len(result["pairs"]), 66)
         self.assertEqual(len(result["decisions"][key]), 232)
         scores = {r["system"]: r for r in result["scores"]}
         self.assertEqual(scores[key]["full"], 20)
         self.assertEqual(scores[key]["total_nusd"], 232 * 562000)
         self.assertEqual(result["added"][key]["warmup_nusd"], 4 * 562000)
-        self.assertEqual(scores["e5"]["score"], scores["local"]["score"])
-        self.assertEqual(scores["e5"]["rank"], scores["local"]["rank"])
-        self.assertEqual(len(self.study.calls), 12)
+        self.assertEqual(scores["exact"]["score"], scores["keyword-replay"]["score"])
+        self.assertEqual(scores["exact"]["rank"], scores["keyword-replay"]["rank"])
+        self.assertEqual(len(self.study.calls), 10)
         with self.assertRaises(FileExistsError):
             run.collect(self.study, config(self.study), self.file, send, wait=lambda _: None)
         self.assertEqual(len(calls), 236)

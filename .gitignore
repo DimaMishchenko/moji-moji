@@ -27,7 +27,5 @@ Derived/
 .codex/config.toml
 tmp/
 
-# Generated model packages fetched from the pinned release asset
-apps/MojiMoji/ModelResources/Multilingual/Multilingual.mlpackage/
 __pycache__/
 *.py[cod]

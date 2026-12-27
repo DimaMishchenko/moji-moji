@@ -9,9 +9,9 @@ nonisolated struct EmojiKeywordIndex: Sendable {
     var strong: [EmojiSearchResult] = []
     var exact: [EmojiSearchResult] = []
     var literal: EmojiSearchResult?
-    var leadingIDs: [String] = []
-    var hasMatchingPhrase = false
+    var wholeTermCount = 0
     var isWordPrefix = false
+    var isCategory = false
   }
 
   private enum Field: Int {
@@ -409,6 +409,7 @@ nonisolated struct EmojiKeywordIndex: Sendable {
       return left < right
     }
     var matches = Matches()
+    matches.isCategory = categories[words] != nil
     if let first = rows.first {
       let phraseStart =
         words.count > 1 && (1...2).contains(scores[first].tier)
@@ -420,18 +421,9 @@ nonisolated struct EmojiKeywordIndex: Sendable {
       let result = results[row]
       matches.all.append(result)
       let score = scores[row]
-      if words.count > 1, score.isStrong,
-        score.tier <= 2 || coverage[row].correctedCount == words.count
-      {
-        matches.hasMatchingPhrase = true
-      }
+      if score.tier == 0 { matches.wholeTermCount += 1 }
       if score.isStrong { matches.strong.append(result) }
       if score.isDirect { matches.exact.append(result) }
-      if score.isDirect || (score.tier == 0 && matches.leadingIDs.count < 3)
-        || (matches.leadingIDs.isEmpty && score.isStrong)
-      {
-        matches.leadingIDs.append(result.id)
-      }
     }
     return matches
   }
@@ -814,9 +806,7 @@ nonisolated enum EmojiSearchNormalization {
     return subject(in: normalized, lowercased: normalized) ?? normalized
   }
 
-  /// Send the subject to the on-device encoder without losing accents, case or
-  /// original spelling. Ordinary queries and the online provider stay unchanged.
-  static func localModelInput(_ query: String) -> String {
+  static func originalSubject(_ query: String) -> String {
     guard query.contains(where: \.isWhitespace) else { return query }
     let text = query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     return subject(in: text, lowercased: text.lowercased()) ?? query

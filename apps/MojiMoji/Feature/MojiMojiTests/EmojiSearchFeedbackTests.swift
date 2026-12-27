@@ -4,16 +4,14 @@ import Testing
 @testable import MojiMoji
 
 struct EmojiSearchFeedbackTests {
-  @Test func localModelsDoNotDelayKeywordsOrReserveRows() throws {
+  @Test func keywordSearchShowsOnlyOneUnlabelledSection() throws {
     try withStore { store in
-      let search = EmojiSearchStore()
-      let pending = EmojiSearchProviderResult(provider: .miniLM, matches: [], isPending: true)
       let immediate = MojiMojiContent(
-        query: "coffee", searchStore: search, usageStore: store,
-        enabledSearchProviders: [.lexical, .miniLM],
-        providerResults: [pending])
+        query: "coffee", searchStore: EmojiSearchStore(), usageStore: store)
       #expect(immediate.navigationLayout.items.first?.selection.value == "☕")
-      #expect(immediate.sections.count == 1)
+      #expect(immediate.sections.map(\.title) == [""])
+      #expect(immediate.sections.first?.isLoading == false)
+      #expect(immediate.sections.first?.isPending == false)
     }
   }
 
@@ -37,7 +35,7 @@ struct EmojiSearchFeedbackTests {
 
   @Test func pendingOrProtectedSearchNeverSuggestsSetup() {
     let pending = EmojiSearchProviderResult(provider: .anthropic, matches: [], isPending: true)
-    let loading = EmojiSearchProviderResult(provider: .miniLM, matches: [], isLoading: true)
+    let loading = EmojiSearchProviderResult(provider: .openAI, matches: [], isLoading: true)
     #expect(!feedback([pending]).canRecommend)
     #expect(!feedback([loading]).canRecommend)
     #expect(!feedback([], preparing: true).canRecommend)
@@ -61,11 +59,6 @@ struct EmojiSearchFeedbackTests {
       #expect(result.repairs.isEmpty)
       #expect(!result.canRecommend)
     }
-    for kind in [EmojiSearchIssue.Kind.modelNotInstalled, .modelUnavailable] {
-      let result = feedback([failure(.multilingual, kind)])
-      #expect(result.repairs.isEmpty)
-      #expect(!result.canRecommend)
-    }
   }
 
   @Test func connectionRepairsStayActionableWithoutHidingOtherSources() throws {
@@ -77,12 +70,13 @@ struct EmojiSearchFeedbackTests {
     let three = feedback(answers + [failure(.anthropic, .quotaExceeded)]).repairs
     #expect(PickerHint.connectionHints(three) == [.reviewConnections(three)])
     try withStore { store in
-      let valid = EmojiSearchMatch(id: "2615", value: "☕", score: 1)
+      let search = EmojiSearchStore()
       let content = MojiMojiContent(
-        query: "zzzzzz", searchStore: EmojiSearchStore(), usageStore: store,
-        enabledSearchProviders: [.miniLM, .openAI, .chatGPT],
-        providerResults: answers + [.init(provider: .miniLM, matches: [valid])])
-      #expect(content.navigationLayout.items.map(\.selection.id) == ["2615"])
+        query: "coffee", searchStore: search, usageStore: store,
+        enabledSearchProviders: [.openAI, .chatGPT], providerResults: answers)
+      let keywords = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
+      #expect(content.navigationLayout.items == keywords.navigationLayout.items)
+      #expect(content.navigationLayout.items.first?.selection.value == "☕")
       #expect(content.sections.map(\.title) == [""])
     }
   }
@@ -104,26 +98,16 @@ struct EmojiSearchFeedbackTests {
       feedback([failure(.chatGPT, .planLimit)], hasMatches: true).repairs.map(\.action) == [.usage])
   }
 
-  @Test func ignoredSuggestionsShareOneDayWhileSnoozesAreIndependent() throws {
+  @Test func cloudSuggestionWaitsADayAfterPresentationOrThirtyAfterDismissal() throws {
     try withHistory { load, now in
       let day: TimeInterval = 86_400
-      let first = load()
-      #expect(first.recommendation(cloud: true, multilingual: true, now: now) == .cloud)
-      first.didPresentRecommendation(now: now)
-      #expect(load().recommendation(cloud: true, multilingual: true, now: now + day - 1) == nil)
-      #expect(load().recommendation(cloud: true, multilingual: true, now: now + day) == .cloud)
-      load().snoozeRecommendation(.cloud, now: now)
-      #expect(load().recommendation(cloud: true, multilingual: false, now: now + 1) == nil)
-      #expect(load().recommendation(cloud: true, multilingual: true, now: now + 1) == .multilingual)
-      load().snoozeRecommendation(.multilingual, now: now + day)
-      #expect(
-        load().recommendation(cloud: true, multilingual: true, now: now + 30 * day - 1) == nil)
-      #expect(load().recommendation(cloud: true, multilingual: true, now: now + 30 * day) == .cloud)
-      load().snoozeRecommendation(.cloud, now: now + 30 * day)
-      #expect(
-        load().recommendation(cloud: true, multilingual: true, now: now + 31 * day) == .multilingual
-      )
-      #expect(load().recommendation(cloud: true, multilingual: true, now: now + 60 * day) == .cloud)
+      #expect(load().canRecommendCloud(now: now))
+      load().didPresentCloudRecommendation(now: now)
+      #expect(!load().canRecommendCloud(now: now + day - 1))
+      #expect(load().canRecommendCloud(now: now + day))
+      load().snoozeCloudRecommendation(now: now)
+      #expect(!load().canRecommendCloud(now: now + 30 * day - 1))
+      #expect(load().canRecommendCloud(now: now + 30 * day))
     }
   }
 
@@ -202,7 +186,10 @@ struct EmojiSearchFeedbackTests {
     -> MojiMojiContent
   {
     MojiMojiContent(
-      query: "zzzzzz", searchStore: EmojiSearchStore(), usageStore: store,
+      query: "zzzzzz",
+      searchStore: EmojiSearchStore(
+        searchIndex: .init(availableLocaleIdentifiers: [], entries: [])),
+      usageStore: store,
       enabledSearchProviders: [.openAI],
       providerResults: results)
   }

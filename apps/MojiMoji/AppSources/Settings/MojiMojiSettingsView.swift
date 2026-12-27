@@ -43,7 +43,6 @@ struct MojiMojiSettingsView: View {
   let genmojiLibrary: StickerLibraryModel
   let onCreateGenmoji: ((CGRect) -> Void)?
   let searchServices: EmojiSearchServices
-  let onRemoveMultilingualModel: () async throws -> Void
 
   var body: some View {
     NavigationSplitView(columnVisibility: .constant(.all)) {
@@ -62,8 +61,7 @@ struct MojiMojiSettingsView: View {
         case .search:
           EmojiSearchSettingsView(
             settings: settings, destination: $searchDestination,
-            searchServices: searchServices,
-            onRemoveMultilingualModel: onRemoveMultilingualModel)
+            searchServices: searchServices)
         case .stickers: StickerLibrarySettingsView(model: library)
         case .genmoji:
           StickerLibrarySettingsView(model: genmojiLibrary, onCreateGenmoji: onCreateGenmoji)

@@ -16,7 +16,6 @@ struct MojiMojiView: View {
   let onClose: () -> Void
   let onCopySelection: ((EmojiSelection) -> Void)?
   let onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
-  let onClearQuery: (() -> Void)?
   let prefilled: Bool
 
   @State private var query = ""
@@ -26,17 +25,14 @@ struct MojiMojiView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.locale) private var locale
   let enabledSearchProviders: Set<EmojiSearchProvider>
-  @State private var searchModels: [EmojiSearchProviderModel]
+  private let searchModels: [EmojiAsyncSearchModel]
   @State private var route: EmojiSearchRoute
   @State private var showsIntelligenceSetup = false
-  @State private var recommendation: PickerRecommendation?
+  @State private var showsCloudRecommendation = false
   @State private var retriedResources = false
   private var eligibleProviders: Set<EmojiSearchProvider> {
     var providers = route.providers
-    for source in searchModels where source.model.invalidated { providers.remove(source.provider) }
-    if !settings.multilingualSearchEnabled && !settings.awaitsMultilingualValidation {
-      providers.remove(.multilingual)
-    }
+    for source in searchModels where source.invalidated { providers.remove(source.provider) }
     return providers
   }
   @State private var searchRevision = 0
@@ -58,8 +54,7 @@ struct MojiMojiView: View {
     allowsRichContent: Bool = true,
     defaultSkinTone: DefaultSkinTone = .yellow,
     onCopySelection: ((EmojiSelection) -> Void)? = nil,
-    searchModels: [EmojiSearchProviderModel] = [],
-    onClearQuery: (() -> Void)? = nil,
+    searchModels: [EmojiAsyncSearchModel] = [],
     onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
   ) {
     let initialQuery = EmojiSearchQuery.limited(initialQuery)
@@ -76,9 +71,8 @@ struct MojiMojiView: View {
     self.onCopySelection = onCopySelection
     self._query = State(initialValue: initialQuery)
     self.prefilled = !initialQuery.isEmpty
-    self.onClearQuery = onClearQuery
-    self.enabledSearchProviders = Set(searchModels.map(\.provider)).union([.lexical])
-    self._searchModels = State(initialValue: searchModels)
+    self.enabledSearchProviders = Set(searchModels.map(\.provider))
+    self.searchModels = searchModels
     self.onOpenSettings = onOpenSettings
     self._route = State(
       initialValue: EmojiSearchRoute(
@@ -90,7 +84,8 @@ struct MojiMojiView: View {
     let content = content(for: results)
     let hasMatches = content.sections.contains { !$0.items.isEmpty }
     let feedback = PickerSearchFeedback(
-      results: results, hasMatches: hasMatches, preparing: searchStore.isPreparing,
+      results: results, hasMatches: hasMatches,
+      preparing: searchStore.isPreparing || searchStore.isResolvingLanguage,
       prefilled: prefilled)
     let canOffer =
       onOpenSettings != nil && feedback.canRecommend && !needsReload && !showsIntelligenceSetup
@@ -164,14 +159,12 @@ struct MojiMojiView: View {
       reloadResources()
     }
     .task(id: canOffer ? searchRevision : nil) {
-      recommendation = nil
+      showsCloudRecommendation = false
       if canOffer { await offerRecommendation() }
     }
     .onChange(of: results) { _, answers in
       for answer in answers
-      where answer.provider.isOnline && !answer.isPending && !answer.isLoading
-        && answer.issue == nil
-      {
+      where !answer.isPending && !answer.isLoading && answer.issue == nil {
         settings.pickerHints.clearRepairs(for: answer.provider)
       }
     }
@@ -196,20 +189,16 @@ struct MojiMojiView: View {
     ) {
       let query = query
       let localeIdentifier = locale.identifier
-      guard !Task.isCancelled, !query.isEmpty else { return }
+      guard !searchModels.isEmpty, !Task.isCancelled, !query.isEmpty else { return }
       let route = route
       let eligible = eligibleProviders
-      let hasLocalResults = content.navigationLayout.firstLocalItem != nil
       await withTaskGroup(of: Void.self) { group in
-        for source in searchModels {
-          let model = source.model
-          if eligible.contains(source.provider) {
+        for model in searchModels {
+          if eligible.contains(model.provider) {
             group.addTask { @MainActor in
               guard !Task.isCancelled, self.query == query, locale.identifier == localeIdentifier
               else { return }
-              await model.request(
-                query: query, localeIdentifier: localeIdentifier, route: route,
-                hasLocalResults: hasLocalResults)
+              await model.request(query: query, localeIdentifier: localeIdentifier, route: route)
             }
           } else {
             model.cancel()
@@ -311,31 +300,26 @@ struct MojiMojiView: View {
     guard onOpenSettings != nil else { return [] }
     let repairs = feedback.repairs.filter { settings.pickerHints.isVisible($0) }
     if !repairs.isEmpty { return PickerHint.connectionHints(repairs) }
-    if feedback.canRecommend, let recommendation { return [.recommendation(recommendation)] }
+    if feedback.canRecommend && showsCloudRecommendation { return [.recommendCloud] }
     return []
   }
 
   private func offerRecommendation() async {
     guard !query.isEmpty, !isComposing,
       query.lazy.filter(\.isLetter).prefix(3).count == 3,
-      let tip = settings.pickerHints.recommendation(
-        cloud: settings.canRecommendCloud,
-        multilingual: settings.canRecommendMultilingual)
+      settings.canRecommendCloud, settings.pickerHints.canRecommendCloud()
     else { return }
     do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
-    if tip == .multilingual {
-      guard await PickerRecommendation.isMultilingualQuery(query) else { return }
-    }
-    guard !Task.isCancelled, !isComposing else { return }
-    recommendation = tip
-    settings.pickerHints.didPresentRecommendation()
+    guard !Task.isCancelled, !isComposing, settings.canRecommendCloud else { return }
+    showsCloudRecommendation = true
+    settings.pickerHints.didPresentCloudRecommendation()
   }
 
   private func dismiss(_ hint: PickerHint) {
     switch hint {
-    case .recommendation(let tip):
-      settings.pickerHints.snoozeRecommendation(tip)
-      recommendation = nil
+    case .recommendCloud:
+      settings.pickerHints.snoozeCloudRecommendation()
+      showsCloudRecommendation = false
     case .reviewConnections(let repairs):
       settings.pickerHints.snooze(repairs)
     case .repair(let repair):
@@ -351,9 +335,9 @@ struct MojiMojiView: View {
 
   private func perform(_ hint: PickerHint) {
     switch hint {
-    case .recommendation(let tip):
-      settings.pickerHints.snoozeRecommendation(tip)
-      onOpenSettings?(.search, tip == .cloud ? .cloud : .multilingual)
+    case .recommendCloud:
+      settings.pickerHints.snoozeCloudRecommendation()
+      onOpenSettings?(.search, .cloud)
     case .reviewConnections(let repairs):
       onOpenSettings?(.search, .repairs(repairs))
     case .repair(let repair):
@@ -384,7 +368,7 @@ struct MojiMojiView: View {
     let route = route
     Task {
       guard query == input, locale.identifier == language else { return }
-      await source.model.retry(query: input, localeIdentifier: language, route: route)
+      await source.retry(query: input, localeIdentifier: language, route: route)
     }
   }
 
@@ -392,7 +376,7 @@ struct MojiMojiView: View {
     let value = EmojiSearchQuery.limited(value)
     guard query != value else { return }
     showsIntelligenceSetup = false
-    recommendation = nil
+    showsCloudRecommendation = false
     usageStore.failedDeletion = nil
     PickerPerformance.mark("Edit")
     // A rapid edit and Undo can coalesce into the same visible string. A new
@@ -400,10 +384,7 @@ struct MojiMojiView: View {
     searchRevision &+= 1
     let clearing = value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     cancelSearches(clear: clearing)
-    if clearing {
-      searchStore.clearQuery()
-      onClearQuery?()
-    }
+    if clearing { searchStore.clearQuery() }
     route = EmojiSearchRoute(enabled: enabledSearchProviders, query: value)
     query = value
     gridNavigationActive = false
@@ -483,14 +464,13 @@ struct MojiMojiView: View {
     let active = eligibleProviders
     return searchModels.compactMap { source in
       guard active.contains(source.provider) else { return nil }
-      return source.model.result(
-        for: query, localeIdentifier: locale.identifier, provider: source.provider)
+      return source.result(for: query, localeIdentifier: locale.identifier)
     }
   }
 
   private func cancelSearches(clear: Bool = false) {
     for source in searchModels {
-      if clear { source.model.clear() } else { source.model.cancel() }
+      if clear { source.clear() } else { source.cancel() }
     }
   }
 

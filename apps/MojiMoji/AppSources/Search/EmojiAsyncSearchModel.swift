@@ -32,16 +32,16 @@ final class EmojiAsyncSearchModel {
   @ObservationIgnored private var cache: [Key: CacheEntry] = [:]
   @ObservationIgnored private var recency: [Key] = []
   private let search: @Sendable (String, String) async throws -> [EmojiSearchMatch]
-  private let debounce: Duration
-  private let provider: EmojiSearchProvider?
+  let debounce: Duration
+  let provider: EmojiSearchProvider
   private let cacheCapacity: Int
   private let cacheTTL: Duration
   private let now: () -> ContinuousClock.Instant
 
   init(
+    provider: EmojiSearchProvider,
     search: @escaping @Sendable (String, String) async throws -> [EmojiSearchMatch],
     debounce: Duration = .milliseconds(300),
-    provider: EmojiSearchProvider? = nil,
     cacheCapacity: Int = 64,
     cacheTTL: Duration = .seconds(300),
     now: @escaping () -> ContinuousClock.Instant = { ContinuousClock.now }
@@ -54,13 +54,9 @@ final class EmojiAsyncSearchModel {
     self.now = now
   }
 
-  func delay(hasLocalResults: Bool) -> Duration {
-    provider == .multilingual && hasLocalResults ? .milliseconds(150) : debounce
-  }
-
   func request(
     query: String, localeIdentifier: String,
-    route: EmojiSearchRoute? = nil, hasLocalResults: Bool = false
+    route: EmojiSearchRoute
   ) async {
     guard !invalidated, !Task.isCancelled else { return }
     cancel()
@@ -74,7 +70,7 @@ final class EmojiAsyncSearchModel {
       return
     }
     let id = requestID
-    if let provider, let route, !route.allows(provider, for: key.query) { return }
+    guard route.allows(provider, for: key.query) else { return }
     visibleKey = key
     if let connectionIssue {
       issue = connectionIssue
@@ -86,13 +82,12 @@ final class EmojiAsyncSearchModel {
     }
 
     let search = search
-    let debounce = delay(hasLocalResults: hasLocalResults)
-    let waitsForCloud = provider?.isOnline == true && debounce > .zero
-    phase = waitsForCloud ? .waiting : .searching
+    let debounce = debounce
+    phase = debounce > .zero ? .waiting : .searching
     let task = Task { [weak self] in
       try await Task.sleep(for: debounce)
       try Task.checkCancellation()
-      if waitsForCloud {
+      if debounce > .zero {
         guard let self, self.requestID == id else { throw CancellationError() }
         self.phase = .searching
       }
@@ -116,7 +111,7 @@ final class EmojiAsyncSearchModel {
         operation = nil
         if !(error is CancellationError) {
           let failure = EmojiSearchIssue.from(error)
-          if provider?.isOnline == true && failure.blocksConnection { connectionIssue = failure }
+          if failure.blocksConnection { connectionIssue = failure }
           issue = failure
         }
       }
@@ -145,7 +140,7 @@ final class EmojiAsyncSearchModel {
   }
 
   func result(
-    for query: String, localeIdentifier: String, provider: EmojiSearchProvider
+    for query: String, localeIdentifier: String
   ) -> EmojiSearchProviderResult {
     guard !invalidated, EmojiSearchQuery.accepts(query) else {
       return EmojiSearchProviderResult(provider: provider, matches: [])
