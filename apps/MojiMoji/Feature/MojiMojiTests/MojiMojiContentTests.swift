@@ -64,6 +64,23 @@ import Testing
     }
   }
 
+  @Test func nativeCategoryTitlesFollowTheAppLanguage() throws {
+    let catalog = EmojiBrowserCatalog(
+      dictionary: try Self.english.get(),
+      loadNativeCategories: {
+        [
+          NativeEmojiCategory(
+            id: "EmojiCategoryPeople", title: "System title", image: nil, values: ["😀"])
+        ]
+      },
+      loadSymbols: { [] })
+    let title = try #require(catalog.sections.first?.title)
+    for code in AppLanguage.choices {
+      let locale = Locale(identifier: code)
+      #expect(localized(title, locale: locale) == localized(.emojiCategorySmileys, locale: locale))
+    }
+  }
+
   @Test func canonicalCatalogFallbackRetainsAllSupportedBases() throws {
     let dictionary = try Self.english.get()
     let catalog = EmojiBrowserCatalog(
@@ -124,7 +141,7 @@ import Testing
             ],
             descriptionsByID: [
               "times": "MULTIPLICATION SIGN", "star": "WHITE STAR",
-              "command": "PLACE OF INTEREST SIGN"
+              "command": "touche commande"
             ])
         ]
       })
@@ -135,10 +152,54 @@ import Testing
     #expect(results("cat").isEmpty)
     #expect(results("hi", hasStrongKeywords: false).isEmpty)
     #expect(results("star") == ["☆"])
+    #expect(results("commande") == ["⌘"])
+    #expect(results("command") == ["⌘"])
     #expect(results("of interest") == ["⌘"])
     #expect(results("mult", hasStrongKeywords: false) == ["×"])
     #expect(results("mult").isEmpty)
     #expect(results("×") == ["×"])
+  }
+
+  @Test func keyboardSymbolsMatchTheirKeyNamesInEveryLanguage() throws {
+    let dictionary = try Self.english.get()
+    let home = EmojiSelection(id: "symbol:21f1", value: "⇱")
+    let end = EmojiSelection(id: "symbol:21f2", value: "⇲")
+    for code in AppLanguage.choices {
+      let names = SymbolNames(locale: Locale(identifier: code))
+      let catalog = EmojiBrowserCatalog(
+        dictionary: dictionary,
+        loadNativeCategories: {
+          [NativeEmojiCategory(id: "faces", title: "Faces", image: nil, values: ["😀"])]
+        },
+        loadSymbols: {
+          [
+            NativeSymbolCategory(
+              id: "keys", title: "Keys", image: nil, entries: [home, end],
+              descriptionsByID: [home.id: names[home.value], end.id: names[end.value]])
+          ]
+        })
+      for (query, key) in [("Home", home), ("End", end)] {
+        let matches = catalog.symbols(matching: query, hasStrongKeywords: true)
+        #expect(matches.map(\.selection) == [key], "\(code): \(query)")
+        #expect(matches.first?.accessibilityLabel == names[key.value])
+      }
+    }
+  }
+
+  @Test func favoritesAndRecentsNameSymbolsOutsideTheActivePalette() throws {
+    try withStore { store in
+      let symbol = EmojiSelection(id: "symbol:30fd", value: "ヽ")
+      store.record(symbol)
+      store.toggleFavorite(symbol)
+      let search = try installedSearch(
+        catalog: EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] }))
+      let browser = MojiMojiContent(query: "", searchStore: search, usageStore: store)
+      for section in ["favorites", "recent"] {
+        let item = try #require(browser.sections.first { $0.id == section }?.items.first)
+        #expect(item.selection == symbol)
+        #expect(item.accessibilityLabel == "katakana iteration mark")
+      }
+    }
   }
 
   @Test func variantsPreserveSuppliedIdentityAndUnequalTones() throws {

@@ -8,9 +8,13 @@ enum ImportedContent {
 }
 
 enum RichContentImport {
-  enum ImportError: Error, Equatable {
+  nonisolated enum ImportError: LocalizedError, Equatable {
     case unsupportedContent
     case invalidContent
+
+    var errorDescription: String? {
+      localized("This item does not contain a supported image and description.")
+    }
   }
 
   struct ReadReport {
@@ -49,7 +53,8 @@ enum RichContentImport {
               let type = CGImageSourceGetType(source) as String?,
               isValidImage(bytes, typeIdentifier: type)
             {
-              let description = attachment.fileWrapper?.preferredFilename ?? "Imported image"
+              let description =
+                attachment.fileWrapper?.preferredFilename ?? localized("Imported image")
               contents.append(.image(data: bytes, typeIdentifier: type, description: description))
             }
           }
@@ -68,7 +73,8 @@ enum RichContentImport {
         }
         if contents.isEmpty {
           contents.append(
-            .image(data: data, typeIdentifier: type.rawValue, description: "Imported image"))
+            .image(
+              data: data, typeIdentifier: type.rawValue, description: localized("Imported image")))
         } else if frameCount(data) > 1 {
           for index in contents.indices {
             guard case .image(let attachment, _, let description) = contents[index],
@@ -83,7 +89,8 @@ enum RichContentImport {
         break
       }
       if contents.isEmpty {
-        failures.append("Clipboard item \(itemIndex + 1) is not a readable image or Genmoji.")
+        failures.append(
+          localized("Clipboard item \(itemIndex + 1) is not a readable image or Genmoji."))
       }
       for content in contents where seen.insert(identity(of: content)).inserted {
         result.append(content)

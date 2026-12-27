@@ -340,6 +340,21 @@ struct AppSettingsTests {
     try body(defaults)
   }
 
+  @Test func languageDefaultsToSystemAndPersistsOnlyAnExplicitChoice() throws {
+    try withDefaults { defaults in
+      func load() -> AppSettings { AppSettings(defaults: defaults, prefix: "isolated") }
+      let settings = load()
+      #expect(settings.language == nil)
+      settings.language = "zh-Hant"
+      #expect(load().language == "zh-Hant")
+      settings.language = nil
+      #expect(load().language == nil)
+      #expect(defaults.object(forKey: "isolated.language") == nil)
+      defaults.set("unknown", forKey: "isolated.language")
+      #expect(load().language == nil)
+    }
+  }
+
   @Test func persistsShortcutAndPrefill() throws {
     let suite = "MojiMoji.SettingsTests.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))

@@ -36,7 +36,7 @@ struct OnboardingChatGPTView: View {
       case .checking:
         VStack(spacing: .ds.spacing.xl) {
           OnboardingAppIcon(size: 84)
-          OnboardingHeading("Connecting ChatGPT…")
+          OnboardingHeading(localized("Connecting ChatGPT…"))
           ProgressView().controlSize(.small)
           if case .notice = checkpoint {
             EmptyView()
@@ -48,8 +48,8 @@ struct OnboardingChatGPTView: View {
         VStack(spacing: .ds.spacing.xl) {
           ProviderMark(api: .openAI, size: 54)
           OnboardingHeading(
-            "\(preferred.name) isn’t available.",
-            subtitle: "\(choice.model.name) is available on this account.")
+            localized("\(preferred.name) isn’t available."),
+            subtitle: localized("\(choice.model.name) is available on this account."))
           Button("Use \(choice.model.name)") {
             start { try await enable(choice) }
           }
@@ -86,7 +86,7 @@ struct OnboardingChatGPTView: View {
 
   private var setup: some View {
     VStack(spacing: .ds.spacing.md) {
-      OnboardingHeading("Use your ChatGPT plan.")
+      OnboardingHeading(localized("Use your ChatGPT plan."))
       Button {
         candidate = preferred
         stage = .compare
@@ -142,8 +142,9 @@ struct OnboardingChatGPTView: View {
               Text(api.name).fontWeight(.semibold)
               Text("API key").font(.ds.body).foregroundStyle(.secondary)
             }
-            .frame(width: 80, alignment: .leading)
-            Image(systemName: "chevron.right")
+            .frame(minWidth: 80, alignment: .leading)
+            .fixedSize()
+            Image(systemName: "chevron.forward")
               .font(.ds.caption.bold())
               .foregroundStyle(.secondary)
           }
@@ -160,7 +161,8 @@ struct OnboardingChatGPTView: View {
   private var comparison: some View {
     VStack(spacing: .ds.spacing.xl) {
       OnboardingHeading(
-        "Estimated weekly usage", subtitle: "1,000 requests a month on ChatGPT Plus")
+        localized("Estimated weekly usage"),
+        subtitle: localized("1,000 requests a month on ChatGPT Plus"))
       VStack(spacing: 0) {
         ForEach(OnboardingRecommendation.allCases, id: \.self) { model in
           if model != .luna { Divider() }
@@ -173,7 +175,7 @@ struct OnboardingChatGPTView: View {
                 .foregroundStyle(model == candidate ? Color.ds.success : .secondary.opacity(0.5))
               VStack(alignment: .leading, spacing: .ds.spacing.xxs) {
                 Text(model.name).fontWeight(.semibold)
-                Text(model == .luna ? "Lower usage" : "Better matches")
+                Text(model == .luna ? localized("Lower usage") : localized("Better matches"))
                   .font(.ds.body)
                   .foregroundStyle(.secondary)
               }
@@ -207,9 +209,13 @@ struct OnboardingChatGPTView: View {
   private func browser(intent: Recovery) -> some View {
     VStack(spacing: .ds.spacing.xl) {
       VStack(spacing: .ds.spacing.sm) {
-        Label("ChatGPT", systemImage: "lock.fill")
-          .font(.ds.caption.bold())
-          .foregroundStyle(.secondary)
+        Label {
+          Text(verbatim: "ChatGPT")
+        } icon: {
+          Image(systemName: "lock.fill")
+        }
+        .font(.ds.caption.bold())
+        .foregroundStyle(.secondary)
         Divider()
         HStack(spacing: .ds.spacing.lg) {
           ProviderMark(api: .openAI, size: 41)
@@ -222,7 +228,8 @@ struct OnboardingChatGPTView: View {
       .frame(width: 249)
       .onboardingCard()
       .accessibilityHidden(true)
-      OnboardingHeading("Finish in your browser.", subtitle: "Waiting for ChatGPT…")
+      OnboardingHeading(
+        localized("Finish in your browser."), subtitle: localized("Waiting for ChatGPT…"))
       HStack(spacing: .ds.spacing.lg) {
         Button("Reopen browser") { signIn(intent) }
           .buttonStyle(.link)
@@ -235,7 +242,8 @@ struct OnboardingChatGPTView: View {
     Button("Cancel") {
       operation?.cancel()
       checkpoint = .chatGPT(preferred)
-      stage = .failed("Sign-in cancelled.", "Cloud search is still off.", .signIn)
+      stage = .failed(
+        localized("Sign-in cancelled."), localized("Cloud search is still off."), .signIn)
     }
     .buttonStyle(OnboardingSecondaryButtonStyle())
     .keyboardShortcut(.cancelAction)
@@ -245,8 +253,9 @@ struct OnboardingChatGPTView: View {
     VStack(spacing: .ds.spacing.xl) {
       ProviderMark(api: .openAI, size: 54)
       OnboardingHeading(
-        "You’re using your\nChatGPT plan.",
-        subtitle: "Cloud searches count toward your plan. You can set a limit in ChatGPT settings."
+        localized("You’re using your ChatGPT plan."),
+        subtitle: localized(
+          "Cloud searches count toward your plan. You can set a limit in ChatGPT settings.")
       )
       .frame(width: 359)
       HStack(spacing: .ds.spacing.md) {
@@ -268,14 +277,14 @@ struct OnboardingChatGPTView: View {
       OnboardingHeading(title, subtitle: detail)
       if recovery == .resume, let url = ChatGPTAuthorization.usageURL {
         HStack(spacing: .ds.spacing.md) {
-          Button("Try Again") { reload(resume: true) }
+          Button("Try again") { reload(resume: true) }
             .buttonStyle(OnboardingSecondaryButtonStyle())
           Link("Manage usage", destination: url)
             .buttonStyle(OnboardingPrimaryButtonStyle())
         }
       } else {
         apiButtons
-        Button(recovery == .switchAccount ? "Switch account" : "Try again") {
+        Button(recovery == .switchAccount ? localized("Switch account") : localized("Try again")) {
           if recovery == .reload {
             reload()
           } else {
@@ -333,8 +342,8 @@ struct OnboardingChatGPTView: View {
     else {
       checkpoint = .review(account: id, preferred: preferred)
       stage = .failed(
-        "No recommended model available.",
-        "Use another account or choose a model later in Settings.",
+        localized("No recommended model available."),
+        localized("Use another account or choose a model later in Settings."),
         .switchAccount)
       return
     }
@@ -377,42 +386,49 @@ struct OnboardingChatGPTView: View {
     if let auth = error as? ChatGPTAuthError {
       switch auth {
       case .declined:
-        stage = .failed("ChatGPT wasn’t connected.", "Cloud search is still off.", .signIn)
+        stage = .failed(
+          localized("ChatGPT wasn’t connected."), localized("Cloud search is still off."), .signIn)
       case .invalidClient, .changedAccount:
-        stage = .failed("Choose another account.", auth.message, .switchAccount)
+        stage = .failed(localized("Choose another account."), auth.message, .switchAccount)
       case .keychain:
-        stage = .failed("Unlock your Keychain.", auth.message, .signIn)
+        stage = .failed(localized("Unlock your Keychain."), auth.message, .signIn)
       default:
-        stage = .failed("Sign-in didn’t finish.", auth.message, .signIn)
+        stage = .failed(localized("Sign-in didn’t finish."), auth.message, .signIn)
       }
       return
     }
     let issue = EmojiSearchIssue.from(error)
     switch issue.kind {
     case .planPermission:
-      stage = .failed("Plan access is off.", "Cloud search is still off.", .consent)
+      stage = .failed(
+        localized("Plan access is off."), localized("Cloud search is still off."), .consent)
     case .planRestricted:
       stage = .failed(
-        "Plan access unavailable.", "Check your plan or workspace permissions.", .switchAccount)
+        localized("Plan access unavailable."),
+        localized("Check your plan or workspace permissions."), .switchAccount)
     case .planLimit:
-      stage = .failed("ChatGPT search is paused.", ChatGPTAuthorization.usageGuidance, .resume)
+      stage = .failed(
+        localized("ChatGPT search is paused."), ChatGPTAuthorization.usageGuidance, .resume)
     case .signIn:
-      stage = .failed("Sign in again.", "Your ChatGPT session ended.", .signIn)
+      stage = .failed(
+        localized("Sign in again."), localized("Your ChatGPT session ended."), .signIn)
     case .modelUnavailable, .planConfiguration:
-      stage = .failed("No models available.", "Check your account or reload its models.", .reload)
+      stage = .failed(
+        localized("No models available."), localized("Check your account or reload its models."),
+        .reload)
     default:
       let detail =
         switch issue.kind {
-        case .rateLimited: "Too many requests. Try again later."
-        case .offline: "Try again when you’re online."
-        case .timedOut: "The connection timed out. Try again."
-        case .connectionStorage: "Unlock your Keychain and try again."
-        default: "Try again in a moment."
+        case .rateLimited: localized("Too many requests. Try again later.")
+        case .offline: localized("Try again when you’re online.")
+        case .timedOut: localized("The connection timed out. Try again.")
+        case .connectionStorage: localized("Unlock your Keychain and try again.")
+        default: localized("Try again in a moment.")
         }
       if case .checking = stage {
-        stage = .failed("Couldn’t load models.", detail, .reload)
+        stage = .failed(localized("Couldn’t load models."), detail, .reload)
       } else {
-        stage = .failed("Sign-in didn’t finish.", detail, .signIn)
+        stage = .failed(localized("Sign-in didn’t finish."), detail, .signIn)
       }
     }
   }

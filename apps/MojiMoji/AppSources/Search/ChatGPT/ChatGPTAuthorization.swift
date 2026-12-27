@@ -8,18 +8,19 @@ nonisolated enum ChatGPTAuthError: Error, Equatable {
 
   var message: String {
     switch self {
-    case .browser: "Couldn’t open sign-in. Try again in your default browser."
-    case .callback: "Couldn’t verify the sign-in response. Try again."
-    case .declined: "Access wasn’t granted. You can continue searching on this Mac."
+    case .browser: localized("Couldn’t open sign-in. Try again in your default browser.")
+    case .callback: localized("Couldn’t verify the sign-in response. Try again.")
+    case .declined: localized("Access wasn’t granted. You can continue searching on this Mac.")
     case .expiredCode:
-      "The sign-in code expired. Continue with the saved registration to try again."
-    case .invalidIdentity: "Couldn’t verify the ChatGPT account. Sign in again."
-    case .invalidGrant: "Your session ended. Sign in again to use your ChatGPT plan."
-    case .invalidClient: "This registration is no longer valid. Remove it and connect again."
-    case .keychain: "Couldn’t access the ChatGPT connection in Keychain."
-    case .unavailable: "Couldn’t reach ChatGPT. Check your connection and try again."
-    case .timedOut: "Sign-in timed out. Try again."
-    case .changedAccount: "This connection changed. Select your account again."
+      localized("The sign-in code expired. Continue with the saved registration to try again.")
+    case .invalidIdentity: localized("Couldn’t verify the ChatGPT account. Sign in again.")
+    case .invalidGrant: localized("Your session ended. Sign in again to use your ChatGPT plan.")
+    case .invalidClient:
+      localized("This registration is no longer valid. Remove it and connect again.")
+    case .keychain: localized("Couldn’t access the ChatGPT connection in Keychain.")
+    case .unavailable: localized("Couldn’t reach ChatGPT. Check your connection and try again.")
+    case .timedOut: localized("Sign-in timed out. Try again.")
+    case .changedAccount: localized("This connection changed. Select your account again.")
     }
   }
 }
@@ -37,8 +38,9 @@ nonisolated struct ChatGPTAuthorization: Sendable {
   static let dynamicClient = "dynamic_agent_client"
   static let path = "/auth/callback"
   static let usageURL = URL(string: "https://chatgpt.com/settings/usage")
-  static let usageGuidance =
-    "In ChatGPT Usage, turn on plan usage for Moji Moji or check your limits."
+  static var usageGuidance: String {
+    localized("In ChatGPT Usage, turn on plan usage for Moji Moji or check your limits.")
+  }
 
   let hostID: String
   let clientID: String?

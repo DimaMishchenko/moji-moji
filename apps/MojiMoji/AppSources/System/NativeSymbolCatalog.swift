@@ -21,10 +21,30 @@ enum NativePickerSupport {
 
 struct NativeSymbolCategory {
   let id: String
-  let title: String
+  let title: LocalizedStringResource
   let image: NSImage?
   let entries: [EmojiSelection]
   let descriptionsByID: [String: String]
+}
+
+struct SymbolNames {
+  private let bundle: Bundle
+
+  init(locale: Locale = AppLanguage.shared.locale) {
+    let languages = Bundle.preferredLocalizations(
+      from: Bundle.main.localizations, forPreferences: [locale.identifier])
+    let folder = languages.first.flatMap {
+      Bundle.main.url(forResource: $0, withExtension: "lproj")
+    }
+    bundle = folder.flatMap(Bundle.init(url:)) ?? .main
+  }
+
+  subscript(_ value: String) -> String {
+    guard let scalar = value.unicodeScalars.first, let name = scalar.properties.name else {
+      return value
+    }
+    return bundle.localizedString(forKey: String(scalar), value: name, table: "Symbols")
+  }
 }
 
 struct NativeEmojiCategory {
@@ -45,14 +65,22 @@ enum NativeSymbolCatalog {
   private struct CategoryResource {
     let identifier: String
     let name: String
+    let title: LocalizedStringResource
   }
 
   private static let resources = [
-    CategoryResource(identifier: "SymbolsCategoryLetterlike", name: "LetterlikeSymbols"),
-    CategoryResource(identifier: "SymbolsCategoryPictographs", name: "Pictographs"),
-    CategoryResource(identifier: "SymbolsCategoryBullets", name: "Bullets"),
-    CategoryResource(identifier: "SymbolsCategoryTechnical", name: "TechnicalSymbols"),
-    CategoryResource(identifier: "SymbolsCategorySignStandard", name: "SignStandardSymbols")
+    CategoryResource(
+      identifier: "SymbolsCategoryLetterlike", name: "LetterlikeSymbols",
+      title: "Letterlike Symbols"),
+    CategoryResource(
+      identifier: "SymbolsCategoryPictographs", name: "Pictographs", title: "Pictographs"),
+    CategoryResource(
+      identifier: "SymbolsCategoryBullets", name: "Bullets", title: "Bullets & Stars"),
+    CategoryResource(
+      identifier: "SymbolsCategoryTechnical", name: "TechnicalSymbols", title: "Technical Symbols"),
+    CategoryResource(
+      identifier: "SymbolsCategorySignStandard", name: "SignStandardSymbols",
+      title: "Signs & Standard Symbols")
   ]
 
   static func loadStickerCategoryImages() throws -> [NSImage] {
@@ -91,6 +119,7 @@ enum NativeSymbolCatalog {
     }
 
     let hasGlyph = try glyphLookup(font: makeFont(fontClass))
+    let names = SymbolNames()
     return try zip(identifiers, items)
       .map { identifier, item in
         guard
@@ -123,19 +152,11 @@ enum NativeSymbolCatalog {
         }
         return NativeSymbolCategory(
           id: identifier,
-          title: palette.localizedString(
-            forKey: "CategoryName-\(resource.name)", value: resource.name, table: nil),
+          title: resource.title,
           image: try object(item, selector: "image") as? NSImage,
           entries: entries,
-          // The symbol palettes contain one named scalar, sometimes with a text
-          // presentation selector. Avoid opening a database and querying it per cell.
           descriptionsByID: Dictionary(
-            uniqueKeysWithValues: entries.compactMap { entry in
-              guard let description = entry.value.unicodeScalars.first?.properties.name else {
-                return nil
-              }
-              return (entry.id, description)
-            })
+            uniqueKeysWithValues: entries.map { ($0.id, names[$0.value]) })
         )
       }
   }
@@ -188,8 +209,8 @@ enum NativeSymbolCatalog {
 
   private static func categoryData(_ name: String, bundle: Bundle) throws -> [String: Any] {
     let base = "Category-\(name)"
-    let localized = bundle.preferredLocalizations.first.flatMap { language in
-      bundle.url(forResource: "\(base)_\(language)", withExtension: "plist")
+    let localized = AppLanguage.shared.locale.language.languageCode.flatMap { language in
+      bundle.url(forResource: "\(base)_\(language.identifier)", withExtension: "plist")
     }
     guard let url = localized ?? bundle.url(forResource: base, withExtension: "plist") else {
       throw LoadError.invalidCategory(name)

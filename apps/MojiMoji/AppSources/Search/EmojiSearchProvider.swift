@@ -21,9 +21,9 @@ nonisolated enum EmojiSearchProvider: String, CaseIterable, Identifiable, Sendab
 
   var sourceName: String {
     switch self {
-    case .chatGPT: "ChatGPT plan"
-    case .openAI: "OpenAI API"
-    case .anthropic: "Anthropic API"
+    case .chatGPT: localized("ChatGPT plan")
+    case .openAI: localized("OpenAI API")
+    case .anthropic: localized("Anthropic API")
     }
   }
 
@@ -36,7 +36,7 @@ nonisolated enum EmojiSearchProvider: String, CaseIterable, Identifiable, Sendab
   }
 
   var disclosure: String {
-    "\(shortName) receives your searches, selected text and edits."
+    localized("\(shortName) receives your searches, selected text and edits.")
   }
 
   var id: Self { self }

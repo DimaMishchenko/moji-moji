@@ -197,7 +197,7 @@ final class EmojiSearchCredentialModel {
       hasSavedKey = false
       blocked = nil
       connection = nil
-      message = "Unlock your keychain and try again."
+      message = localized("Unlock your Keychain and try again.")
     }
   }
 
@@ -230,7 +230,8 @@ final class EmojiSearchCredentialModel {
     validationIssue = nil
     guard let saved = EmojiSearchConnection(apiKey: key, provider: provider) else {
       message =
-        provider == .openAI ? "Enter a valid OpenAI API key." : "Enter a valid Anthropic API key."
+        provider == .openAI
+        ? localized("Enter a valid OpenAI API key.") : localized("Enter a valid Anthropic API key.")
       return false
     }
     message = nil
@@ -253,7 +254,7 @@ final class EmojiSearchCredentialModel {
       validationIssue = issue
       message =
         issue == .modelUnavailable && !draftModels.isEmpty
-        ? "Choose another model." : Self.validationMessage(for: provider, issue: issue)
+        ? localized("Choose another model.") : Self.validationMessage(for: provider, issue: issue)
       return false
     }
     isValidating = false
@@ -267,7 +268,7 @@ final class EmojiSearchCredentialModel {
       clearDraftModels()
       return true
     } catch {
-      message = "Couldn’t save the key in Keychain."
+      message = localized("Couldn’t save the key in Keychain.")
       return false
     }
   }
@@ -277,23 +278,23 @@ final class EmojiSearchCredentialModel {
   ) -> String {
     switch issue {
     case .rejectedCredential:
-      "This key was rejected. Check it or try another key."
+      localized("This key was rejected. Check it or try another key.")
     case .insufficientPermission:
       provider == .openAI
-        ? "Use a key with access to Responses and token counting."
-        : "Use a key with access to Messages and token counting."
+        ? localized("Use a key with access to Responses and token counting.")
+        : localized("Use a key with access to Messages and token counting.")
     case .quotaExceeded:
-      "Check your API credits and spending limit, then try again."
+      localized("Check your API credits and spending limit, then try again.")
     case .billingProblem:
-      "Check your payment method, then try again."
+      localized("Check your payment method, then try again.")
     case .modelUnavailable:
-      "This key can’t use the model. Try another key."
+      localized("This key can’t use the model. Try another key.")
     case .offline, .timedOut:
-      "Couldn’t check this key. Check your connection and try again."
+      localized("Couldn’t check this key. Check your connection and try again.")
     case .rateLimited:
-      "Too many requests. Try again later."
+      localized("Too many requests. Try again later.")
     default:
-      "Couldn’t verify this key. Try again later."
+      localized("Couldn’t verify this key. Try again later.")
     }
   }
 
@@ -335,7 +336,7 @@ final class EmojiSearchCredentialModel {
       message = nil
       return true
     } catch {
-      message = "Couldn’t remove the saved key from Keychain."
+      message = localized("Couldn’t remove the saved key from Keychain.")
       return false
     }
   }

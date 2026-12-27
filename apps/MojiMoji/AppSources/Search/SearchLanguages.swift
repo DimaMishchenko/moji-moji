@@ -4,7 +4,12 @@ import Foundation
 
 enum SearchLanguages {
   static let available = EmojiDictionary.availableLanguages
-  static let preferred = resolve(Locale.preferredLanguages + keyboards() + ["en"])
+  private static let inputLanguages = keyboards()
+
+  static var preferred: [String] {
+    resolve(
+      [AppLanguage.shared.locale.identifier] + Locale.preferredLanguages + inputLanguages + ["en"])
+  }
 
   static func resolve(_ identifiers: [String]) -> [String] {
     var included = Set<String>()

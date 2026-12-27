@@ -214,6 +214,7 @@ final class MojiMojiPanel<Content: View>: NSPanel, NSPopoverDelegate {
     }
     let controller = NSHostingController(
       rootView: content({ [weak self] in self?.close() })
+        .appLanguage()
         .environment(\.mojiMojiPresentation, presentation)
     )
     controller.sizingOptions = []

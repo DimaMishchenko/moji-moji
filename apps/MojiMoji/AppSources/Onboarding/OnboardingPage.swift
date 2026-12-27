@@ -4,7 +4,7 @@ import SwiftUI
 extension NSWindow {
   func showOnboardingContent<Content: View>(_ rootView: Content, size: CGSize) {
     let container = NSView(frame: .init(origin: .zero, size: size))
-    let host = NSHostingView(rootView: rootView)
+    let host = NSHostingView(rootView: rootView.appLanguage())
     host.sizingOptions = []
     host.safeAreaRegions = []
     host.frame = container.bounds
@@ -25,29 +25,35 @@ struct OnboardingPage<Content: View>: View {
   }
 
   var body: some View {
-    content
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .padding(.horizontal, 48)
-      .padding(.top, 51)
-      .padding(.bottom, 29)
-      .overlay(alignment: .topLeading) {
-        if let onBack {
-          Button(action: onBack) {
-            Image(systemName: "chevron.backward")
-              .font(.system(size: 14, weight: .semibold))
-              .frame(width: 28, height: 28)
-              .onboardingCard(cornerRadius: 14)
-              .contentShape(.circle)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Back")
-          .keyboardShortcut("[", modifiers: .command)
-          .help("Back")
-          .padding(.leading, 82)
-          .padding(.top, 3)
-        }
+    GeometryReader { space in
+      ScrollView {
+        content
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: .infinity, minHeight: space.size.height)
       }
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollClipDisabled()
+    }
+    .padding(.horizontal, 48)
+    .padding(.top, 51)
+    .padding(.bottom, 29)
+    .overlay(alignment: .topLeading) {
+      if let onBack {
+        Button(action: onBack) {
+          Image(systemName: "chevron.backward")
+            .font(.system(size: 14, weight: .semibold))
+            .frame(width: 28, height: 28)
+            .onboardingCard(cornerRadius: 14)
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Back")
+        .keyboardShortcut("[", modifiers: .command)
+        .help("Back")
+        .padding(.leading, 82)
+        .padding(.top, 3)
+      }
+    }
   }
 }
 
@@ -64,6 +70,8 @@ struct OnboardingHeading: View {
     VStack(spacing: .ds.spacing.sm) {
       Text(title)
         .font(.system(size: 34, weight: .bold, design: .rounded))
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
         .tracking(-0.75)
         .accessibilityAddTraits(.isHeader)
       if let subtitle {
@@ -71,7 +79,7 @@ struct OnboardingHeading: View {
           .font(.system(size: 17))
           .foregroundStyle(.secondary)
           .lineSpacing(2)
-          .frame(maxWidth: 416)
+          .frame(maxWidth: 510)
       }
     }
     .fixedSize(horizontal: false, vertical: true)
@@ -136,8 +144,22 @@ private struct OnboardingButton: View {
 }
 
 extension View {
+  func onboardingToolbarInset() -> some View {
+    modifier(OnboardingToolbarInset())
+  }
+
   func onboardingCard(cornerRadius: CGFloat = 18) -> some View {
     modifier(OnboardingCard(cornerRadius: cornerRadius))
+  }
+}
+
+private struct OnboardingToolbarInset: ViewModifier {
+  @Environment(\.layoutDirection) private var layoutDirection
+
+  func body(content: Content) -> some View {
+    let systemIsRTL = NSApp.userInterfaceLayoutDirection == .rightToLeft
+    let nearWindowControls = systemIsRTL != (layoutDirection == .rightToLeft)
+    content.padding(.trailing, nearWindowControls ? 82 : .ds.spacing.lg)
   }
 }
 

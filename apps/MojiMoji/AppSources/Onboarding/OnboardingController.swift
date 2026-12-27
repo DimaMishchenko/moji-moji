@@ -67,7 +67,6 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         contentRect: .init(origin: .zero, size: OnboardingView.size),
         styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
         backing: .buffered, defer: false)
-      window.title = "Set Up Moji Moji"
       window.identifier = NSUserInterfaceItemIdentifier("MojiMoji.Onboarding")
       window.titleVisibility = .hidden
       window.titlebarAppearsTransparent = true
@@ -82,6 +81,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
       window.showOnboardingContent(OnboardingView(controller: self), size: OnboardingView.size)
       window.delegate = self
       self.window = window
+      updateWindowTitles()
       observeAccess()
       bringForward()
       motion?.play()
@@ -90,6 +90,11 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     motion?.finish()
     dismissGuide()
     bringForward()
+  }
+
+  func updateWindowTitles() {
+    window?.title = localized("Set Up Moji Moji")
+    guide?.updateTitle()
   }
 
   private func bringForward() {

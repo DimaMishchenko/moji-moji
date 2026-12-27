@@ -6,8 +6,9 @@ step. The regular picker and Settings use the same local preferences and connect
 
 ## Order
 
-1. **Find the emoji you mean.** The wave lands on a greeting in the first supported Mac
-   language. In English, show “hello”, “cat”, “chef” → “chef’s kiss”, “things that fly” and
+1. **Find the emoji you mean.** The wave lands on a greeting in the app language.
+   The globe changes the same preference as Settings → General → Language.
+   In English, show “hello”, “cat”, “chef” → “chef’s kiss”, “things that fly” and
    “group chat” → “wrong group chat”. Use the offline picker dictionary. Pause rotation on
    manual selection or while the window is hidden. VoiceOver and Reduce Motion use still
    examples. Continue requires no typing.
@@ -40,6 +41,8 @@ step. The regular picker and Settings use the same local preferences and connect
    available throughout. The shortcut stays inside setup until the farewell ends or
    the window closes.
 
+System Default follows the first supported Mac language and falls back to English.
+An explicit choice also sets the first search dictionary and the language of the picker’s emoji names.
 All 22 search languages ship in the app. No connection or download is required. Choosing Keep it local
 suppresses cloud suggestions in the picker. Cloud search remains available in Settings → Search.
 
@@ -79,7 +82,8 @@ Transparency omits the desktop blur and glass.
 - Without a grant on macOS 27.3 or later, show a silent, locally bundled walkthrough
   in the current appearance. The user can pause, play or open Settings immediately.
   Start paused with Reduce Motion or VoiceOver and pause while the window is hidden.
-  The movie illustrates the steps with sample data. It requires no screen capture.
+  The English recording uses sample data. Other languages show the translated steps from
+  the companion guide. Neither preview captures the screen.
   After setup, opening the picker or choosing Settings → General → Accessibility →
   Restore Access… brings back the same guidance if access is lost.
 - For a new request, use + → Recently Requested → Moji Moji. If the app is missing,

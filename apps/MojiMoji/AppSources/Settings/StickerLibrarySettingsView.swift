@@ -20,8 +20,6 @@ struct StickerLibrarySettingsView: View {
   @Environment(\.layoutDirection) private var layoutDirection
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  private var title: String { model.collection == .genmoji ? "Genmoji" : "Stickers" }
-
   var body: some View {
     VStack(spacing: 0) {
       if !emptyCollection {
@@ -36,17 +34,20 @@ struct StickerLibrarySettingsView: View {
       }
       recovery
       if model.isRefreshing || model.importing {
-        ProgressView(model.importing ? "Importing…" : "Checking saved items…")
+        ProgressView(model.importing ? localized("Importing…") : localized("Checking saved items…"))
           .controlSize(.small)
           .padding(.bottom, .ds.spacing.sm)
       }
       if emptyCollection {
         ContentUnavailableView {
           Label(
-            "No \(title)",
+            localized(model.collection == .genmoji ? "No Genmoji" : "No Stickers"),
             systemImage: model.collection == .genmoji ? "face.smiling" : "square.grid.2x2")
         } actions: {
-          HStack(spacing: .ds.spacing.xs) { importActions }
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: .ds.spacing.xs) { importActions }.fixedSize()
+            VStack(spacing: .ds.spacing.xs) { importActions }.fixedSize()
+          }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if model.items.isEmpty {
@@ -80,51 +81,59 @@ struct StickerLibrarySettingsView: View {
       }
     }
     .confirmationDialog(
-      "Reset both collections?", isPresented: $confirmsReset,
+      localized("Reset both collections?"), isPresented: $confirmsReset,
       titleVisibility: .visible
     ) {
-      Button("Reset Library", role: .destructive) { model.resetUnreadableLibrary() }
-      Button("Cancel", role: .cancel) {}
+      Button(localized("Reset Library"), role: .destructive) { model.resetUnreadableLibrary() }
+      Button(localized("Cancel"), role: .cancel) {}
     } message: {
       Text(
-        "Your previous library and original files will be moved together to a recovery folder. Stickers, Genmoji, favorites, and tone preferences will start empty. Recent Unicode emoji will stay."
+        localized(
+          "Your previous library and original files will be moved together to a recovery folder. Stickers, Genmoji, favorites, and tone preferences will start empty. Recent Unicode emoji will stay."
+        )
       )
     }
     .confirmationDialog(
-      "Delete saved items?", isPresented: $confirmsDeletion, titleVisibility: .visible
+      localized("Delete saved items?"), isPresented: $confirmsDeletion, titleVisibility: .visible
     ) {
-      Button(pendingDeletion.count == 1 ? "Delete Item" : "Delete Items", role: .destructive) {
+      Button(
+        pendingDeletion.count == 1 ? localized("Delete Item") : localized("Delete Items"),
+        role: .destructive
+      ) {
         _ = model.delete(pendingDeletion)
         selectedIDs.formIntersection(model.items.map(\.id))
         pendingDeletion = []
       }
+      Button(localized("Cancel"), role: .cancel) { pendingDeletion = [] }
     } message: {
-      Text("Removes the selected copies from Moji Moji, including favorites and recent history.")
+      Text(
+        localized(
+          "Removes the selected copies from Moji Moji, including favorites and recent history."))
     }
     .alert(
-      "Rename Item",
+      localized("Rename Item"),
       isPresented: Binding(
         get: { pendingRename != nil },
         set: { if !$0 { pendingRename = nil } }
       )
     ) {
-      TextField("Name", text: $renameText)
+      TextField(localized("Name"), text: $renameText)
         .lineLimit(1)
-      Button("Cancel", role: .cancel) { pendingRename = nil }
-      Button("Rename") {
+      Button(localized("Cancel"), role: .cancel) { pendingRename = nil }
+      Button(localized("Rename")) {
         if let item = pendingRename { model.rename(item, to: renameText) }
         pendingRename = nil
       }
       .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
     .alert(
-      "Couldn’t Complete Action",
+      localized("Couldn’t Complete Action"),
       isPresented: Binding(
         get: { model.errorMessage != nil },
         set: { if !$0 { model.errorMessage = nil } }
       )
     ) {
-      Button("OK") { model.errorMessage = nil }
+      Button(localized("OK")) { model.errorMessage = nil }
     } message: {
       Text(model.errorMessage ?? "")
     }
@@ -142,7 +151,9 @@ struct StickerLibrarySettingsView: View {
       TextField("Search", text: $model.query)
         .textFieldStyle(.plain)
         .focused($searchFocused)
-        .accessibilityLabel("Search saved \(title.lowercased())")
+        .accessibilityLabel(
+          localized(model.collection == .genmoji ? "Search saved Genmoji" : "Search saved stickers")
+        )
       if !model.query.isEmpty {
         Button("Clear search", systemImage: "xmark.circle.fill") {
           model.query = ""
@@ -175,7 +186,7 @@ struct StickerLibrarySettingsView: View {
       } else if creation == .needsAppleIntelligence {
         Button("Turn On Apple Intelligence…") { NativeGenmoji.openIntelligenceSettings() }
       } else if creation == .available, let onCreateGenmoji {
-        ScreenAnchoredButton(title: "Create Genmoji", action: onCreateGenmoji)
+        ScreenAnchoredButton(title: localized(.pickerGenmojiButtonLabel), action: onCreateGenmoji)
       }
       Button {
         Task { await model.importClipboard() }
@@ -221,7 +232,7 @@ struct StickerLibrarySettingsView: View {
     chooser.canChooseDirectories = true
     chooser.canChooseFiles = false
     chooser.canCreateDirectories = true
-    chooser.prompt = "Export Backup"
+    chooser.prompt = localized("Export Backup")
     chooser.begin { response in
       guard response == .OK, let url = chooser.url else { return }
       Task { await model.exportBackup(to: url) }
@@ -322,17 +333,21 @@ struct StickerLibrarySettingsView: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(item.value)
+    .help(item.value)
     .accessibilityAddTraits(selectedIDs.contains(item.id) ? .isSelected : [])
     .accessibilityHint("Use arrow keys to move between items or open the context menu for actions.")
     .contextMenu {
-      Button("Copy") { Task { await model.copy(item) } }
+      Button(localized("Copy")) { Task { await model.copy(item) } }
       if canEdit {
-        Button("Rename…") { requestRename(item) }
-        Button(model.isFavorite(item) ? "Remove from Favorites" : "Add to Favorites") {
+        Button(localized("Rename…")) { requestRename(item) }
+        Button(
+          model.isFavorite(item)
+            ? localized("Remove from Favorites") : localized("Add to Favorites")
+        ) {
           model.toggleFavorite(item)
         }
         Divider()
-        Button("Delete…", role: .destructive) {
+        Button(localized("Delete…"), role: .destructive) {
           requestDeletion(selectedIDs.contains(item.id) ? selectedItems : [item])
         }
       }

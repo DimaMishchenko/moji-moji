@@ -28,7 +28,7 @@ struct OnboardingLanguage: Identifiable, Equatable {
   let name: String
   let flag: String
 
-  static let all = makeCatalog(SearchLanguages.preferred)
+  static var all: [Self] { makeCatalog(SearchLanguages.preferred) }
 
   static func makeCatalog(_ preferences: [String]) -> [Self] {
     var seen = Set<String>()

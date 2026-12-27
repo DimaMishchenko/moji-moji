@@ -49,7 +49,25 @@ extension AppSettings.Shortcut {
 }
 
 final class SystemShortcutMonitor {
-  var onRegistrationChanged: ((String?) -> Void)?
+  enum RegistrationError {
+    case listener(OSStatus)
+    case restored(AppSettings.Shortcut, AppSettings.Shortcut)
+    case unavailable(AppSettings.Shortcut)
+
+    var message: String {
+      switch self {
+      case .listener(let status):
+        localized(
+          "Couldn’t listen for shortcuts (\(String(status))). Open Moji Moji from the menu bar.")
+      case .restored(let requested, let previous):
+        localized("\(requested.label) is unavailable. Restored \(previous.label).")
+      case .unavailable(let requested):
+        localized("Couldn’t register \(requested.label). Choose another shortcut in Settings.")
+      }
+    }
+  }
+
+  var onRegistrationChanged: ((RegistrationError?) -> Void)?
   var onShortcutRestored: ((AppSettings.Shortcut) -> Void)?
   private var lastWorking: AppSettings.Shortcut?
   var isSuspended = false {
@@ -101,8 +119,7 @@ final class SystemShortcutMonitor {
     )
 
     guard status == noErr, eventHandler != nil else {
-      onRegistrationChanged?(
-        "Couldn’t listen for shortcuts (\(status)). Open Moji Moji from the menu bar.")
+      onRegistrationChanged?(.listener(status))
       return
     }
     isStarted = true
@@ -138,12 +155,12 @@ final class SystemShortcutMonitor {
   static func bind(
     _ requested: AppSettings.Shortcut, restoring previous: AppSettings.Shortcut?,
     register: (AppSettings.Shortcut) -> Bool
-  ) -> (registered: AppSettings.Shortcut?, error: String?) {
+  ) -> (registered: AppSettings.Shortcut?, error: RegistrationError?) {
     if register(requested) { return (requested, nil) }
     if let previous, previous != requested, register(previous) {
-      return (previous, "\(requested.label) is unavailable. Restored \(previous.label).")
+      return (previous, .restored(requested, previous))
     }
-    return (nil, "Couldn’t register \(requested.label). Choose another shortcut in Settings.")
+    return (nil, .unavailable(requested))
   }
 
   private func unregisterHotKey() {

@@ -6,20 +6,21 @@ struct PermissionExplanation: View {
   let onDone: () -> Void
 
   static var title: String {
-    if #available(macOS 27.3, *) { return "Why full access?" }
-    return "Why this permission?"
+    if #available(macOS 27.3, *) { return localized("Why full access?") }
+    return localized("Why this permission?")
   }
 
   var body: some View {
     OnboardingPage(onBack: onDone) {
-      VStack(spacing: .ds.spacing.xl) {
-        OnboardingHeading(Self.title, subtitle: "So you can insert emoji wherever you type.")
+      VStack(spacing: .ds.spacing.lg) {
+        OnboardingHeading(
+          Self.title, subtitle: localized("So you can insert emoji wherever you type."))
         AccessFacts(searchesSelection: searchesSelection, compact: false)
-          .frame(width: 532)
+          .frame(maxWidth: 570)
         if #available(macOS 27.3, *) {
           Text(AccessFacts.scope)
             .foregroundStyle(.primary.opacity(0.82))
-            .frame(width: 370)
+            .frame(maxWidth: 500)
             .fixedSize(horizontal: false, vertical: true)
         } else {
           Text("Selected text stays on your Mac by default.")
@@ -34,8 +35,10 @@ struct PermissionExplanation: View {
 }
 
 struct AccessFacts: View {
-  static let scope =
-    "All five warnings cover one permission. It lets us read and change data across your Mac."
+  static var scope: String {
+    localized(
+      "All five warnings cover one permission. It lets us read and change data across your Mac.")
+  }
 
   let searchesSelection: Bool
   let compact: Bool
@@ -53,21 +56,22 @@ struct AccessFacts: View {
       ? AnyLayout(VStackLayout(spacing: .ds.spacing.sm))
       : AnyLayout(HStackLayout(spacing: .ds.spacing.md))
     layout {
-      group("What we do", tint: Color.ds.primary) {
+      group(localized("What we do"), tint: Color.ds.primary) {
         OnboardingAppIcon(size: badgeSize)
       } rows: {
-        fact("cursorarrow.rays", "Find your cursor")
-        fact("doc.on.clipboard", "Paste using the clipboard")
+        fact("cursorarrow.rays", localized("Find your cursor"))
+        fact("doc.on.clipboard", localized("Paste using the clipboard"))
         fact(
           "text.magnifyingglass",
-          searchesSelection ? "Search selected text" : "Selection search is off"
+          searchesSelection
+            ? localized("Search using selected text") : localized("Selection search is off")
         )
         .help(
           searchesSelection
-            ? "When you open the picker, your selection becomes the search."
-            : "Search selected text is off in Settings.")
+            ? localized("When you open the picker, your selection becomes the search.")
+            : localized("Search selected text is off in Settings."))
       }
-      group("What we never do", tint: privacyTint) {
+      group(localized("What we never do"), tint: privacyTint) {
         Image(systemName: "hand.raised.fill")
           .font(.system(size: compact ? 13 : 19, weight: .medium))
           .foregroundStyle(.white)
@@ -78,9 +82,9 @@ struct AccessFacts: View {
           )
           .frame(width: badgeSize, height: badgeSize)
       } rows: {
-        fact("photo", "Scan your photos")
-        fact("safari", "Read browsing history")
-        fact("keyboard", "Log your keystrokes")
+        fact("photo", localized("Scan your photos"))
+        fact("safari", localized("Read browsing history"))
+        fact("keyboard", localized("Log your keystrokes"))
       }
     }
     .multilineTextAlignment(.leading)
@@ -95,6 +99,7 @@ struct AccessFacts: View {
         icon().accessibilityHidden(true)
         Text(title)
           .font(.system(size: compact ? 16 : 19, weight: .bold, design: .rounded))
+          .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
       }
       rows()

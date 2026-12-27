@@ -20,27 +20,30 @@ struct OnboardingShortcutView: View {
 
   private var hint: String {
     if shortcut == .defaultOpen && anotherCopyIsRunning {
-      return "Quit the other copy of Moji Moji to use this shortcut."
+      return localized("Quit the other copy of Moji Moji to use this shortcut.")
     }
     if !controller.shortcut.isRegistered {
-      return "This shortcut is unavailable. Choose another in Settings."
+      return localized("This shortcut is unavailable. Choose another in Settings.")
     }
-    return "You can change this shortcut later in Settings."
+    return localized("You can change this shortcut later in Settings.")
   }
 
   var body: some View {
     OnboardingPage {
       VStack(spacing: 0) {
         OnboardingHeading(
-          controller.settings.isReplayingOnboarding ? "Pick an emoji." : "Pick your first emoji.",
+          controller.settings.isReplayingOnboarding
+            ? localized("Pick an emoji.") : localized("Pick your first emoji."),
           subtitle: shortcutConflict
-            ? "Click the keys below to try the picker."
-            : "Press these keys together on your keyboard.")
+            ? localized("Click the keys below to try the picker.")
+            : localized("Press these keys together on your keyboard."))
         HStack(spacing: 11) {
           ForEach(shortcut.keycaps.indices, id: \.self) { index in
             let key = shortcut.keycaps[index]
             ShortcutKey(
-              key: key, active: matched || keysDown.contains(key) || toggled.contains(key),
+              key: key,
+              isSpace: index == shortcut.keycaps.count - 1 && Int(shortcut.keyCode) == kVK_Space,
+              active: matched || keysDown.contains(key) || toggled.contains(key),
               compact: shortcut.keycaps.count > 4
             ) {
               if !toggled.insert(key).inserted { toggled.remove(key) }
@@ -96,7 +99,7 @@ struct OnboardingShortcutView: View {
     let modifiers = AppSettings.Shortcut.modifiers.filter { event.modifierFlags.contains($0.0) }
     keysDown = Set(modifiers.map(\.2))
     guard event.type == .keyDown, UInt32(event.keyCode) == shortcut.keyCode else { return event }
-    keysDown.insert(shortcut.displayKey)
+    keysDown.insert(shortcut.keyLabel)
     if modifiers.reduce(UInt32.zero, { $0 | UInt32($1.1) }) == shortcut.carbonModifiers {
       matched = true
       return nil
@@ -113,6 +116,7 @@ struct OnboardingShortcutView: View {
 
 private struct ShortcutKey: View {
   let key: String
+  let isSpace: Bool
   let active: Bool
   let compact: Bool
   let action: () -> Void
@@ -121,16 +125,16 @@ private struct ShortcutKey: View {
 
   private var modifier: String? {
     switch key {
-    case "⌃": "control"
-    case "⌘": "command"
-    case "⌥": "option"
-    case "⇧": "shift"
+    case "⌃": localized("Control")
+    case "⌘": localized("Command")
+    case "⌥": localized("Option")
+    case "⇧": localized("Shift")
     default: nil
     }
   }
 
   var body: some View {
-    let width: CGFloat = key == "Space" ? (compact ? 144 : 185) : (compact ? 89 : 102)
+    let width: CGFloat = isSpace ? (compact ? 144 : 185) : (compact ? 89 : 102)
     let upper = active ? Color(red: 0.18, green: 0.64, blue: 1) : Color.white
     let lower = active ? Color(red: 0, green: 0.4, blue: 0.91) : Color(white: 0.95)
     let edge = active ? Color.blue : Color(red: 0.67, green: 0.73, blue: 0.83)
@@ -153,11 +157,11 @@ private struct ShortcutKey: View {
             .padding(.horizontal, .ds.spacing.sm)
             .padding(.vertical, 9)
           } else {
-            Text(key).font(.system(size: key == "Space" ? 16 : 24, weight: .medium))
+            Text(key).font(.system(size: isSpace ? 16 : 24, weight: .medium))
               .minimumScaleFactor(0.65)
               .lineLimit(1)
               .padding(.horizontal, .ds.spacing.xs)
-              .padding(.top, key == "Space" ? 36 : 0)
+              .padding(.top, isSpace ? 36 : 0)
           }
         }
         .frame(width: width - 3, height: 79)
@@ -175,6 +179,6 @@ private struct ShortcutKey: View {
     .buttonStyle(.plain)
     .onHover { hovered = $0 }
     .accessibilityLabel(modifier ?? key)
-    .accessibilityValue(active ? "Pressed" : "Released")
+    .accessibilityValue(active ? localized("Pressed") : localized("Released"))
   }
 }

@@ -16,8 +16,8 @@ nonisolated struct CloudSearchModel: Identifiable, Equatable, Sendable {
 
   var recommendation: String? {
     switch id {
-    case Self.luna, Self.haiku: "Low cost"
-    case Self.sol, Self.sonnet: "More accurate"
+    case Self.luna, Self.haiku: localized("Low cost")
+    case Self.sol, Self.sonnet: localized("More accurate")
     default: nil
     }
   }

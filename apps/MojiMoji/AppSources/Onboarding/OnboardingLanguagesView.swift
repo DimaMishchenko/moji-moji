@@ -6,6 +6,7 @@ struct OnboardingLanguagesView: View {
   let onContinue: () -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.layoutDirection) private var layoutDirection
   @Namespace private var flags
   @State private var gallery = OnboardingLanguageGallery()
   @State private var answers: [String: [String: [String]]] = [:]
@@ -44,7 +45,8 @@ struct OnboardingLanguagesView: View {
         let language = gallery.languages[position]
         let example = gallery.example(at: position)
         let centered = position == 1
-        let side = CGFloat(position - 1)
+        let isLeft = (position == 0) == (layoutDirection == .leftToRight)
+        let side = CGFloat(position - 1) * (layoutDirection == .leftToRight ? 1 : -1)
         let results = answers[language.id]?[example] ?? []
         Button {
           choose(position)
@@ -82,11 +84,13 @@ struct OnboardingLanguagesView: View {
         }
         .buttonStyle(.plain)
         .keyboardShortcut(
-          centered ? nil : KeyboardShortcut(position == 0 ? .leftArrow : .rightArrow, modifiers: [])
+          centered ? nil : KeyboardShortcut(isLeft ? .leftArrow : .rightArrow, modifiers: [])
         )
         .accessibilityLabel(Text(verbatim: language.name))
         .accessibilityValue(Text(verbatim: ([example] + results).joined(separator: " ")))
-        .accessibilityHint(centered ? "Show another example" : "Bring to center")
+        .accessibilityHint(
+          centered ? localized("Show another example") : localized("Bring to center")
+        )
         .scaleEffect(hovered == language.id && !reduceMotion ? 1.035 : 1)
         .rotationEffect(.degrees(entered ? side * 7.5 : 0))
         .offset(x: entered ? 0 : -side * 180, y: centered ? 11 : 33)
@@ -109,7 +113,7 @@ struct OnboardingLanguagesView: View {
         .onEnded { value in
           let distance = value.translation
           guard abs(distance.width) > abs(distance.height) else { return }
-          choose(distance.width > 0 ? 0 : 2)
+          choose((distance.width > 0) == (layoutDirection == .leftToRight) ? 0 : 2)
         })
   }
 

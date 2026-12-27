@@ -63,7 +63,7 @@ struct EmojiSearchSettingsView: View {
       }
       .planUsageNotice(chatGPT, active: connection == nil)
       .sheet(item: $connection) { provider in
-        connectionSettings(provider)
+        connectionSettings(provider).appLanguage()
       }
       .task {
         await openAI.refreshConnection(.openAI, settings: settings)
@@ -103,10 +103,13 @@ struct EmojiSearchSettingsView: View {
       }
       Section {
         if guidance == .cloud {
-          hint("Sign in or add an API key for more matches.", symbol: "sparkles", tone: .suggestion)
+          hint(
+            localized("Sign in or add an API key for more matches."), symbol: "sparkles",
+            tone: .suggestion)
         } else if case .repairs(let pending) = guidance {
-          let names = pending.map(\.provider.shortName).formatted(.list(type: .and))
-          hint("Search is paused for \(names).", symbol: "pause.circle", tone: .warning)
+          let names = pending.map(\.provider.shortName)
+            .formatted(.list(type: .and).locale(AppLanguage.shared.locale))
+          hint(localized("Search is paused for \(names)."), symbol: "pause.circle", tone: .warning)
         }
         ForEach(EmojiSearchProvider.allCases) { provider in
           providerRow(provider)
@@ -130,6 +133,7 @@ struct EmojiSearchSettingsView: View {
             .frame(width: 280, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.ds.spacing.md)
+            .appLanguage()
           }
         }
       }
@@ -222,32 +226,32 @@ struct EmojiSearchSettingsView: View {
   }
 
   private func actionTitle(for provider: EmojiSearchProvider, saved: Bool) -> String {
-    if provider.usesAPIKey, keyModel(provider).readFailed { return "Review…" }
+    if provider.usesAPIKey, keyModel(provider).readFailed { return localized("Review…") }
     if case .repairs(let pending) = guidance,
       let repair = pending.first(where: { $0.provider == provider })
     {
       switch repair.action {
-      case .signIn: return "Sign In Again…"
-      case .allowPlan: return "Allow Plan Access…"
-      case .usage: return "Check Usage…"
-      case .updateKey: return "Replace Key…"
-      case .keyAccess: return "Review…"
-      case .quota, .billing: return "Check Billing…"
+      case .signIn: return localized("Sign In Again…")
+      case .allowPlan: return localized("Allow Plan Access…")
+      case .usage: return localized("Check Usage…")
+      case .updateKey: return localized("Replace Key…")
+      case .keyAccess: return localized("Review…")
+      case .quota, .billing: return localized("Check Billing…")
       case .retry: break
       }
     }
     if provider == .chatGPT {
-      if chatGPT.recovery == .reviewUsage { return "Check Usage…" }
-      if chatGPT.recovery == .allowPlan { return "Allow Plan Access…" }
-      if chatGPT.recovery == .signIn { return "Sign In Again…" }
+      if chatGPT.recovery == .reviewUsage { return localized("Check Usage…") }
+      if chatGPT.recovery == .allowPlan { return localized("Allow Plan Access…") }
+      if chatGPT.recovery == .signIn { return localized("Sign In Again…") }
     } else {
       let model = keyModel(provider)
-      if model.requiresNewKey { return "Replace Key…" }
-      if model.blocked == .insufficientPermission { return "Review…" }
-      if model.blocked?.requiresBillingReview == true { return "Check Billing…" }
+      if model.requiresNewKey { return localized("Replace Key…") }
+      if model.blocked == .insufficientPermission { return localized("Review…") }
+      if model.blocked?.requiresBillingReview == true { return localized("Check Billing…") }
     }
-    if saved { return "Manage…" }
-    return provider == .chatGPT ? "Sign In…" : "Add Key…"
+    if saved { return localized("Manage…") }
+    return provider == .chatGPT ? localized("Sign In…") : localized("Add Key…")
   }
 
   private func completeRepair(for provider: EmojiSearchProvider) {
@@ -321,11 +325,14 @@ private extension View {
   func planUsageNotice(_ model: ChatGPTSettingsModel, active: Bool) -> some View {
     @Bindable var chatGPT = model
     return alert(
-      "Use your ChatGPT plan", isPresented: active ? $chatGPT.showConfirmation : .constant(false)
+      localized("Use your ChatGPT plan"),
+      isPresented: active ? $chatGPT.showConfirmation : .constant(false)
     ) {
-      Button("Got it", action: chatGPT.acknowledgePlanUsage)
+      Button(localized("Got it"), action: chatGPT.acknowledgePlanUsage)
     } message: {
-      Text("\(EmojiSearchProvider.chatGPT.disclosure) Cloud searches count toward your plan.")
+      Text(
+        localized(
+          "\(EmojiSearchProvider.chatGPT.disclosure) Cloud searches count toward your plan."))
     }
   }
 }
@@ -354,7 +361,7 @@ private struct APIKeySettings: View {
   var body: some View {
     VStack(alignment: .leading, spacing: .ds.spacing.md) {
       if model.readFailed {
-        Text("Unlock your keychain and try again.")
+        Text("Unlock your Keychain and try again.")
         HStack {
           Spacer()
           Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -366,8 +373,10 @@ private struct APIKeySettings: View {
       } else {
         if editing {
           Text(editPrompt).fixedSize(horizontal: false, vertical: true)
-          SecureField(replacing ? "New API key" : "API key", text: $key)
+          let keyLabel = replacing ? localized("New API key") : localized("API key")
+          SecureField(keyLabel, text: $key)
             .focused($keyFocused)
+            .accessibilityLabel(keyLabel)
             .disabled(model.isBusy)
             .onChange(of: model.isBusy, initial: true) { _, busy in
               if !busy { keyFocused = true }
@@ -391,8 +400,8 @@ private struct APIKeySettings: View {
         } else if model.blocked?.requiresBillingReview == true {
           Text(
             model.blocked == .quotaExceeded
-              ? "Check your API credits and spending limit, then resume search."
-              : "Check your payment method, then resume search."
+              ? localized("Check your API credits and spending limit, then resume search.")
+              : localized("Check your payment method, then resume search.")
           )
           .fixedSize(horizontal: false, vertical: true)
           HStack {
@@ -436,7 +445,7 @@ private struct APIKeySettings: View {
   private var editPrompt: String {
     if replacing, model.message == nil {
       if model.blocked == .rejectedCredential {
-        return "The saved key was rejected. Enter a new key."
+        return localized("The saved key was rejected. Enter a new key.")
       }
       if model.blocked == .insufficientPermission {
         return EmojiSearchCredentialModel.validationMessage(
@@ -466,7 +475,7 @@ private struct APIKeySettings: View {
         }
         .keyboardShortcut(.cancelAction)
         .disabled(model.isBusy && !model.isValidating)
-        Button(replacing ? "Save Key" : "Save & Enable", action: save)
+        Button(replacing ? localized("Save Key") : localized("Save & Enable"), action: save)
           .keyboardShortcut(.defaultAction)
           .tint(Color.searchAction)
           .disabled(
@@ -474,7 +483,7 @@ private struct APIKeySettings: View {
               || (!model.draftModels.isEmpty && draftModel == nil))
       } else {
         Menu("Manage Key") {
-          Button("Replace Key…") { requestedReplacement = true }
+          Button(localized("Replace Key…")) { requestedReplacement = true }
           removeKey
         }
         .fixedSize()
@@ -488,7 +497,7 @@ private struct APIKeySettings: View {
   }
 
   private var removeKey: some View {
-    Button("Remove Key", role: .destructive, action: remove)
+    Button(localized("Remove Key"), role: .destructive, action: remove)
       .disabled(model.isBusy)
   }
 

@@ -65,7 +65,9 @@ final class StickerLibraryModel {
     clearError()
     guard store.toggleFavorite(selection) else {
       errorMessage =
-        "Could not update the favorite. Check that the original image is available and the local library is writable, then try again."
+        localized(
+          "Could not update the favorite. Check that the original image is available and the local library is writable, then try again."
+        )
       return
     }
   }
@@ -75,7 +77,7 @@ final class StickerLibraryModel {
     do {
       backup = try await store.exportBackup(to: directory)
     } catch {
-      errorMessage = "Couldn’t back up the library. " + error.localizedDescription
+      errorMessage = localized("Couldn’t back up the library. \(error.localizedDescription)")
     }
   }
 
@@ -85,7 +87,7 @@ final class StickerLibraryModel {
       backup = try store.resetUnreadableLibrary()
       query = ""
     } catch {
-      errorMessage = "Couldn’t reset the library. " + error.localizedDescription
+      errorMessage = localized("Couldn’t reset the library. \(error.localizedDescription)")
     }
   }
 
@@ -95,14 +97,16 @@ final class StickerLibraryModel {
       let report = try readClipboard()
       let contents = report.contents
       guard !contents.isEmpty || !report.failures.isEmpty else {
-        errorMessage = "\(clipboardInstruction), then try importing again."
+        errorMessage = localized("\(clipboardInstruction), then try importing again.")
         return
       }
       await importBatch(
         contents.map(EmojiLibraryImport.Input.init), decodingFailures: report.failures)
     } catch {
       errorMessage =
-        "Could not import from the clipboard. \(clipboardInstruction) and try again. \(error.localizedDescription)"
+        localized(
+          "Could not import from the clipboard. \(clipboardInstruction) and try again. \(error.localizedDescription)"
+        )
     }
   }
 
@@ -111,7 +115,8 @@ final class StickerLibraryModel {
     guard !urls.isEmpty else { return }
     guard collection == .stickers else {
       errorMessage =
-        "Import images in Stickers. To add a Genmoji, copy it and choose Import from Clipboard."
+        localized(
+          "Import images in Stickers. To add a Genmoji, copy it and choose Import from Clipboard.")
       return
     }
     await importBatch(urls.map(EmojiLibraryImport.Input.file))
@@ -122,7 +127,9 @@ final class StickerLibraryModel {
     clearError()
     let result = store.deleteImported(selections)
     if !result.failures.isEmpty {
-      errorMessage = "Couldn’t remove \(result.failures.sorted().joined(separator: ", "))."
+      let items = result.failures.sorted()
+        .formatted(.list(type: .and).locale(AppLanguage.shared.locale))
+      errorMessage = localized("Couldn’t remove \(items).")
     }
     return result.succeeded
   }
@@ -134,7 +141,9 @@ final class StickerLibraryModel {
       return try store.renameImported(selection, to: name)
     } catch {
       errorMessage =
-        "Could not rename \(selection.value). Enter a nonempty name, check that the local library is writable, and try again. \(error.localizedDescription)"
+        localized(
+          "Could not rename \(selection.value). Enter a nonempty name, check that the local library is writable, and try again. \(error.localizedDescription)"
+        )
       return nil
     }
   }
@@ -143,12 +152,15 @@ final class StickerLibraryModel {
     clearError()
     if !(await copySelection(selection)) {
       errorMessage =
-        "Could not copy this item. Check that the clipboard has not changed and the original is available, then try again."
+        localized(
+          "Could not copy this item. Check that the clipboard has not changed and the original is available, then try again."
+        )
     }
   }
 
   private var clipboardInstruction: String {
-    collection == .genmoji ? "Copy an original Genmoji" : "Copy a supported image or Genmoji"
+    collection == .genmoji
+      ? localized("Copy an original Genmoji") : localized("Copy a supported image or Genmoji")
   }
 
   private func clearError() {
@@ -163,13 +175,21 @@ final class StickerLibraryModel {
       let failures = decodingFailures + report.failures
       if !failures.isEmpty {
         let imported = report.imported
-        errorMessage =
-          "Imported \(imported) \(imported == 1 ? "item" : "items"); \(report.duplicates) already in the library; \(failures.count) failed.\n\n"
-          + failures.joined(separator: "\n")
-          + "\n\(clipboardInstruction), check library space and write access, then retry the failed items."
+        let summary =
+          imported == 1
+          ? localized(
+            "Imported \(imported) item; \(report.duplicates) already in the library; \(failures.count) failed."
+          )
+          : localized(
+            "Imported \(imported) items; \(report.duplicates) already in the library; \(failures.count) failed."
+          )
+        let next = localized(
+          "\(clipboardInstruction), check library space and write access, then retry the failed items."
+        )
+        errorMessage = ([summary, ""] + failures + [next]).joined(separator: "\n")
       }
     } catch {
-      errorMessage = "Couldn’t save the imported items. " + error.localizedDescription
+      errorMessage = localized("Couldn’t save the imported items. \(error.localizedDescription)")
     }
   }
 }

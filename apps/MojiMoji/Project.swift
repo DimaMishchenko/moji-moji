@@ -54,6 +54,7 @@ let project = Project(
       settings: .settings(
         base: baseSettings.merging([
           "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "",
+          "SWIFT_EMIT_LOC_STRINGS": "YES",
           "PRODUCT_NAME": "Moji Moji",
           "PRODUCT_MODULE_NAME": "$(TARGET_NAME)",
           "EXECUTABLE_NAME": "$(TARGET_NAME)"

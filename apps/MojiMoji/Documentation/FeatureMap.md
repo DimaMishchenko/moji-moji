@@ -3,6 +3,7 @@
 | Feature | How to get there |
 | --- | --- |
 | [Set up Moji Moji](Onboarding.md) | First launch or menu bar → Continue Setup… |
+| Change the app language | Welcome → globe or Settings → General → Language → System Default or a language |
 | Preview search in another language | Setup → Continue → click a flag, then click the center card for another phrase |
 | Replay onboarding | Settings → General → Onboarding → Replay… |
 | Return to an open setup or Settings window | Click Moji Moji in the Dock |

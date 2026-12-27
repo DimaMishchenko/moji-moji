@@ -16,16 +16,18 @@ final class EmojiLibraryStorage {
 
     var errorDescription: String? {
       switch self {
-      case .fileTooLarge: "Choose an image no larger than 100 MB."
+      case .fileTooLarge: localized("Choose an image no larger than 100 MB.")
       case .imageInGenmoji:
-        "This is an image. Add it in Stickers, or copy an original Genmoji and import again."
-      case .importInProgress: "Wait for the current import to finish."
-      case .invalidContent: "This item does not contain a supported image and description."
-      case .invalidName: "Enter a short, single-line name."
+        localized(
+          "This is an image. Add it in Stickers, or copy an original Genmoji and import again.")
+      case .importInProgress: localized("Wait for the current import to finish.")
+      case .invalidContent:
+        localized("This item does not contain a supported image and description.")
+      case .invalidName: localized("Enter a short, single-line name.")
       case .quotaExceeded:
-        "The local library is full. Delete an imported item before importing more."
+        localized("The local library is full. Delete an imported item before importing more.")
       case .unreadableManifest:
-        "The local library metadata cannot be read. Restore it before making changes."
+        localized("The local library metadata cannot be read. Restore it before making changes.")
       }
     }
   }

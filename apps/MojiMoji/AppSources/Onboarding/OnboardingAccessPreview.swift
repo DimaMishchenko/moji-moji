@@ -5,6 +5,7 @@ import SwiftUI
 struct OnboardingAccessPreview: View {
   let isVisible: Bool
 
+  @Environment(\.locale) private var locale
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -15,38 +16,71 @@ struct OnboardingAccessPreview: View {
 
   var body: some View {
     let appearance = scheme == .dark ? "Dark" : "Light"
-    if let url = Bundle.main.url(
-      forResource: "PermissionWalkthrough-\(appearance)", withExtension: "mp4")
-    {
-      PermissionMovie(url: url, playing: playing && isVisible)
-        .id(url)
-        .allowsHitTesting(false)
-        .frame(width: 560, height: 224)
-        .clipShape(.rect(cornerRadius: .ds.radius.lg))
-        .shadow(.ds.raised)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isStaticText)
-        .accessibilityLabel(
-          "Preview. Click plus, choose Moji Moji under Recently Requested, then click Override System Protections. Review all five warnings as you scroll down. Click OK for each, then click Allow."
-        )
-        .overlay(alignment: .topTrailing) {
-          Button {
-            playbackChoice = !playing
-          } label: {
-            Image(systemName: playing ? "pause.fill" : "play.fill")
-              .font(.system(size: 12, weight: .semibold))
-              .frame(width: 30, height: 30)
-              .background(.regularMaterial, in: .circle)
-              .contentShape(.circle)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(playing ? "Pause preview" : "Play preview")
-          .help(playing ? "Pause preview" : "Play preview")
-          .padding(.ds.spacing.xs)
+    Group {
+      if locale.language.languageCode == .english,
+        let url = Bundle.main.url(
+          forResource: "PermissionWalkthrough-\(appearance)", withExtension: "mp4")
+      {
+        PermissionMovie(url: url, playing: playing && isVisible)
+          .id(url)
+      } else {
+        AccessStepsPreview(playing: playing && isVisible)
+      }
+    }
+    .allowsHitTesting(false)
+    .frame(width: 560, height: locale.language.languageCode == .english ? 224 : 188)
+    .clipShape(.rect(cornerRadius: .ds.radius.lg))
+    .shadow(.ds.raised)
+    .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(.isStaticText)
+    .accessibilityLabel(
+      "Preview. Click plus, choose Moji Moji under Recently Requested, then click Override System Protections. Review all five warnings as you scroll down. Click OK for each, then click Allow."
+    )
+    .overlay(alignment: .topTrailing) {
+      Button {
+        playbackChoice = !playing
+      } label: {
+        Image(systemName: playing ? "pause.fill" : "play.fill")
+          .font(.system(size: 12, weight: .semibold))
+          .frame(width: 30, height: 30)
+          .background(.regularMaterial, in: .circle)
+          .contentShape(.circle)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(playing ? localized("Pause preview") : localized("Play preview"))
+      .help(localized(playing ? "Pause preview" : "Play preview"))
+      .padding(.ds.spacing.xs)
+    }
+    .onChange(of: autoplay) { playbackChoice = nil }
+
+  }
+}
+
+private struct AccessStepsPreview: View {
+  let playing: Bool
+  @State private var step = 1
+
+  var body: some View {
+    VStack(spacing: .ds.spacing.md) {
+      FullAccessSteps(previewStep: step)
+        .frame(width: 434, height: 150)
+        .id(step)
+        .transition(.opacity)
+      HStack(spacing: .ds.spacing.xs) {
+        ForEach(1...3, id: \.self) { index in
+          Capsule()
+            .fill(index == step ? Color.ds.link : .secondary.opacity(0.25))
+            .frame(width: index == step ? 20 : 6, height: 6)
         }
-        .onChange(of: autoplay) { playbackChoice = nil }
-    } else {
-      OnboardingAppIcon(size: 94)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(.regularMaterial)
+    .task(id: playing) {
+      while playing {
+        do { try await Task.sleep(for: .seconds(5)) } catch { return }
+        withAnimation(.easeInOut(duration: .ds.motion.standard)) { step = step % 3 + 1 }
+      }
     }
   }
 }

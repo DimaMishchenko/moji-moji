@@ -28,9 +28,6 @@ struct NativeEmojiSearchField: NSViewRepresentable {
     field.controlSize = .large
     field.drawsBackground = false
     field.backgroundColor = .clear
-    field.placeholderString = String(localized: .pickerSearchPlaceholder)
-    field.setAccessibilityLabel(String(localized: .pickerSearchPlaceholder))
-    field.setAccessibilityHelp("Search up to \(EmojiSearchQuery.maximumCharacters) characters.")
     field.cell?.isScrollable = true
     field.maximumRecents = 0
     field.sendsSearchStringImmediately = true
@@ -45,6 +42,20 @@ struct NativeEmojiSearchField: NSViewRepresentable {
 
   func updateNSView(_ field: NSSearchField, context: Context) {
     context.coordinator.parent = self
+    if context.coordinator.locale != context.environment.locale {
+      context.coordinator.locale = context.environment.locale
+      let rightToLeft = context.environment.layoutDirection == .rightToLeft
+      field.userInterfaceLayoutDirection = rightToLeft ? .rightToLeft : .leftToRight
+      field.alignment = rightToLeft ? .right : .left
+      field.placeholderString = localized(.pickerSearchPlaceholder)
+      field.setAccessibilityLabel(field.placeholderString)
+      field.setAccessibilityHelp(
+        localized("Search up to \(EmojiSearchQuery.maximumCharacters) characters."))
+      if let cell = field.cell as? NSSearchFieldCell {
+        cell.searchButtonCell?.setAccessibilityLabel(localized("Search"))
+        cell.cancelButtonCell?.setAccessibilityLabel(localized("Clear search"))
+      }
+    }
     if field.stringValue != text, (field.currentEditor() as? NSTextView)?.hasMarkedText() != true {
       field.stringValue = text
     }
@@ -79,6 +90,7 @@ struct NativeEmojiSearchField: NSViewRepresentable {
 
   final class Coordinator: NSObject, NSSearchFieldDelegate {
     var parent: NativeEmojiSearchField
+    var locale: Locale?
     private var monitor: Any?
 
     init(parent: NativeEmojiSearchField) {
