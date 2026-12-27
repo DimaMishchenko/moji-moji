@@ -3,7 +3,7 @@
 | Feature | How to get there |
 | --- | --- |
 | Open the picker | Control-Command-Space (default) or menu bar → Open Moji Moji |
-| Search | Type in the picker or select text before opening it |
+| Search | Type in any supported language or select text before opening the picker |
 | Browse | Clear search for Favorites, Recent and categories. Click › for symbols. |
 | More cloud results | Click the chevron beside a provider |
 | Insert | Click an item or use the arrow keys and Return |
@@ -16,7 +16,7 @@
 | Launch at login | Settings → General → Launch at login |
 | Allow insertion | Settings → General → Accessibility → System Settings… |
 | Clear history | Settings → General → Recents → Clear… |
-| Multilingual search | Settings → Search → Local → Multilingual search → Download |
+| Adult slang | Settings → Search → Offline dictionary → Match adult slang |
 | Cloud search | Settings → Search → Cloud → ChatGPT plan, OpenAI API or Anthropic API |
 | Choose a cloud model | Settings → Search → Cloud → Manage… → Model |
 | Add stickers | Settings → Stickers → Add Images |

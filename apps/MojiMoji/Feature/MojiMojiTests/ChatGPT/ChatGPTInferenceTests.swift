@@ -76,7 +76,7 @@ struct ChatGPTInferenceTests {
         #expect(body["model"] as? String == "fixture-sol")
         #expect(body["service_tier"] as? String == (advertised ? "ultrafast" : nil))
         return #"{"emojis":["🍋"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let matches = try await plan.matches(
       query: "fruit", locale: "en", accountID: account.id, model: "fixture-sol", speed: .ultrafast)
     #expect(matches.first?.value == "🍋")
@@ -92,7 +92,7 @@ struct ChatGPTInferenceTests {
       stream: { request in
         calls.withLock { $0.append(request) }
         return try await Self.stream(path: "complete")
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let choices = try await plan.models(for: account.id, reload: true)
     #expect(choices.map(\.name) == ["Fast", "Balanced"])
     let results = try await plan.matches(
@@ -136,7 +136,7 @@ struct ChatGPTInferenceTests {
     let account = try await accounts.signIn(id: nil)
     let plan = ChatGPTPlan(
       accounts: accounts, load: { try fixture.load($0) },
-      stream: { _ in try await Self.stream(path: path) })
+      stream: { _ in try await Self.stream(path: path) }, mapping: { try EmojiCatalogMapping.test })
     let matches = try await plan.matches(
       query: "fruit", locale: "en", accountID: account.id, model: nil)
     let expected = path == "empty" ? [] : "🍎🍏🍊🍋🍌🍉🍇🍓🍒🍍🥝🍑".map(String.init)
@@ -213,7 +213,7 @@ struct ChatGPTInferenceTests {
         attempts.withLock { $0.append(authorization) }
         if authorization.contains("fixture_1") { throw EmojiSearchIssue(.planLimit) }
         return #"{"emojis":["🐈"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     for query in ["cat", "dog"] {
       await #expect(throws: EmojiSearchIssue(.planLimit)) {
         try await plan.matches(query: query, locale: "en", accountID: account.id, model: nil)
@@ -244,7 +244,7 @@ struct ChatGPTInferenceTests {
       stream: { _ in
         Issue.record("Unexpected inference")
         throw CancellationError()
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     await #expect(throws: EmojiOnlineSearchError.malformedResponse) {
       try await plan.matches(query: "coffee", locale: "en", accountID: account.id, model: nil)
     }

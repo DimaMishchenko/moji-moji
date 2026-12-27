@@ -118,7 +118,7 @@ nonisolated struct EmojiAPIKeySearchProvider: Sendable {
     }
   }
 
-  func matches(for query: String, localeIdentifier: String) async throws -> [EmojiSearchMatch] {
+  func matches(for query: String, localeIdentifier: String) async throws -> [EmojiSelection] {
     guard let input = try EmojiOnlineQuery.input(query, locale: localeIdentifier) else { return [] }
     var body: [String: Any]
     switch api {

@@ -5,116 +5,44 @@ import Testing
 @testable import MojiMoji
 
 struct EmojiSearchServicesTests {
-  @Test(arguments: EmojiSearchProvider.online)
-  func prefilledPickerUsesTheEnabledConnectionsAndBothBundledSources(
-    online: EmojiSearchProvider
-  ) async throws {
+  @Test(arguments: EmojiSearchProvider.allCases)
+  func prefilledPickerUsesOnlyAuthorizedConnections(provider: EmojiSearchProvider) async throws {
     try await withSettings { settings in
-      settings.multilingualSearchEnabled = false
       let services = EmojiSearchServices(readKey: { _, _ in
         Issue.record("Opening the picker must not read a credential before a search")
         return nil
       })
-      #expect(settings.searchProviders(prefilled: true) == [.lexical, .miniLM])
-      #expect(services.models(settings: settings, prefilled: true).map(\.provider) == [.miniLM])
-      settings.configureTestConnections([online])
-      #expect(settings.searchProviders(prefilled: true) == [.lexical, .miniLM, online])
+      #expect(settings.searchProviders(prefilled: true).isEmpty)
+      #expect(services.models(settings: settings, prefilled: true).isEmpty)
+      settings.configureTestConnections([provider])
+      #expect(settings.searchProviders(prefilled: true) == [provider])
       for prefilled in [false, true] {
         let models = services.models(settings: settings, prefilled: prefilled)
-        #expect(models.map(\.provider) == [.miniLM, online])
+        #expect(models.map(\.provider) == [provider])
       }
-      settings.disable(online)
-      #expect(services.models(settings: settings, prefilled: true).map(\.provider) == [.miniLM])
+      settings.disable(provider)
+      #expect(services.models(settings: settings, prefilled: true).isEmpty)
     }
   }
 
-  @Test(arguments: EmojiSearchProvider.online)
-  func longerDebounceIsLimitedToE5WhenResultsAreVisible(online: EmojiSearchProvider) async throws {
+  @Test func disablingWhileLoadingDictionaryPreventsDispatch() async throws {
     try await withSettings { settings in
-      settings.configureTestConnections([online])
-      let sources = EmojiSearchServices().models(settings: settings)
-      #expect(sources.count == 3)
-      for source in sources {
-        let delay = source.provider == online ? Duration.milliseconds(300) : .milliseconds(50)
-        #expect(source.model.delay(hasLocalResults: false) == delay)
-        #expect(
-          source.model.delay(hasLocalResults: true)
-            == (source.provider == .multilingual ? .milliseconds(150) : delay))
-      }
-    }
-  }
-
-  @Test func installedMultilingualModelWorksThroughApplicationRouting() async throws {
-    let suite = "MojiMoji.MultilingualComposition.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    let fixture = EmojiMultilingualModelStoreTests.Fixture()
-    defer { fixture.clean() }
-    let settings = try await AppSettings(
-      defaults: defaults, prefix: "settings",
-      multilingualModel: fixture.verifiedStore())
-    let model = try #require(
-      EmojiSearchServices(multilingualResourceDirectory: { Self.multilingualResources })
-        .models(settings: settings).first { $0.provider == .multilingual }?
-        .model
-    )
-    let query = "Ранкова кава"
-    await model.request(query: query, localeIdentifier: "en-US")
-    #expect(model.issue == nil)
-    let matches = model.matches(for: query, localeIdentifier: "en-US")
-    let direct = EmojiMultilingualSearchProvider(
-      resourceDirectory: Self.multilingualResources)
-    let expected = try await direct.matches(for: query)
-    #expect(matches == expected)
-    #expect(!matches.isEmpty)
-  }
-
-  @Test func packagedModelWorksThroughApplicationCompositionWithoutAnOnlineKey() async throws {
-    let suite = "MojiMoji.SearchServicesTests.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    defaults.set(false, forKey: "settings.miniLMSearchEnabled")
-    let settings = AppSettings(defaults: defaults, prefix: "settings")
-    let models = EmojiSearchServices().models(settings: settings)
-    #expect(models.map(\.provider) == [.miniLM])
-    let local = try #require(models.first { $0.provider == .miniLM }?.model)
-    await local.request(query: "A paper kite, in a breeze!", localeIdentifier: "en")
-    #expect(local.issue == nil)
-    let matches = local.matches(for: "A paper kite, in a breeze!", localeIdentifier: "en")
-    #expect(!matches.isEmpty)
-    #expect(matches.first?.id == "1FA81")
-    #expect(matches.allSatisfy { $0.score.isFinite })
-    #expect(Set(matches.map(\.id)).count == matches.count)
-    await local.request(query: "A paper kite, in a breeze!", localeIdentifier: "en")
-    #expect(local.matches(for: "A paper kite, in a breeze!", localeIdentifier: "en") == matches)
-    await local.request(query: "", localeIdentifier: "en")
-    #expect(local.matches(for: "A paper kite, in a breeze!", localeIdentifier: "en").isEmpty)
-  }
-
-  @Test func bothInstalledModelsAnswerSimpleQueriesRegardlessOfInterfaceLanguage() async throws {
-    try await withSettings { settings in
-      let services = EmojiSearchServices(multilingualResourceDirectory: {
-        Self.multilingualResources
-      })
-      let models = services.models(settings: settings)
-      let miniLM = try #require(models.first { $0.provider == .miniLM }?.model)
-      let e5 = try #require(models.first { $0.provider == .multilingual }?.model)
-      for query in ["cat", "dog", "heart", "good morning"] {
-        let route = EmojiSearchRoute(enabled: settings.enabledSearchProviders, query: query)
-        async let english: Void = miniLM.request(
-          query: query, localeIdentifier: "uk-UA", route: route)
-        async let multilingual: Void = e5.request(
-          query: query, localeIdentifier: "uk-UA", route: route)
-        _ = await (english, multilingual)
-        for model in [miniLM, e5] {
-          #expect(model.issue == nil)
-          #expect(!model.matches(for: query, localeIdentifier: "uk-UA").isEmpty)
-        }
-      }
-      await e5.request(query: "Ранкова кава", localeIdentifier: "en-US")
-      #expect(e5.issue == nil)
-      #expect(
-        e5.matches(for: "Ранкова кава", localeIdentifier: "en-US").contains { $0.value == "☕" })
+      settings.configureTestConnections([.openAI])
+      let services = EmojiSearchServices(
+        transport: { _ in
+          Issue.record("A disabled provider received a query")
+          throw CancellationError()
+        },
+        readKey: { _, _ in "fixture-key" },
+        mapping: {
+          settings.disable(.openAI)
+          return try EmojiCatalogMapping.test
+        })
+      let model = try #require(services.models(settings: settings, prefilled: true).first?.model)
+      await model.request(query: "fixture selection", localeIdentifier: "en")
+      #expect(model.invalidated)
+      #expect(model.issue == nil)
+      #expect(settings.onlineProviders.isEmpty)
     }
   }
 
@@ -141,11 +69,10 @@ struct EmojiSearchServicesTests {
           #expect(body["service_tier"] == nil)
           #expect(body["speed"] == nil)
           return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
-        }, readKey: { _, _ in "fixture-key" })
-      let sources = services.models(settings: settings).filter { $0.provider.usesAPIKey }
+        }, readKey: { _, _ in "fixture-key" }, mapping: { try EmojiCatalogMapping.test })
+      let sources = services.models(settings: settings)
       #expect(sources.count == 2)
       for source in sources {
-        #expect(source.model.delay(hasLocalResults: true) == .milliseconds(300))
         await source.model.request(query: "fruit", localeIdentifier: "en")
         #expect(source.model.issue == nil)
         #expect(!source.model.matches(for: "fruit", localeIdentifier: "en").isEmpty)
@@ -165,7 +92,7 @@ struct EmojiSearchServicesTests {
           readKey: { _, _ in
             if unreadable { throw URLError(.noPermissionsToReadFile) }
             return nil
-          })
+          }, mapping: { try EmojiCatalogMapping.test })
         let model = try #require(
           services.models(settings: settings).first { $0.provider == .openAI }?.model)
         await model.request(query: "cat", localeIdentifier: "en")
@@ -197,7 +124,7 @@ struct EmojiSearchServicesTests {
           readKey: { _, source in
             #expect(source == provider)
             return key
-          })
+          }, mapping: { try EmojiCatalogMapping.test })
         let models = services.models(settings: settings, prefilled: true)
         let model = try #require(models.first { $0.provider == provider }?.model)
         let unaffected = try #require(models.first { $0.provider == other }?.model)
@@ -219,17 +146,17 @@ struct EmojiSearchServicesTests {
     try await withSettings { settings in
       let connection = try #require(EmojiSearchConnection(apiKey: "saved-key", provider: .openAI))
       settings.enable(connection)
-      let calls = CandidateCalls()
+      let calls = RequestLog()
       let readable = Mutex(false)
       let services = EmojiSearchServices(
         transport: { request in
-          await calls.record(request.value(forHTTPHeaderField: "Authorization") ?? "", ids: [])
+          await calls.record(request.value(forHTTPHeaderField: "Authorization") ?? "")
           return try OnlineHTTPFixture.response(request, OnlineHTTPFixture.openAI(values: ["🐱"]))
         },
         readKey: { _, _ in
           guard readable.withLock({ $0 }) else { throw URLError(.noPermissionsToReadFile) }
           return "saved-key"
-        })
+        }, mapping: { try EmojiCatalogMapping.test })
       func openPicker() throws -> EmojiAsyncSearchModel {
         try #require(
           services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?
@@ -244,7 +171,7 @@ struct EmojiSearchServicesTests {
       readable.withLock { $0 = true }
       let unlocked = try openPicker()
       await unlocked.request(query: "fixture edit", localeIdentifier: "en")
-      #expect(await calls.requests.map(\.0) == ["Bearer saved-key"])
+      #expect(await calls.requests == ["Bearer saved-key"])
       #expect(unlocked.matches(for: "fixture edit", localeIdentifier: "en").first?.value == "🐱")
     }
   }
@@ -263,7 +190,7 @@ struct EmojiSearchServicesTests {
           settings.credentialsWillChange(for: .openAI)
           settings.enable(new)
           throw URLError(.noPermissionsToReadFile)
-        })
+        }, mapping: { try EmojiCatalogMapping.test })
       let model = try #require(
         services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?.model
       )
@@ -279,10 +206,10 @@ struct EmojiSearchServicesTests {
       let credential = OpenAICredentialFixture()
       settings.enable(
         try #require(EmojiSearchConnection(apiKey: credential.key, provider: .openAI)))
-      let requests = CandidateCalls()
+      let requests = RequestLog()
       let services = EmojiSearchServices(
         transport: { request in
-          await requests.record(request.value(forHTTPHeaderField: "Authorization") ?? "", ids: [])
+          await requests.record(request.value(forHTTPHeaderField: "Authorization") ?? "")
           let url = try #require(request.url)
           let response = try #require(
             HTTPURLResponse(
@@ -290,7 +217,8 @@ struct EmojiSearchServicesTests {
           return (Data("private server message".utf8), response)
         },
         readKey: { _, _ in credential.key },
-        openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0))
+        openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0),
+        mapping: { try EmojiCatalogMapping.test })
       for query in ["cat", "dog", "bird"] {
         let model = try #require(
           services.models(settings: settings).first { $0.provider == .openAI }?.model)
@@ -311,7 +239,7 @@ struct EmojiSearchServicesTests {
         services.models(settings: settings).first { $0.provider == .openAI }?.model)
       await model.request(query: "fish", localeIdentifier: "en")
       #expect(await requests.requests.count == 3)
-      #expect(await requests.requests.last?.0 == "Bearer synthetic-changed-key")
+      #expect(await requests.requests.last == "Bearer synthetic-changed-key")
     }
   }
 
@@ -319,11 +247,11 @@ struct EmojiSearchServicesTests {
     try await withSettings { settings in
       settings.enable(
         try #require(EmojiSearchConnection(apiKey: "synthetic-test-key", provider: .openAI)))
-      let requests = CandidateCalls()
+      let requests = RequestLog()
       let instant = Date(timeIntervalSince1970: 1000)
       let services = EmojiSearchServices(
         transport: { request in
-          await requests.record("dispatch", ids: [])
+          await requests.record("dispatch")
           let url = try #require(request.url)
           let response = try #require(
             HTTPURLResponse(
@@ -332,7 +260,8 @@ struct EmojiSearchServicesTests {
           return (Data(), response)
         },
         readKey: { _, _ in "synthetic-test-key" },
-        openAIGate: EmojiOnlineDispatchGate(now: { instant }), now: { instant })
+        openAIGate: EmojiOnlineDispatchGate(now: { instant }), now: { instant },
+        mapping: { try EmojiCatalogMapping.test })
       for query in ["cat", "dog"] {
         if query == "dog" { await services.apiGate(for: .openAI).credentialsDidChange() }
         let model = try #require(
@@ -345,71 +274,20 @@ struct EmojiSearchServicesTests {
     }
   }
 
-  nonisolated private static var multilingualResources: URL {
-    URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().appending(path: "ModelResources/Multilingual")
-  }
-
-  @Test func firstPickerCanUseAnInstallationThatFinishesValidationAfterOpening() async throws {
-    let suite = "MojiMoji.FirstPicker.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    let fixture = EmojiMultilingualModelStoreTests.Fixture()
-    defer { fixture.clean() }
-    try fixture.writeResources(to: fixture.installed)
-    let store = try EmojiMultilingualModelStore(
-      descriptor: fixture.descriptor, applicationSupportRoot: fixture.root,
-      operations: fixture.operations)
-    defaults.set(
-      Data(#"{"enabled":["luna"],"sharing":{}}"#.utf8),
-      forKey: "settings.onlineSearch")
-    let settings = AppSettings(defaults: defaults, prefix: "settings", multilingualModel: store)
-    #expect(settings.onlineProviders == [.openAI])
-    let services = EmojiSearchServices(multilingualResourceDirectory: {
-      _ = try await store.availableResourceDirectory()
-      return Self.multilingualResources
-    })
-    let models = services.models(settings: settings, prefilled: true)
-    #expect(!models.contains { $0.provider.isOnline })
-    let e5 = try #require(models.first { $0.provider == .multilingual }?.model)
-    #expect(!settings.multilingualSearchEnabled)
-    let query = "Я хочу випити кави"
-    let route = EmojiSearchRoute(enabled: settings.searchProviders(prefilled: true), query: query)
-    await e5.request(query: query, localeIdentifier: "en", route: route)
-    #expect(settings.multilingualSearchEnabled)
-    #expect(e5.matches(for: query, localeIdentifier: "en").first?.value == "☕")
-  }
-
-  @Test func absentMultilingualInstallationNeverStartsSearch() async throws {
-    let suite = "MojiMoji.AbsentModel.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    defaults.set(true, forKey: "settings.multilingualSearchEnabled")
-    let settings = AppSettings(defaults: defaults, prefix: "settings")
-    #expect(!settings.multilingualSearchEnabled)
-    #expect(
-      !EmojiSearchServices().models(settings: settings).contains { $0.provider == .multilingual })
-  }
-
   private final class OpenAICredentialFixture {
     var key = "synthetic-initial-key"
   }
 
-  private actor CandidateCalls {
-    private(set) var requests: [(String, [String])] = []
+  private actor RequestLog {
+    private(set) var requests: [String] = []
 
-    func record(_ query: String, ids: [String]) { requests.append((query, ids)) }
+    func record(_ value: String) { requests.append(value) }
   }
 
   private func withSettings(_ operation: (AppSettings) async throws -> Void) async throws {
-    let suite = "MojiMoji.ModelComposition.\(UUID().uuidString)"
+    let suite = "MojiMoji.CloudServices.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
-    let fixture = EmojiMultilingualModelStoreTests.Fixture()
-    defer { fixture.clean() }
-    let model = try await fixture.verifiedStore()
-    let settings = AppSettings(defaults: defaults, prefix: "settings", multilingualModel: model)
-    try await operation(settings)
+    try await operation(AppSettings(defaults: defaults, prefix: "settings"))
   }
-
 }

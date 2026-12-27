@@ -65,29 +65,8 @@ final class AppSettings {
   var prefillSelectedText: Bool {
     didSet { defaults.set(prefillSelectedText, forKey: prefix + ".prefill") }
   }
-  let multilingualModel: EmojiMultilingualModelStore?
-  private var prefersMultilingualSearch: Bool {
-    didSet {
-      defaults.set(prefersMultilingualSearch, forKey: prefix + ".multilingualSearchEnabled")
-    }
-  }
-
-  var multilingualSearchEnabled: Bool {
-    get { multilingualModel?.state == .ready && prefersMultilingualSearch }
-    set {
-      guard multilingualModel?.state == .ready else { return }
-      prefersMultilingualSearch = newValue
-    }
-  }
-
-  var awaitsMultilingualValidation: Bool {
-    guard prefersMultilingualSearch, let multilingualModel else { return false }
-    return multilingualModel.state == .checking
-      || (multilingualModel.state == .notInstalled && !multilingualModel.confirmedAbsent)
-  }
-
-  func downloadMultilingualModel() {
-    multilingualModel?.startDownload { [weak self] in self?.multilingualSearchEnabled = true }
+  var includeSensitiveTerms: Bool {
+    didSet { defaults.set(includeSensitiveTerms, forKey: prefix + ".includeSensitiveTerms") }
   }
 
   private struct APIChoice: Codable, Equatable {
@@ -126,7 +105,6 @@ final class AppSettings {
 
     static func load(_ data: Data?) -> Self {
       guard let data, var saved = try? JSONDecoder().decode(Self.self, from: data),
-        saved.enabled.isSubset(of: EmojiSearchProvider.online),
         saved.model == nil || (saved.accountID != nil && saved.model?.isEmpty == false)
       else { return Self() }
       for (source, identifier) in saved.sharing {
@@ -140,7 +118,7 @@ final class AppSettings {
       }
       if saved.accountID == nil { saved.enabled.remove(.chatGPT) }
       if !saved.enabled.contains(.chatGPT) || saved.model == nil { saved.chatGPTSpeed = nil }
-      for provider in EmojiSearchProvider.online where provider.usesAPIKey {
+      for provider in EmojiSearchProvider.allCases where provider.usesAPIKey {
         let key = provider.rawValue
         guard let choice = saved.apiChoices?[key] else { continue }
         guard EmojiSearchConnection.isKeyFingerprint(choice.keyID),
@@ -163,7 +141,7 @@ final class AppSettings {
     didSet {
       guard online != oldValue else { return }
       var changed = online.enabled.symmetricDifference(oldValue.enabled)
-      for provider in EmojiSearchProvider.online
+      for provider in EmojiSearchProvider.allCases
       where online.sharing[provider.rawValue] != oldValue.sharing[provider.rawValue]
         || online.apiChoices?[provider.rawValue] != oldValue.apiChoices?[provider.rawValue]
       {
@@ -219,10 +197,6 @@ final class AppSettings {
 
   var canRecommendCloud: Bool {
     onlineProviders.isEmpty && online.disabledByUser != true
-  }
-
-  var canRecommendMultilingual: Bool {
-    multilingualModel?.confirmedAbsent == true && multilingualModel?.state == .notInstalled
   }
 
   private func apiChoice(for connection: EmojiSearchConnection) -> APIChoice? {
@@ -360,18 +334,8 @@ final class AppSettings {
     set { defaults.set(newValue, forKey: prefix + ".confirmedPlanUsage") }
   }
 
-  var enabledSearchProviders: Set<EmojiSearchProvider> {
-    var providers: Set<EmojiSearchProvider> = [.lexical, .miniLM]
-    if multilingualSearchEnabled { providers.insert(.multilingual) }
-    providers.formUnion(onlineProviders)
-    return providers
-  }
-
   func searchProviders(prefilled: Bool) -> Set<EmojiSearchProvider> {
-    var providers = enabledSearchProviders
-    if awaitsMultilingualValidation { providers.insert(.multilingual) }
-    guard prefilled else { return providers }
-    return providers.filter { !$0.isOnline || sharesPrefill(with: $0) }
+    prefilled ? onlineProviders.filter { sharesPrefill(with: $0) } : onlineProviders
   }
 
   let searchCredentialService: String
@@ -380,8 +344,7 @@ final class AppSettings {
 
   init(
     defaults: UserDefaults = .standard, prefix: String = AppIdentity.bundleID + ".settings",
-    credentialService: String? = nil, credentialDirectory: URL? = nil, chatGPT: ChatGPTPlan? = nil,
-    multilingualModel: EmojiMultilingualModelStore? = nil
+    credentialService: String? = nil, credentialDirectory: URL? = nil, chatGPT: ChatGPTPlan? = nil
   ) {
     self.defaults = defaults
     self.prefix = prefix
@@ -407,8 +370,7 @@ final class AppSettings {
       defaults.string(forKey: prefix + ".defaultSkinTone")
       .flatMap(DefaultSkinTone.init(rawValue:)) ?? .yellow
     prefillSelectedText = defaults.object(forKey: prefix + ".prefill") as? Bool ?? true
-    self.multilingualModel = multilingualModel
-    prefersMultilingualSearch =
-      defaults.object(forKey: prefix + ".multilingualSearchEnabled") as? Bool ?? true
+    includeSensitiveTerms =
+      defaults.object(forKey: prefix + ".includeSensitiveTerms") as? Bool ?? true
   }
 }

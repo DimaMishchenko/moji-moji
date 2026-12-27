@@ -160,7 +160,8 @@ struct EmojiOnlineIsolationTests {
       },
       readKey: { _, _ in
         calls.withLock { $0.isEmpty ? "original-key" : "replacement-key" }
-      }, openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0))
+      }, openAIGate: EmojiOnlineDispatchGate(minimumSpacing: 0),
+      mapping: { try EmojiCatalogMapping.test })
     let model = try #require(
       services.models(settings: settings, prefilled: true).first { $0.provider == .openAI }?.model)
     await model.request(query: "cat", localeIdentifier: "en")
@@ -201,7 +202,7 @@ struct EmojiOnlineIsolationTests {
         #expect(input["model"] as? String == "fixture-balanced")
         await paused.block()
         return #"{"emojis":["🔬"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
     settings.selectChatGPTAccount(account.id)
     settings.chatGPTModel = "fixture-balanced"
@@ -223,9 +224,9 @@ struct EmojiOnlineIsolationTests {
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(request.value(forHTTPHeaderField: "x-api-key") == "anthropic-key")
         return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
-      }, readKey: { _, provider in "\(provider.rawValue)-key" })
+      }, readKey: { _, provider in "\(provider.rawValue)-key" },
+      mapping: { try EmojiCatalogMapping.test })
     let sources = services.models(settings: settings, prefilled: true)
-      .filter { $0.provider.isOnline }
     #expect(sources.map(\.provider) == [.chatGPT, .openAI, .anthropic])
     let tasks = sources.map { source in
       Task { await source.model.request(query: "science", localeIdentifier: "en") }
@@ -255,7 +256,7 @@ struct EmojiOnlineIsolationTests {
     #expect(firstResults() == [nil, nil, "👩‍🔬"])
     #expect(!settings.sharesPrefill(with: .chatGPT))
     #expect(
-      services.models(settings: settings, prefilled: true).filter { $0.provider.isOnline }
+      services.models(settings: settings, prefilled: true)
         .map(\.provider) == [.anthropic])
   }
 
@@ -264,7 +265,7 @@ struct EmojiOnlineIsolationTests {
     let directory = FileManager.default.temporaryDirectory.appending(path: service)
     let storage = ChatGPTAccounts.Storage.keychain(service: service, directory: directory)
     defer {
-      for provider in EmojiSearchProvider.online {
+      for provider in EmojiSearchProvider.allCases {
         try? EmojiKeychain(service: service, account: provider.rawValue).write(nil)
       }
       try? FileManager.default.removeItem(at: directory)
@@ -321,18 +322,18 @@ struct EmojiOnlineIsolationTests {
       readKey: { _, provider in
         reads.append(provider)
         return provider == .openAI ? "openai-fixture" : "anthropic-fixture"
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     for provider in [EmojiSearchProvider.openAI, .chatGPT, .anthropic, .openAI] {
       if provider == .chatGPT {
         settings.configureTestConnections([])
         settings.enable(EmojiSearchConnection(chatGPTAccount: UUID()))
-        #expect(!services.models(settings: settings).contains { $0.provider.isOnline })
+        #expect(services.models(settings: settings).isEmpty)
         continue
       }
       settings.configureTestConnections([])
       let key = provider == .openAI ? "openai-fixture" : "anthropic-fixture"
       settings.enable(try #require(EmojiSearchConnection(apiKey: key, provider: provider)))
-      let sources = services.models(settings: settings).filter { $0.provider.isOnline }
+      let sources = services.models(settings: settings)
       #expect(sources.map(\.provider) == [provider])
       let model = try #require(sources.first?.model)
       await model.request(query: "science", localeIdentifier: "en")
@@ -347,7 +348,7 @@ struct EmojiOnlineIsolationTests {
     #expect(reads == [.openAI, .anthropic, .openAI])
   }
 
-  @Test(arguments: EmojiSearchProvider.online)
+  @Test(arguments: EmojiSearchProvider.allCases)
   func lateCompletionCannotRestoreResultsOrRestartAfterProviderSwitch(
     provider: EmojiSearchProvider
   ) async throws {
@@ -362,7 +363,7 @@ struct EmojiOnlineIsolationTests {
       stream: { _ in
         await paused.block()
         return #"{"emojis":["☕"]}"#
-      })
+      }, mapping: { try EmojiCatalogMapping.test })
     let settings = AppSettings(defaults: defaults, prefix: "settings", chatGPT: plan)
     settings.configureTestConnections([provider])
     if provider == .chatGPT {
@@ -374,7 +375,7 @@ struct EmojiOnlineIsolationTests {
         await paused.block()
         return try OnlineHTTPFixture.response(request, EmojiAnthropicSearchTests.message())
       },
-      readKey: { _, _ in "fixture-key" })
+      readKey: { _, _ in "fixture-key" }, mapping: { try EmojiCatalogMapping.test })
     let model = try #require(
       services.models(settings: settings).first { $0.provider == provider }?.model)
     let first = Task { await model.request(query: "coffee", localeIdentifier: "en") }

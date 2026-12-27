@@ -22,33 +22,23 @@ Accessibility permissions. For a build without that identity, override `CODE_SIG
 
 ## Check changes
 
-- `scripts/check` runs strict Swift lint, package tests, model resource checks and offline benchmark replay.
-- `scripts/check --full` also verifies both models with Core ML. First [restore E5](scripts/emoji-models/README.md#restore-e5).
-- [`scripts/check-emoji-data`](scripts/check-emoji-data) fetches pinned Unicode and CLDR sources
-  and compares a temporary build with the [bundled catalog](Sources/Emojis/Resources).
-- Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The first requires E5
-  and starts the app host, which can read the normal profile and register shortcuts. Use a disposable
-  macOS account for hosted tests.
+- `scripts/check` runs strict Swift lint and both packages’ tests.
+- `scripts/check --full` adds dictionary builds, pack validation and Swift/JavaScript parity (Node 20.6+).
+- `scripts/check-emoji-data` verifies the imported data against pinned Unicode and CLDR sources.
+- Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The hosted app uses a temporary profile.
 
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
 `mktemp -d /tmp/moji-moji-XXXXXX`. Other prefixes can open your regular profile.
 Use `--verification-query green` for a synthetic search or `--verification-open-settings`.
 Repeat with `--verification-no-native` to check the CharacterPicker fallback.
-The clipboard, shortcuts and system permissions remain shared.
+Isolated launches skip shortcut registration and login setup. The clipboard and system permissions remain shared.
 
 For insertion changes, inspect the actual text or glyph in a disposable document. Repeat after a focus
 change or a new copy. Check for duplicate pastes and verify that the latest clipboard contents survive.
 On macOS 27.2.1, rich TextEdit accepted Genmoji while plain TextEdit did not. An enabled Paste command
 alone cannot confirm delivery.
 
-## Maintenance
-
-To preview an upgrade with `swift run emoji fetch latest --dry-run`, pass the
-[catalog locales](Sources/Emojis/Resources/metadata.json) with `--locales`. The default is English only.
-Edit [product synonyms](apps/MojiMoji/Resources/emoji-search-aliases.json) separately.
-Keep the [Unicode notice](Sources/Emojis/Resources/Unicode-LICENSE.txt) with the catalog.
-
-[Search models](scripts/emoji-models/README.md) · [Benchmark](benchmark/README.md) · [Website](website/index.html)
+[Dictionary maintenance](dictionary/AGENTS.md) · [Website](website/index.html)
 
 The [ChatGPT mark](https://github.com/openai/sign-in-with-chatgpt-devkit/blob/main/assets/brand/chatgpt-button-black-21.svg)
 follows OpenAI’s [UI guidelines](https://developers.openai.com/siwc/ui-ux-guidelines)

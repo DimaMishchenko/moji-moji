@@ -14,7 +14,7 @@ final class EmojiAsyncSearchModel {
   }
 
   private struct CacheEntry {
-    let matches: [EmojiSearchMatch]
+    let matches: [EmojiSelection]
     let insertedAt: ContinuousClock.Instant
   }
 
@@ -25,23 +25,23 @@ final class EmojiAsyncSearchModel {
   private var connectionIssue: EmojiSearchIssue?
   private(set) var issue: EmojiSearchIssue?
   private var visibleKey: Key?
-  private var visibleMatches: [EmojiSearchMatch] = []
+  private var visibleMatches: [EmojiSelection] = []
   @ObservationIgnored private var requestID: UInt = 0
   @ObservationIgnored private var nextExpiration: ContinuousClock.Instant?
-  @ObservationIgnored private var operation: Task<[EmojiSearchMatch], Error>?
+  @ObservationIgnored private var operation: Task<[EmojiSelection], Error>?
   @ObservationIgnored private var cache: [Key: CacheEntry] = [:]
   @ObservationIgnored private var recency: [Key] = []
-  private let search: @Sendable (String, String) async throws -> [EmojiSearchMatch]
+  private let search: @Sendable (String, String) async throws -> [EmojiSelection]
   private let debounce: Duration
-  private let provider: EmojiSearchProvider?
+  private let provider: EmojiSearchProvider
   private let cacheCapacity: Int
   private let cacheTTL: Duration
   private let now: () -> ContinuousClock.Instant
 
   init(
-    search: @escaping @Sendable (String, String) async throws -> [EmojiSearchMatch],
+    search: @escaping @Sendable (String, String) async throws -> [EmojiSelection],
     debounce: Duration = .milliseconds(300),
-    provider: EmojiSearchProvider? = nil,
+    provider: EmojiSearchProvider,
     cacheCapacity: Int = 64,
     cacheTTL: Duration = .seconds(300),
     now: @escaping () -> ContinuousClock.Instant = { ContinuousClock.now }
@@ -54,13 +54,8 @@ final class EmojiAsyncSearchModel {
     self.now = now
   }
 
-  func delay(hasLocalResults: Bool) -> Duration {
-    provider == .multilingual && hasLocalResults ? .milliseconds(150) : debounce
-  }
-
   func request(
-    query: String, localeIdentifier: String,
-    route: EmojiSearchRoute? = nil, hasLocalResults: Bool = false
+    query: String, localeIdentifier: String, route: EmojiSearchRoute? = nil
   ) async {
     guard !invalidated, !Task.isCancelled else { return }
     cancel()
@@ -74,7 +69,7 @@ final class EmojiAsyncSearchModel {
       return
     }
     let id = requestID
-    if let provider, let route, !route.allows(provider, for: key.query) { return }
+    if let route, !route.allows(provider, for: key.query) { return }
     visibleKey = key
     if let connectionIssue {
       issue = connectionIssue
@@ -86,16 +81,15 @@ final class EmojiAsyncSearchModel {
     }
 
     let search = search
-    let debounce = delay(hasLocalResults: hasLocalResults)
-    let waitsForCloud = provider?.isOnline == true && debounce > .zero
-    phase = waitsForCloud ? .waiting : .searching
+    let debounce = debounce
+    phase = debounce > .zero ? .waiting : .searching
     let task = Task { [weak self] in
-      try await Task.sleep(for: debounce)
-      try Task.checkCancellation()
-      if waitsForCloud {
+      if debounce > .zero {
+        try await Task.sleep(for: debounce)
         guard let self, self.requestID == id else { throw CancellationError() }
         self.phase = .searching
       }
+      try Task.checkCancellation()
       PickerPerformance.mark("ProviderStarted")
       defer { PickerPerformance.mark("ProviderFinished") }
       return try await search(key.query, key.localeIdentifier)
@@ -116,7 +110,7 @@ final class EmojiAsyncSearchModel {
         operation = nil
         if !(error is CancellationError) {
           let failure = EmojiSearchIssue.from(error)
-          if provider?.isOnline == true && failure.blocksConnection { connectionIssue = failure }
+          if failure.blocksConnection { connectionIssue = failure }
           issue = failure
         }
       }
@@ -137,7 +131,7 @@ final class EmojiAsyncSearchModel {
     await request(query: query, localeIdentifier: localeIdentifier, route: route)
   }
 
-  func matches(for query: String, localeIdentifier: String) -> [EmojiSearchMatch] {
+  func matches(for query: String, localeIdentifier: String) -> [EmojiSelection] {
     guard EmojiSearchQuery.accepts(query) else { return [] }
     let key = Key(query: query, localeIdentifier: localeIdentifier)
     guard !key.query.isEmpty, visibleKey == key else { return [] }
@@ -193,7 +187,7 @@ final class EmojiAsyncSearchModel {
     issue = nil
   }
 
-  private func cachedMatches(for key: Key) -> [EmojiSearchMatch]? {
+  private func cachedMatches(for key: Key) -> [EmojiSelection]? {
     let instant = now()
     if let nextExpiration, instant >= nextExpiration {
       cache = cache.filter { $0.value.insertedAt.duration(to: instant) < cacheTTL }
@@ -206,7 +200,7 @@ final class EmojiAsyncSearchModel {
     return entry.matches
   }
 
-  private func store(_ matches: [EmojiSearchMatch], for key: Key) {
+  private func store(_ matches: [EmojiSelection], for key: Key) {
     guard cacheCapacity > 0, cacheTTL > .zero else { return }
     let instant = now()
     if nextExpiration == nil { nextExpiration = instant.advanced(by: cacheTTL) }

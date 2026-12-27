@@ -3,12 +3,11 @@ import SwiftUI
 
 struct PickerHintView: View {
   enum Tone {
-    case suggestion, language, warning, error
+    case suggestion, warning, error
 
     var tint: Color {
       switch self {
       case .suggestion: Color.ds.raw.purple
-      case .language: Color.ds.raw.mint
       case .warning: Color.ds.warning
       case .error: Color.ds.danger
       }

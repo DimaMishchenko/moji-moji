@@ -1,4 +1,5 @@
 import EmojiDictionary
+import EmojiDictionaryDescriptions
 import Testing
 
 @Test func nativeResources() throws {
@@ -10,6 +11,11 @@ import Testing
   for tag in languages {
     let dictionary = try EmojiDictionary(locale: tag)
     #expect(dictionary.count == 3972)
+    let entries = dictionary.entries
+    #expect(entries.count == dictionary.count)
+    #expect(entries.first?.emoji == "😀")
+    #expect(entries.filter { $0.emoji == $0.base }.count == 1932)
+    #expect(entries.allSatisfy { dictionary.lookup($0.emoji) == $0 })
     #expect(dictionary.unicodeVersion == "18.0")
     #expect(dictionary.locale == tag)
     let otter = try #require(dictionary.lookup("🦦"))
@@ -23,6 +29,18 @@ import Testing
     #expect(record.note?.isEmpty == false)
     #expect(try descriptions.describe("ab") == nil)
   }
+}
+
+@Test func requestedVariantsBelongToTheirCatalogFamily() throws {
+  let dictionary = try EmojiDictionary()
+  #expect(dictionary.variant("👋", tone: "🏾") == dictionary.lookup("👋🏾"))
+  #expect(dictionary.variant("👍🏿", tone: "🏻")?.emoji == "👍🏻")
+  #expect(dictionary.variant("🤝", tone: "🏻🏿")?.emoji == "🫱🏻‍🫲🏿")
+  #expect(dictionary.variant("🤝", tone: "🏽🏽")?.emoji == "🤝🏽")
+  #expect(dictionary.variant("☕", tone: "🏿") == nil)
+  #expect(dictionary.variant("👍", tone: "🏿🏾") == nil)
+  #expect(dictionary.variant("👋", tone: "abc") == nil)
+  #expect(dictionary.variant("👋", tone: "") == nil)
 }
 
 @Test func autocomplete() throws {
@@ -180,4 +198,32 @@ import Testing
     for _ in 0..<32 { group.addTask { dictionary.search(query) } }
     for await results in group { #expect(results == expected) }
   }
+}
+
+@Test func automaticLanguageSelection() throws {
+  let index = try EmojiLanguageIndex(preferred: ["xx", "en-GB", "en-US", "ru"])
+  #expect(index.languages.count == EmojiDictionary.availableLanguages.count)
+  #expect(index.languages.prefix(2) == ["en-GB", "ru"])
+  #expect(index.candidates(for: "chat") == ["en-GB", "fr"])
+  #expect(index.candidates(for: "серд").first == "ru")
+  #expect(index.candidates(for: "бджола").first == "uk")
+  #expect(index.candidates(for: "강아지") == ["ko"])
+  #expect(index.candidates(for: "おにぎり") == ["ja"])
+  #expect(index.candidates(for: "Glück").first == "de")
+  #expect(index.candidates(for: "клубинка").first == "ru")
+  #expect(index.candidates(for: ":flag_jp:").isEmpty)
+  #expect(index.candidates(for: "🤦🏻‍♀️").isEmpty)
+  #expect(index.candidates(for: String(repeating: "a", count: 513)).isEmpty)
+  #expect(index.candidates(for: "kura-kura").first == "id")
+  #expect(index.candidates(for: "hors-bord").first == "fr")
+  let cyrillic = try EmojiLanguageIndex(preferred: ["ru-RU"])
+  #expect(cyrillic.candidates(for: "кофе").first == "ru-RU")
+  for query in ["red", "coff", "cofee", "hea", "heart"] {
+    #expect(cyrillic.candidates(for: query).first == "en", "\(query)")
+  }
+  let french = try EmojiLanguageIndex(preferred: ["fr-CA"])
+  #expect(french.candidates(for: "chat").first == "fr-CA")
+  #expect(french.candidates(for: "coff") == ["fr-CA", "en"])
+  #expect(french.candidates(for: "cofee").first == "en")
+  #expect(french.candidates(for: "coffee").first == "en")
 }

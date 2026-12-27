@@ -1,6 +1,0 @@
-*.mlmodel binary
-*.f32 binary
-apps/MojiMoji/Resources/MiniLM/** -text
-apps/MojiMoji/ModelResources/Multilingual/** -text
-apps/MojiMoji/Resources/MiniLM/MODEL_CARD.md -whitespace
-apps/MojiMoji/ModelResources/Multilingual/multilingual-MIT-LICENSE.txt -whitespace

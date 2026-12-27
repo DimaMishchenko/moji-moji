@@ -1,64 +1,57 @@
-import Emojis
+import EmojiDictionary
 import Foundation
 import Testing
 
 @testable import MojiMoji
 
-@Suite struct EmojiCatalogMappingTests {
-  @Test func allSupportedSequencesHaveAnExactLiteralAndSkipInference() throws {
-    let store = EmojiSearchStore()
-    let catalog = EmojiBrowserCatalog.shared
-    let enabled = Set(EmojiSearchProvider.allCases)
-    let emojis = try Emojis.fetch(filter: .apple).filter { $0.group != .component }
-    var missing: [String] = []
-    for emoji in emojis {
-      let base = EmojiSelection(id: emoji.id.rawValue, value: emoji.value)
-      for choice in catalog.variants(for: base) {
-        let found = store.exactResults(for: choice.value).first
-        let route = EmojiSearchRoute(enabled: enabled, query: choice.value)
-        let providers = route.providers
-        if found?.id != choice.id || found?.value != choice.value || providers != [.lexical] {
-          missing.append(choice.id)
-        }
+extension EmojiCatalogMapping {
+  nonisolated private static let english = Result {
+    try EmojiCatalogMapping(dictionary: EmojiDictionary())
+  }
+
+  nonisolated static var test: EmojiCatalogMapping {
+    get throws { try english.get() }
+  }
+}
+
+struct EmojiCatalogMappingTests {
+  @Test func literalVariantsNeverGoToCloud() throws {
+    let dictionary = try EmojiCatalogMapping.test.dictionary
+    let providers = Set(EmojiSearchProvider.allCases)
+    var failures: [String] = []
+    for entry in dictionary.entries where entry.group != "Component" {
+      let route = EmojiSearchRoute(enabled: providers, query: entry.emoji)
+      let hit = dictionary.search(entry.emoji).first
+      if !route.providers.isEmpty || hit?.emoji != entry.emoji || hit?.base != entry.base {
+        failures.append(
+          "\(EmojiSelection(emoji: entry.emoji).id) providers=\(route.providers.count) found=\(hit?.emoji == entry.emoji)"
+        )
       }
     }
-    #expect(missing.isEmpty)
-    #expect(store.exactResults(for: " ☕️ ").first?.value == "☕")
-    #expect(store.exactResults(for: "❤︎").first?.value == "❤️")
-    #expect(EmojiSearchStore.literal(for: "😀😃") == nil)
-    #expect(EmojiSearchStore.literal(for: "🏿") == nil)
-    #expect(EmojiSearchStore.literal(for: "👩‍🦄") == nil)
-    #expect(EmojiSearchRoute(enabled: [.openAI], query: "☕").providers == [.lexical])
+    #expect(failures.isEmpty, "\(failures.count): \(failures.prefix(12))")
   }
 
-  @Test func completeSequencesPreserveFamiliesAndOrder() throws {
-    let emojis = try Emojis.fetch(locale: Locale(identifier: "en"), filter: .none)
-    let mapper = EmojiCatalogMapping(emojis: emojis)
-    let matches = mapper.matches(for: [
+  @Test func mappedSequencesPreserveFamilyAndProviderOrder() throws {
+    let mapper = try EmojiCatalogMapping.test
+    let results = mapper.matches(for: [
       "invalid", "👩🏿‍🔬", "👩‍🔬", "🇺🇦", "👨‍👩‍👧‍👦", "❤︎", "❤️", "👨‍🔬"
     ])
-    #expect(matches.map(\.value) == ["👩‍🔬", "🇺🇦", "👨‍👩‍👧‍👦", "❤️", "👨‍🔬"])
-    #expect(matches.map(\.score) == [0.5, 0.25, 0.2, 1.0 / 6, 0.125])
-    #expect(
-      matches.allSatisfy { match in
-        emojis.contains { $0.id.rawValue == match.id && $0.value == match.value }
-      })
-    #expect(mapper.match(for: "❤")?.value == "❤️")
+    #expect(results.map(\.value) == ["👩‍🔬", "🇺🇦", "👨‍👩‍👧‍👦", "❤️", "👨‍🔬"])
+    #expect(results.allSatisfy { EmojiSelection(emoji: $0.value).id == $0.id })
+    #expect(mapper.matches(for: ["❤"]).first?.id == "2764-FE0F")
   }
 
-  @Test func rejectsComponentsCompositionsAndUnknownSequences() throws {
-    let mapper = EmojiCatalogMapping(
-      emojis: try Emojis.fetch(locale: Locale(identifier: "en"), filter: .none))
-    for sequence in ["", "🏻", "🏿", "🦰", "🦱", "🇺", "😀😃", " 👩‍🔬", "👩‍🦄", "😀️", ":heart:", "heart"] {
-      #expect(mapper.match(for: sequence) == nil)
-    }
+  @Test func cloudRepliesMustContainCatalogEmoji() throws {
+    let mapper = try EmojiCatalogMapping.test
+    let invalid = ["", "🏻", "🏿", "🦰", "🦱", "🇺", "😀😃", " 👩‍🔬", "👩‍🦄", "😀️", "❤︎️", ":heart:", "heart"]
+    #expect(mapper.matches(for: invalid).isEmpty)
     #expect(mapper.matches(for: ["😀", "😃"], limit: 1).map(\.value) == ["😀"])
     #expect(mapper.matches(for: ["😀"], limit: 0).isEmpty)
     #expect(mapper.matches(for: ["😀"], limit: -1).isEmpty)
   }
 
   @Test func onlineLimitCountsDistinctCatalogFamiliesInProviderOrder() throws {
-    let mapper = try EmojiCatalogMapping.apple.get()
+    let mapper = try EmojiCatalogMapping.test
     let values = "👍😀😃😄😁😆😅😂🤣😊😇🙂🙃".map(String.init)
     let matches = mapper.matches(for: ["unknown", "👍🏿", "👍🏽"] + values)
     #expect(matches.map(\.value) == Array(values.prefix(12)))

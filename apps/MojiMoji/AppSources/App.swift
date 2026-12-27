@@ -16,7 +16,7 @@ struct App: SwiftUI.App {
   private let deliveryNotice = DeliveryNotice()
   @State private var settings: AppSettings
   private let launchAtLogin = LaunchAtLogin()
-  private let shouldConfigureLoginItem: Bool
+  private let usesSystemIntegration: Bool
   @State private var panel: MojiMojiPanel<MojiMojiView>?
   @State private var settingsWindow: NSWindow?
   @State private var settingsPage: MojiMojiSettingsView.Page? = .general
@@ -24,10 +24,10 @@ struct App: SwiftUI.App {
   @State private var sessionID = UUID()
   @State private var opening: Task<Void, Never>?
   @State private var genmojiCapture: GenmojiCaptureSession?
-  private let searchStore = EmojiSearchStore(preparingInBackground: true)
+  private let searchStore = EmojiSearchStore.shared
   private let usageStore: EmojiUsageStore
   private let systemShortcutMonitor = SystemShortcutMonitor()
-  private let searchServices: EmojiSearchServices
+  private let searchServices = EmojiSearchServices()
   #if DEBUG
     @State private var didOpenVerificationWindow = false
     private var verificationLaunch: VerificationLaunch?
@@ -40,6 +40,20 @@ struct App: SwiftUI.App {
   #endif
 
   init() {
+    let environment = ProcessInfo.processInfo.environment
+    if environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil {
+      let name = "MojiMoji.HostTests." + UUID().uuidString
+      let directory = FileManager.default.temporaryDirectory.appending(path: name)
+      guard let defaults = UserDefaults(suiteName: name) else { preconditionFailure() }
+      usesSystemIntegration = false
+      _settings = State(
+        initialValue: AppSettings(
+          defaults: defaults, prefix: name, credentialService: name, credentialDirectory: directory)
+      )
+      usageStore = EmojiUsageStore(
+        defaults: defaults, storageKey: name, libraryDirectory: directory)
+      return
+    }
     #if DEBUG
       let arguments = ProcessInfo.processInfo.arguments
       if let index = arguments.firstIndex(of: "--verification-directory"),
@@ -72,46 +86,23 @@ struct App: SwiftUI.App {
             verificationLaunch = .picker(arguments[queryIndex + 1])
           }
           let suite = AppIdentity.bundleID + ".verification." + directory.lastPathComponent
-          let defaults = UserDefaults(suiteName: suite) ?? .standard
-          shouldConfigureLoginItem = false
-          let model = try? EmojiMultilingualModelStore.live(
-            applicationSupportRoot: directory.appending(path: "models"))
+          guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure() }
+          usesSystemIntegration = false
           _settings = State(
             initialValue: AppSettings(
               defaults: defaults, prefix: "verification.settings",
-              credentialService: suite + ".search", credentialDirectory: directory,
-              multilingualModel: model))
+              credentialService: suite + ".search", credentialDirectory: directory))
           usageStore = EmojiUsageStore(
             defaults: defaults, storageKey: "verification.history",
             libraryDirectory: directory.appendingPathComponent("library"),
             preparesInBackground: true)
-          searchServices = Self.makeSearchServices(model: model)
           return
         }
       }
     #endif
-    let environment = ProcessInfo.processInfo.environment
-    shouldConfigureLoginItem =
-      environment["XCTestConfigurationFilePath"] == nil && environment["XCTestBundlePath"] == nil
+    usesSystemIntegration = true
     usageStore = EmojiUsageStore(preparesInBackground: true)
-    let model = try? EmojiMultilingualModelStore.live(
-      applicationSupportRoot: AppIdentity.applicationSupport.appending(path: "Models"))
-    _settings = State(initialValue: AppSettings(multilingualModel: model))
-    searchServices = Self.makeSearchServices(model: model)
-  }
-
-  private static func makeSearchServices(
-    model: EmojiMultilingualModelStore?
-  ) -> EmojiSearchServices {
-    EmojiSearchServices(
-      multilingualResourceDirectory: {
-        guard let model else { throw EmojiSearchIssue(.modelUnavailable) }
-        do {
-          return try await model.availableResourceDirectory()
-        } catch EmojiMultilingualModelStore.Failure.notInstalled {
-          throw EmojiSearchIssue(.modelNotInstalled)
-        }
-      })
+    _settings = State(initialValue: AppSettings())
   }
 
   var body: some Scene {
@@ -151,13 +142,16 @@ struct App: SwiftUI.App {
       .help(Text(.appName))
       .task {
         TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
-        systemShortcutMonitor.onRegistrationChanged = { settings.registrationError = $0 }
-        systemShortcutMonitor.shortcut = settings.openShortcut
-        systemShortcutMonitor.onShortcutRestored = { settings.openShortcut = $0 }
-        systemShortcutMonitor.start { openMojiMoji() }
-        PickerPerformance.mark(
-          settings.registrationError == nil ? "ShortcutReady" : "ShortcutFailed")
-        if shouldConfigureLoginItem { launchAtLogin.applyDefault(in: .standard) }
+        searchStore.prepare()
+        if usesSystemIntegration {
+          systemShortcutMonitor.onRegistrationChanged = { settings.registrationError = $0 }
+          systemShortcutMonitor.shortcut = settings.openShortcut
+          systemShortcutMonitor.onShortcutRestored = { settings.openShortcut = $0 }
+          systemShortcutMonitor.start { openMojiMoji() }
+          PickerPerformance.mark(
+            settings.registrationError == nil ? "ShortcutReady" : "ShortcutFailed")
+          launchAtLogin.applyDefault(in: .standard)
+        }
         #if DEBUG
           if !didOpenVerificationWindow, let verificationLaunch {
             if let verificationAppearance {
@@ -170,15 +164,9 @@ struct App: SwiftUI.App {
             }
           }
         #endif
-        await EmojiBrowserCatalog.prepareForBrowsing()
+        await searchStore.waitUntilPrepared()
         PickerPerformance.mark("CatalogReady")
         await EmojiGlyph.prepareFirstPage()
-      }
-      .task {
-        _ = try? await settings.multilingualModel?.availableResourceDirectory()
-      }
-      .onChange(of: settings.multilingualSearchEnabled) { _, enabled in
-        if !enabled { Task { await searchServices.releaseMultilingualResources() } }
       }
       .onChange(of: settings.openShortcut, initial: true) { _, shortcut in
         systemShortcutMonitor.shortcut = shortcut
@@ -198,12 +186,10 @@ struct App: SwiftUI.App {
     let request = sessionID
     let initiatingApp = NSWorkspace.shared.frontmostApplication
     pendingCopy = nil
-    if panel != nil { searchServices.endSession() }
     genmojiCapture?.cancel()
     genmojiCapture = nil
     panel?.close()
     panel = nil
-    searchStore.clearQuery()
     usageStore.refreshLibrary()
     PickerPerformance.mark("LibraryChecked")
     opening = Task {
@@ -249,8 +235,6 @@ struct App: SwiftUI.App {
         for source in searchModels { source.model.invalidate() }
         guard sessionID == request else { return }
         deliveryNotice.prepare(.inPicker(frame, anchor: appKitAnchor), recipient: recipient)
-        searchServices.endSession()
-        searchStore.clearQuery()
         self.panel = nil
       }
     ) { close in
@@ -260,8 +244,9 @@ struct App: SwiftUI.App {
         searchStore: searchStore,
         usageStore: usageStore,
         onSelectEmoji: { selection in
-          guard request == sessionID else { return }
-          close(); deliver(selection, to: captured)
+          guard request == sessionID, self.panel != nil else { return }
+          close()
+          deliver(selection, to: captured)
         },
         onCreateGenmoji: { prompt in
           guard request == sessionID else { return }
@@ -279,7 +264,6 @@ struct App: SwiftUI.App {
           copy(selection)
         },
         searchModels: searchModels,
-        onClearQuery: searchServices.clearQuery,
         onOpenSettings: { page, destination in
           guard request == sessionID else { return }
           openSettings(page: page, destination: destination)
@@ -544,10 +528,8 @@ struct App: SwiftUI.App {
     let request = sessionID
     genmojiCapture?.cancel()
     genmojiCapture = nil
-    searchServices.endSession()
     panel?.close()
     panel = nil
-    searchStore.clearQuery()
     usageStore.refreshLibrary()
     if settingsWindow == nil {
       let window = NSWindow(
@@ -581,12 +563,7 @@ struct App: SwiftUI.App {
                 x: anchor.midX, y: anchor.minY, width: 1, height: anchor.height),
               onFinish: restoreSettingsAfterGenmoji)
           },
-          searchServices: searchServices,
-          onRemoveMultilingualModel: {
-            await searchServices.releaseMultilingualResources()
-            try await settings.multilingualModel?.remove()
-            settings.pickerHints.snoozeRecommendation(.multilingual)
-          }))
+          searchServices: searchServices))
       window.center()
       settingsWindow = window
     }

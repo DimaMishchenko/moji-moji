@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -11,7 +11,8 @@ import { queries } from "./queries.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const scratch = mkdtempSync(join(tmpdir(), "emoji-swift-"))
-const binary = join(scratch, ".build/release/Verify")
+const output = join(scratch, ".build/release")
+const binary = join(output, "Verify")
 let total = 0
 
 function build() {
@@ -23,9 +24,12 @@ function build() {
     version, "import PackageDescription",
     'let package = Package(name: "Verify", platforms: [.macOS(.v13)], dependencies: [',
     '.package(name: "Dictionary", path: ' + JSON.stringify(root) + ')], targets: [',
-    '.executableTarget(name: "Verify", dependencies: [.product(name: "EmojiDictionary", package: "Dictionary")])])'
+    '.executableTarget(name: "Verify", dependencies: [.product(name: "EmojiDictionarySearch", package: "Dictionary")])])'
   ].join("\n") + "\n")
   execFileSync("swift", ["build", "-c", "release", "--package-path", scratch], { stdio: "inherit" })
+  const files = readdirSync(output, { recursive: true })
+  assert(files.some(file => file.endsWith("NOTICES.txt")))
+  assert.deepEqual(files.filter(file => file.endsWith(".entries.edp")), [])
 }
 
 function edits(index, add) {

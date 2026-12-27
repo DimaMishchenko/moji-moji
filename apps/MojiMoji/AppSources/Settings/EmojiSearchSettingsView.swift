@@ -3,7 +3,6 @@ import SwiftUI
 
 enum EmojiSearchSettingsDestination: Hashable {
   case cloud
-  case multilingual
   case repairs([PickerRepair])
 }
 
@@ -29,17 +28,14 @@ struct EmojiSearchSettingsView: View {
   @State private var anthropic: EmojiSearchCredentialModel
   @State private var showingCloudInfo = false
   private let searchServices: EmojiSearchServices
-  private let onRemoveMultilingualModel: () async throws -> Void
 
   init(
     settings: AppSettings, destination: Binding<EmojiSearchSettingsDestination?>,
-    searchServices: EmojiSearchServices,
-    onRemoveMultilingualModel: @escaping () async throws -> Void
+    searchServices: EmojiSearchServices
   ) {
     self.settings = settings
     self.searchServices = searchServices
     self._destination = destination
-    self.onRemoveMultilingualModel = onRemoveMultilingualModel
     _chatGPT = State(initialValue: ChatGPTSettingsModel(settings: settings))
     let credentials = EmojiSearchCredentials.keychain(service: settings.searchCredentialService)
     _openAI = State(
@@ -64,9 +60,7 @@ struct EmojiSearchSettingsView: View {
           } else {
             connection = nil
             guidance = target
-            proxy.scrollTo(
-              target == .multilingual
-                ? EmojiSearchSettingsDestination.multilingual : .cloud, anchor: .center)
+            proxy.scrollTo(EmojiSearchSettingsDestination.cloud, anchor: .center)
           }
         }
     }
@@ -101,20 +95,13 @@ struct EmojiSearchSettingsView: View {
 
   private var searchForm: some View {
     Form {
-      Section("Local") {
-        if guidance == .multilingual, settings.canRecommendMultilingual {
-          hint(
-            "Search offline in more languages with one download.", symbol: "globe", tone: .language)
-        }
-        EmojiMultilingualModelSettings(
-          settings: settings,
-          onDownload: {
-            if guidance == .multilingual { guidance = nil }
-            settings.downloadMultilingualModel()
-          }, onRemove: onRemoveMultilingualModel
-        )
+      Section {
+        Toggle("Match adult slang", isOn: $settings.includeSensitiveTerms)
+      } header: {
+        Text("Offline dictionary · \(SearchLanguages.available.count) languages")
+      } footer: {
+        Text("Adult slang only matches complete search terms.")
       }
-      .id(EmojiSearchSettingsDestination.multilingual)
       Section {
         if guidance == .cloud {
           hint("Sign in or add an API key for more matches.", symbol: "sparkles", tone: .suggestion)
@@ -122,7 +109,7 @@ struct EmojiSearchSettingsView: View {
           let names = pending.map(\.provider.shortName).formatted(.list(type: .and))
           hint("Search is paused for \(names).", symbol: "pause.circle", tone: .warning)
         }
-        ForEach(EmojiSearchProvider.online) { provider in
+        ForEach(EmojiSearchProvider.allCases) { provider in
           providerRow(provider)
         }
       } header: {

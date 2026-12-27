@@ -50,7 +50,7 @@ nonisolated enum EmojiOnlineQuery {
     ]
   }
 
-  static func matches(_ text: String, mapper: EmojiCatalogMapping) throws -> [EmojiSearchMatch] {
+  static func matches(_ text: String, mapper: EmojiCatalogMapping) throws -> [EmojiSelection] {
     try Task.checkCancellation()
     guard let result = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any],
       Set(result.keys) == ["emojis"], let values = result["emojis"] as? [String],

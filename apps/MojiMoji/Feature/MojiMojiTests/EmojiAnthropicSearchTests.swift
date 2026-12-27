@@ -158,7 +158,7 @@ struct EmojiAnthropicSearchTests {
     transport: @escaping EmojiOnlineHTTP.Transport
   ) throws -> EmojiAPIKeySearchProvider {
     EmojiAPIKeySearchProvider(
-      api: .anthropic, apiKey: "fixture-only", mapper: try EmojiCatalogMapping.apple.get(),
+      api: .anthropic, apiKey: "fixture-only", mapper: try EmojiCatalogMapping.test,
       transport: transport)
   }
 

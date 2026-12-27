@@ -4,7 +4,8 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseArgs, promisify } from "node:util"
 import { brotliCompress, brotliDecompressSync } from "node:zlib"
-import { packFormat } from "../src/dictionary.mjs"
+import { normalize, packFormat } from "../src/dictionary.mjs"
+import { spelling } from "../src/language.mjs"
 import { notices } from "./bundle.mjs"
 import { languages } from "./entries.mjs"
 import { loadPack } from "./load.mjs"
@@ -195,6 +196,36 @@ function language(pack) {
   return finish()
 }
 
+function vocabulary(pack, entries) {
+  const { text, texts, count, byte, finish } = writer()
+  const weights = new Map()
+  function add(word, weight) {
+    if (word && !word.includes(" ") && (weights.get(word) ?? 0) < weight) weights.set(word, weight)
+  }
+  for (const word of pack.parts.keys) add(word, 2)
+  for (const word of pack.exact.keys) add(word, 5)
+  for (const word of Object.keys(pack.lemmas)) add(word, 5)
+  for (const word of Object.keys(pack.spellings)) add(word, 6)
+  for (const fields of Object.values(entries.details)) {
+    const title = normalize(fields.name[0])
+    if (title) weights.set(title, 7)
+    for (const terms of Object.values(fields)) {
+      for (const term of terms) {
+        if (/[^\x00-\x7f]/.test(term) && !term.includes(" ")) add(spelling(term), 5)
+      }
+    }
+  }
+  const words = [...weights.keys()].sort()
+  text(pack.locale)
+  texts(Object.keys(pack.explicit))
+  count(words.length)
+  for (const word of words) {
+    text(word)
+    byte(weights.get(word))
+  }
+  return finish()
+}
+
 function details(pack) {
   const { text, map, finish } = writer()
   text(pack.locale)
@@ -222,7 +253,7 @@ function header(bytes) {
 }
 
 function current(name, bytes) {
-  const path = join(out, name)
+  const path = join(directory(name), name)
   if (!existsSync(path)) return false
   const file = readFileSync(path)
   if (!name.endsWith(".edp")) return file.equals(bytes)
@@ -235,6 +266,9 @@ function current(name, bytes) {
 }
 
 const out = resolve(values.out ?? join(root, "Sources/EmojiDictionary/Resources"))
+const descriptions = resolve(values.out ?? join(root, "Sources/EmojiDictionaryDescriptions/Resources"))
+const directory = name => name.endsWith(".entries.edp") ? descriptions : out
+const destinations = new Set([out, descriptions])
 const locales = [...new Set(positionals.length ? positionals : languages)]
 const resources = new Map()
 let shared, fingerprint
@@ -256,18 +290,22 @@ for (const locale of locales) {
     throw new Error("Entry pack mismatch for " + locale)
   }
   resources.set(locale + ".edp", Buffer.concat([fingerprint, language(pack)]))
+  resources.set(locale + ".words.edp", Buffer.concat([fingerprint, vocabulary(pack, entries)]))
   resources.set(locale + ".entries.edp", Buffer.concat([fingerprint, details(entries)]))
 }
 resources.set("catalog.edp", Buffer.concat([fingerprint, shared]))
 resources.set("NOTICES.txt", Buffer.from(notices()))
 const changed = [...resources.keys()].filter(name => !current(name, resources.get(name)))
 if (values.check && changed.length) throw new Error("Regenerate " + changed.join(", ") + " with node tools/swift-pack.mjs")
-if (existsSync(out) && (changed.includes("catalog.edp") || (values.check && !positionals.length))) {
-  const extra = readdirSync(out).filter(name => name.endsWith(".edp") && !resources.has(name))
-  if (extra.length) throw new Error("Unmatched Swift resources: " + extra.join(", "))
+if (changed.includes("catalog.edp") || (values.check && !positionals.length)) {
+  for (const dir of destinations) {
+    if (!existsSync(dir)) continue
+    const extra = readdirSync(dir).filter(name => name.endsWith(".edp") && (!resources.has(name) || directory(name) !== dir))
+    if (extra.length) throw new Error("Unmatched Swift resources in " + dir + ": " + extra.join(", "))
+  }
 }
 if (changed.length) {
-  mkdirSync(out, { recursive: true })
+  for (const dir of destinations) mkdirSync(dir, { recursive: true })
   const stage = mkdtempSync(join(out, ".pack-"))
   try {
     const files = await Promise.all(changed.map(async name => {
@@ -275,9 +313,9 @@ if (changed.length) {
       return name.endsWith(".edp") ? Buffer.concat([header(bytes), await brotli(bytes)]) : bytes
     }))
     for (const [i, name] of changed.entries()) writeFileSync(join(stage, name), files[i])
-    for (const name of changed) renameSync(join(stage, name), join(out, name))
+    for (const name of changed) renameSync(join(stage, name), join(directory(name), name))
   } finally {
     rmSync(stage, { recursive: true, force: true })
   }
 }
-console.log(values.check ? "Verified" : "Packed", locales.length, "languages for Swift in", out)
+console.log(values.check ? "Verified" : "Packed", locales.length, "languages for Swift in", ...destinations)

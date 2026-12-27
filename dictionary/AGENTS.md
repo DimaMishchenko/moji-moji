@@ -4,6 +4,7 @@
 - Cite emoji use in `data/usage.tsv` and terminology in `data/references.tsv`. Keep sensitive terms in `data/colloquial/` for exact input only.
 - Keep ranking general and `tests/queries.tsv` independent of tuning.
 - Run `npm run build` then `npm run build-swift`. Append `-- en` to each for English-only edits. Rebuild all languages after shared changes. Include the Swift resources for offline SwiftPM builds.
+- Link `EmojiDictionarySearch` for search alone. For editorial notes, link `EmojiDictionary` and import `EmojiDictionaryDescriptions` for `loadDescriptions()`.
 - Verify with `npm run check` and, on macOS, `npm run check-swift`.
 
 ## Refreshing sources

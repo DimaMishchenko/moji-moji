@@ -1,19 +1,5 @@
 import Foundation
-import NaturalLanguage
 import Observation
-
-enum PickerRecommendation: String {
-  case cloud, multilingual
-
-  @concurrent nonisolated static func isMultilingualQuery(_ query: String) async -> Bool {
-    let recognizer = NLLanguageRecognizer()
-    recognizer.processString(query)
-    guard let language = recognizer.dominantLanguage, language != .english,
-      language != .undetermined
-    else { return false }
-    return recognizer.languageHypotheses(withMaximum: 1)[language, default: 0] >= 0.6
-  }
-}
 
 struct PickerRepair: Hashable {
   enum Action: String {
@@ -35,9 +21,7 @@ struct PickerRepair: Hashable {
   let action: Action
 
   init?(_ result: EmojiSearchProviderResult, allowRetry: Bool) {
-    guard result.provider.isOnline, let issue = result.issue,
-      !result.isPending, !result.isLoading
-    else { return nil }
+    guard let issue = result.issue, !result.isPending, !result.isLoading else { return nil }
     provider = result.provider
     switch (result.provider, issue.kind) {
     case (.chatGPT, .signIn): action = .signIn
@@ -75,7 +59,6 @@ struct PickerSearchFeedback: Equatable {
 final class PickerHintHistory {
   private struct State: Codable {
     var nextRecommendation: Date?
-    var snoozedTips: [String: Date] = [:]
     var snoozedRepairs: [String: Date] = [:]
   }
 
@@ -94,25 +77,18 @@ final class PickerHintHistory {
       } ?? State()
   }
 
-  func recommendation(cloud: Bool, multilingual: Bool, now: Date = .now) -> PickerRecommendation? {
-    guard state.nextRecommendation.map({ now >= $0 }) ?? true else { return nil }
-    if cloud && canShow(.cloud, now: now) { return .cloud }
-    if multilingual && canShow(.multilingual, now: now) { return .multilingual }
-    return nil
-  }
-
-  private func canShow(_ tip: PickerRecommendation, now: Date) -> Bool {
-    state.snoozedTips[tip.rawValue].map { now >= $0 } ?? true
+  func canRecommend(now: Date = .now) -> Bool {
+    state.nextRecommendation.map { now >= $0 } ?? true
   }
 
   func didPresentRecommendation(now: Date = .now) {
+    guard canRecommend(now: now) else { return }
     state.nextRecommendation = now.addingTimeInterval(Self.day)
     save()
   }
 
-  func snoozeRecommendation(_ tip: PickerRecommendation, now: Date = .now) {
-    state.snoozedTips[tip.rawValue] = now.addingTimeInterval(30 * Self.day)
-    state.nextRecommendation = nil
+  func snoozeRecommendation(now: Date = .now) {
+    state.nextRecommendation = now.addingTimeInterval(30 * Self.day)
     save()
   }
 

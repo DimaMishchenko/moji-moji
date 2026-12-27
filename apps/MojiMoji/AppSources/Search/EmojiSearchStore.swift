@@ -1,200 +1,161 @@
-import Emojis
+import EmojiDictionary
 import Foundation
 import Observation
 
-nonisolated struct EmojiSearchResult: Identifiable, Equatable, Sendable {
-  let id: String
-  let value: String
-  let displayName: String
-
-  nonisolated var selection: EmojiSelection {
-    EmojiSelection(id: id, value: value)
-  }
-
-  nonisolated var accessibilityLabel: String {
-    "\(displayName) \(value)"
-  }
-}
-
 @Observable
 final class EmojiSearchStore {
-  @ObservationIgnored private var index: EmojiKeywordIndex?
-  @ObservationIgnored private var cache:
-    (query: String, spelling: String?, matches: EmojiKeywordIndex.Matches)?
-  @ObservationIgnored private let loader: (@MainActor () throws -> EmojiKeywordIndex)?
-  @ObservationIgnored private var preparation: Task<Void, Never>?
-  private(set) var revision: UInt = 0
-  private(set) var isPreparing = false
+  struct Results {
+    let matches: [EmojiSearchResult]
+    let isPending: Bool
+  }
+
+  static let shared = EmojiSearchStore(catalog: .shared)
+  static let resultLimit = EmojiPickerMetrics.columnCount * 10
+
+  let catalog: EmojiBrowserCatalog
+  var isPreparing: Bool { preparation != nil }
   private(set) var loadError: String?
+  private(set) var revision: UInt = 0
+  var dictionary: EmojiDictionary? { catalog.dictionary }
+  private var preparation: Task<Void, Never>?
+  @ObservationIgnored private var preferences: [String] = []
+  private var index: EmojiLanguageIndex?
+  private var otherLanguages: [String: EmojiDictionary] = [:]
+  private let loader = LanguageLoader()
 
-  init(
-    searchIndex: SearchIndex,
-    displayNamesByID: [String: String] = [:],
-    categoryAliasesByID: [String: [String]] = [:],
-    curatedAliases: [String: [String]] = [:],
-    supportedEmojiIDs: Set<String>? = nil,
-    preferredLocaleIdentifier: String = Locale.current.identifier
+  init(catalog: EmojiBrowserCatalog = EmojiBrowserCatalog()) {
+    self.catalog = catalog
+  }
+
+  convenience init(
+    dictionary: EmojiDictionary, catalog: EmojiBrowserCatalog = EmojiBrowserCatalog()
   ) {
-    loader = {
-      EmojiKeywordIndex(
-        searchIndex: searchIndex, displayNamesByID: displayNamesByID,
-        categoryAliasesByID: categoryAliasesByID,
-        curatedAliases: curatedAliases, supportedEmojiIDs: supportedEmojiIDs,
-        preferredLocaleIdentifier: preferredLocaleIdentifier)
+    self.init(catalog: catalog)
+    catalog.install(dictionary)
+  }
+
+  func prepare(preferred: [String] = SearchLanguages.preferred) {
+    guard preferences != preferred || loadError != nil || dictionary == nil && !isPreparing else {
+      return
     }
-    reload()
-  }
-
-  init(loadSearchIndex: @escaping @MainActor () throws -> SearchIndex) {
-    loader = { EmojiKeywordIndex(searchIndex: try loadSearchIndex()) }
-    reload()
-  }
-
-  /// The menu and shortcut can open before the immutable index has been published.
-  init(preparingInBackground: Bool = false) {
-    loader = nil
-    if preparingInBackground { startPreparation(retry: false) } else { publish(Self.bundled) }
+    preparation?.cancel()
+    preferences = preferred
+    loadError = nil
+    preparation = Task { [weak self, loader] in
+      do {
+        async let directory = Self.languageIndex(preferred)
+        async let warmed = try? loader.load(Array(preferred.dropFirst().prefix(1)))
+        let dictionary = try await Self.load(preferred.first ?? "en")
+        try Task.checkCancellation()
+        self?.catalog.install(dictionary)
+        self?.index = nil
+        self?.otherLanguages.removeAll()
+        let (index, secondary) = try await (directory, warmed)
+        try Task.checkCancellation()
+        self?.index = index
+        self?.otherLanguages = secondary ?? [:]
+        PickerPerformance.mark("IndexPublished")
+      } catch {
+        guard !Task.isCancelled else { return }
+        self?.loadError = error.localizedDescription
+      }
+      self?.preparation = nil
+      self?.revision &+= 1
+    }
   }
 
   func reload() {
-    if let loader { publish(Result { try loader() }) } else { startPreparation(retry: true) }
-  }
-
-  private func startPreparation(retry: Bool) {
-    guard !isPreparing else { return }
-    isPreparing = true
-    loadError = nil
-    preparation = Task { [weak self] in
-      let result = await Self.prepare(retry: retry)
-      guard !Task.isCancelled else { return }
-      self?.publish(result)
-      PickerPerformance.mark("IndexPublished")
-    }
+    prepare(preferred: preferences)
   }
 
   func waitUntilPrepared() async {
-    await preparation?.value
+    while let preparation { await preparation.value }
   }
 
-  private func publish(_ result: Result<EmojiKeywordIndex, Error>) {
-    cache = nil
-    switch result {
-    case .success(let ready):
-      index = ready
-      loadError = nil
-    case .failure(let error):
-      index = nil
-      loadError = error.localizedDescription
-    }
-    revision &+= 1
-    isPreparing = false
-    preparation = nil
-  }
-
-  func clearQuery() { cache = nil }
-
-  static func literal(for query: String) -> EmojiSearchResult? {
-    guard let value = EmojiSearchQuery.normalized(query),
-      value.unicodeScalars.first?.properties.isEmoji == true, let first = value.first,
-      value.dropFirst().allSatisfy({ $0 == first }),
-      let match = try? EmojiCatalogMapping.apple.get().literal(for: String(first)),
-      EmojiBrowserCatalog.supports(match.value)
-    else { return nil }
-    return match
-  }
-
-  func lookup(_ query: String) -> EmojiKeywordIndex.Matches {
-    _ = revision
-    guard EmojiSearchQuery.accepts(query) else { return .init() }
-    if loader == nil, let literal = Self.literal(for: query) {
-      return .init(all: [literal], strong: [literal], exact: [literal], literal: literal)
-    }
-    guard let index else { return .init() }
-    let normalized = EmojiSearchNormalization.searchQuery(query)
-    guard !normalized.isEmpty else { return .init() }
-    let spelling: String?
-    if !query.utf8.allSatisfy({ $0 < 128 }), normalized.utf8.allSatisfy({ $0 < 128 }) {
-      let subject = EmojiSearchNormalization.localModelInput(query)
-      spelling = subject.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    } else {
-      spelling = nil
-    }
-    if let cache, cache.query == normalized, cache.spelling == spelling { return cache.matches }
-    let matches = index.matches(normalized, spelling: spelling)
-    cache = (normalized, spelling, matches)
-    return matches
-  }
-
-  func results(for query: String, limit: Int = .max) -> [EmojiSearchResult] {
-    guard limit > 0 else { return [] }
-    let matches = lookup(query).all
-    return limit >= matches.count ? matches : Array(matches.prefix(limit))
-  }
-
-  func result(id: String) -> EmojiSearchResult? {
-    _ = revision
-    return index?.result(id: id)
-  }
-
-  func strongResults(for query: String) -> [EmojiSearchResult] { lookup(query).strong }
-  func exactResults(for query: String) -> [EmojiSearchResult] { lookup(query).exact }
-
-  nonisolated private static let bundled = Result { try loadIndex() }
-
-  @concurrent nonisolated private static func prepare(
-    retry: Bool
-  ) async -> Result<EmojiKeywordIndex, Error> {
-    autoreleasepool { retry ? Result { try loadIndex() } : bundled }
-  }
-
-  nonisolated private static func loadIndex() throws -> EmojiKeywordIndex {
-    let curatedAliases = (try? EmojiAliasLoader.load()) ?? [:]
-    let displayEmojis = try EmojiCatalogMapping.appleEmojis().filter { $0.group != .component }
-    let displayNamesByID = Dictionary(
-      uniqueKeysWithValues: displayEmojis.map { emoji in
-        (emoji.id.rawValue, emoji.localization.name)
-      })
-    let categoryAliasesByID = Dictionary(
-      uniqueKeysWithValues: displayEmojis.map { emoji in
-        (
-          emoji.id.rawValue,
-          [emoji.group.rawValue, emoji.subgroup.rawValue]
-        )
-      })
-    let supportedEmojiIDs = Set(displayEmojis.map(\.id.rawValue))
-
-    _ = EmojiCatalogMapping.apple
-    let searchIndex: SearchIndex
+  func prepareResults(for query: String, includeSensitive: Bool) async {
+    guard let query = EmojiSearchQuery.normalized(query), !query.isEmpty else { return }
+    await waitUntilPrepared()
+    guard !Task.isCancelled, let index else { return }
+    let candidates = index.candidates(for: query, includeSensitive: includeSensitive)
+    let secondary = candidates.filter { $0 != index.languages.first }
+    guard secondary.contains(where: { otherLanguages[$0] == nil }) else { return }
     do {
-      searchIndex = try Emojis.searchIndex(locales: .all)
+      if candidates.first == index.languages.first {
+        try await Task.sleep(for: .milliseconds(90))
+      }
+      let loaded = try await loader.load(secondary)
+      try Task.checkCancellation()
+      guard !isPreparing, self.index?.languages == index.languages else { return }
+      otherLanguages = loaded
+      revision &+= 1
+      PickerPerformance.mark("LanguageReady")
     } catch {
-      guard let locale = displayEmojis.first?.localization.localeIdentifier else { throw error }
-      searchIndex = try Emojis.searchIndex(locales: .explicit([Locale(identifier: locale)]))
+      guard !Task.isCancelled else { return }
+      loadError = error.localizedDescription
+      revision &+= 1
     }
+  }
 
-    return EmojiKeywordIndex(
-      searchIndex: searchIndex,
-      displayNamesByID: displayNamesByID,
-      categoryAliasesByID: categoryAliasesByID,
-      curatedAliases: curatedAliases,
-      supportedEmojiIDs: supportedEmojiIDs
-    )
+  func results(for query: String, includeSensitive: Bool) -> Results {
+    guard let query = EmojiSearchQuery.normalized(query), !query.isEmpty else {
+      return Results(matches: [], isPending: false)
+    }
+    guard !isPreparing, let dictionary else {
+      return Results(matches: [], isPending: isPreparing)
+    }
+    let options = EmojiSearchOptions(limit: Self.resultLimit, includeSensitive: includeSensitive)
+    let input: String
+    if let first = query.first, query.dropFirst().first == first,
+      query.allSatisfy({ $0 == first }), dictionary.lookup(String(first)) != nil
+    {
+      input = String(first)
+    } else {
+      input = query
+    }
+    let candidates = index?.candidates(for: input, includeSensitive: includeSensitive) ?? []
+    let first = candidates.first ?? index?.languages.first
+    let language = first.flatMap { otherLanguages[$0] }
+    if first != index?.languages.first && language == nil && loadError == nil {
+      return Results(matches: [], isPending: true)
+    }
+    let alternatives = candidates.dropFirst()
+      .compactMap { tag in
+        tag == index?.languages.first ? dictionary : otherLanguages[tag]
+      }
+    let matches = (language ?? dictionary)
+      .search(input, options: options, additionalLanguages: alternatives)
+      .filter { $0.group != "Component" && EmojiBrowserCatalog.supports($0.emoji) }
+    return Results(matches: matches, isPending: false)
+  }
+
+  @concurrent nonisolated private static func languageIndex(
+    _ preferred: [String]
+  ) async throws -> EmojiLanguageIndex {
+    try Task.checkCancellation()
+    return try EmojiLanguageIndex(preferred: preferred)
+  }
+
+  @concurrent nonisolated private static func load(_ locale: String) async throws -> EmojiDictionary
+  {
+    try Task.checkCancellation()
+    return try EmojiDictionary(locale: locale)
   }
 }
 
-nonisolated private final class EmojiAliasLoader {
-  private struct CuratedAliases: Decodable {
-    let provenance: String
-    let aliases: [String: [String]]
-  }
+private actor LanguageLoader {
+  private var recent: [String] = []
+  private var loaded: [String: EmojiDictionary] = [:]
 
-  static func load() throws -> [String: [String]] {
-    let bundle = Bundle(for: EmojiAliasLoader.self)
-    guard let url = bundle.url(forResource: "emoji-search-aliases", withExtension: "json") else {
-      throw CocoaError(.fileNoSuchFile)
+  func load(_ tags: [String]) throws -> [String: EmojiDictionary] {
+    for tag in tags {
+      try Task.checkCancellation()
+      recent.removeAll { $0 == tag }
+      if loaded[tag] == nil {
+        if recent.count == 2 { loaded.removeValue(forKey: recent.removeFirst()) }
+        loaded[tag] = try EmojiDictionary(locale: tag)
+      }
+      recent.append(tag)
     }
-    let decoded = try JSONDecoder().decode(CuratedAliases.self, from: Data(contentsOf: url))
-    guard !decoded.provenance.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-    return decoded.aliases
+    return loaded
   }
 }

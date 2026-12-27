@@ -96,9 +96,7 @@ struct EmojiSearchCredentialTests {
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
     #expect(!(await model.save(" \n", provider: .openAI)))
-    #expect(!(await model.save("mock", provider: .lexical)))
-    #expect(!(await model.save("mock", provider: .miniLM)))
-    #expect(!(await model.save("mock", provider: .multilingual)))
+    #expect(!(await model.save("mock", provider: .chatGPT)))
     #expect(fixture.values.isEmpty)
     #expect(await model.save(" mock-luna \n", provider: .openAI))
     #expect(fixture.values[.openAI] == "mock-luna")
@@ -109,19 +107,18 @@ struct EmojiSearchCredentialTests {
     #expect(fixture.values.isEmpty)
   }
 
-  @Test(arguments: [EmojiSearchProvider.lexical, .miniLM, .multilingual, .chatGPT])
-  func otherSourcesNeverAccessAPIKeyStore(provider: EmojiSearchProvider) async {
+  @Test func chatGPTPlanNeverAccessesAPIKeyStore() async {
     let fixture = CredentialsFixture()
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
     #expect(await model.save("mock-luna", provider: .openAI))
     fixture.readCount = 0
     fixture.writeCount = 0
-    await model.refresh(provider: provider)
+    await model.refresh(provider: .chatGPT)
     #expect(!model.hasSavedKey)
     #expect(model.message == nil)
-    #expect(!(await model.save("mock", provider: provider)))
-    await model.remove(provider: provider)
+    #expect(!(await model.save("mock", provider: .chatGPT)))
+    await model.remove(provider: .chatGPT)
     #expect(fixture.readCount == 0)
     #expect(fixture.writeCount == 0)
     #expect(fixture.values[.openAI] == "mock-luna")
@@ -139,7 +136,7 @@ struct EmojiSearchCredentialTests {
       #expect(model.message?.contains(key) == false)
       let api = EmojiAPIKeySearchProvider(
         api: provider == .openAI ? .openAI : .anthropic, apiKey: key,
-        mapper: try EmojiCatalogMapping.apple.get(),
+        mapper: try EmojiCatalogMapping.test,
         transport: { _ in
           Issue.record("Misdirected key left the device")
           throw CancellationError()

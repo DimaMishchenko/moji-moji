@@ -149,7 +149,7 @@ nonisolated struct EmojiLibraryImport: Sendable {
       if existing == nil {
         let asset = Asset(selection: selection, digest: hash, byteCount: data.count)
         additions.append(asset)
-        titles[id] = EmojiSearchNormalization.normalize(selection.value)
+        titles[id] = PickerText.normalized(selection.value)
         known[id] = asset
         remaining -= data.count
         report.imported += 1
