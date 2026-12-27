@@ -11,11 +11,11 @@ struct AboutView: View {
 
   @State private var copiedEmail = false
 
-  private var version: String {
+  private var version: String? {
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
     if let version, let build { return "\(version) (\(build))" }
-    return version ?? build ?? "—"
+    return version ?? build
   }
 
   var body: some View {
@@ -62,10 +62,12 @@ struct AboutView: View {
         .font(.system(size: 30, weight: .bold, design: .rounded))
         .accessibilityAddTraits(.isHeader)
       HStack(spacing: .ds.spacing.xs) {
-        Text("Version \(version)")
-          .foregroundStyle(.secondary)
-          .textSelection(.enabled)
-        Text(verbatim: "·").foregroundStyle(.secondary).accessibilityHidden(true)
+        if let version {
+          Text("Version \(version)")
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+          Text(verbatim: "·").foregroundStyle(.secondary).accessibilityHidden(true)
+        }
         if let website = URL(string: "https://dimasike.com") {
           Link("Made by Dimasike", destination: website)
         }

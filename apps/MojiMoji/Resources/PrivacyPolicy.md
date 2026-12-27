@@ -1,6 +1,6 @@
 **Moji Moji for Mac · 27 December 2026**
 
-I’m Dmytro Mishchenko (Dimasike), the developer of Moji Moji. You can email me with privacy questions or requests.
+I’m Dimasike, the developer of Moji Moji. You can email me with privacy questions or requests.
 
 [dimasike.dev@gmail.com](mailto:dimasike.dev@gmail.com)
 

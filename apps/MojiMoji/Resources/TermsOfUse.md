@@ -1,6 +1,6 @@
 **Moji Moji for Mac · 27 December 2026**
 
-Moji Moji is a Mac app by Dmytro Mishchenko (Dimasike). It lets you find and insert emoji, symbols and saved images. You can use keyword search without an account. Questions are welcome by email.
+Moji Moji is a Mac app by Dimasike. It lets you find and insert emoji, symbols and saved images. You can use keyword search without an account. Questions are welcome by email.
 
 [dimasike.dev@gmail.com](mailto:dimasike.dev@gmail.com)
 
