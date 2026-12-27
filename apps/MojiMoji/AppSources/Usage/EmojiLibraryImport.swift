@@ -74,9 +74,9 @@ nonisolated struct EmojiLibraryImport: Sendable {
           _ = try batch.add(input, asGenmoji: asGenmoji)
         }
       } catch {
-        let name: String
-        if case .file(let url) = input { name = url.lastPathComponent + " — " } else { name = "" }
-        batch.report.failures.append("Item \(index + 1): \(name)\(error.localizedDescription)")
+        var item = "Item \(index + 1)"
+        if case .file(let url) = input { item += " (\(url.lastPathComponent))" }
+        batch.report.failures.append("\(item): \(error.localizedDescription)")
       }
     }
     return batch

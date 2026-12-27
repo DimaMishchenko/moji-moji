@@ -18,7 +18,7 @@ Download `MojiMoji.dmg` from the [latest Mac release](https://github.com/DimaMis
 when available. Drag Moji Moji into Applications and open it there.
 Requires a Mac with Apple silicon running macOS 26 or later.
 The app checks for updates automatically and installs downloaded updates when you quit.
-Choose **Check for Updates…** in the menu bar to install and relaunch right away.
+Choose **Check for Updates…** from the Moji Moji menu or its menu bar icon to install and relaunch right away.
 Change either preference in **Settings → General → Updates**.
 
 ## Develop

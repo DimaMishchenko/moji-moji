@@ -8,8 +8,9 @@ It has read-only repository access and receives no release secrets.
 
 ## Ship a stable version
 
-1. Add `releases/<version>.md` with user-facing notes, for example [1.0.0](../../../releases/1.0.0.md).
-   Merge the notes and code into `main`. Use a new commit and a higher three-part version each time.
+1. Add `releases/<version>.md` with user-facing notes, for example [0.1.0](../../../releases/0.1.0.md).
+   Merge the notes and code into `main`. Start with `0.1.0` and increment the patch number on a new commit
+   for each update, such as `0.1.1` and `0.1.2`. Publish these as stable releases so GitHub updates the latest link.
 2. Open [Prepare release](https://github.com/DimaMishchenko/moji-moji/actions/workflows/release.yml).
    Run it from `main` and enter the version without a leading `v`. The workflow runs the tests
    and archives the app without distribution keys.
@@ -30,7 +31,7 @@ It has read-only repository access and receives no release secrets.
 
 The [website](../../../website/index.html) enables its download when the latest public release contains
 `MojiMoji.dmg`. The appcast embeds the notes and points to a specific tag, such as
-`v1.0.0/MojiMoji.dmg`. Keep the published assets intact. Changing even the XML formatting invalidates
+`v0.1.0/MojiMoji.dmg`. Keep the published assets intact. Changing even the XML formatting invalidates
 the signature. Fix a bad release by publishing a higher version from a newer commit. The build number
 comes from the first-parent commit count, so keep published history intact.
 
@@ -64,6 +65,6 @@ cannot publish a release. Signed builds go to `build/distribution/assets`.
 For a local draft, use a clean, full checkout of the current `main` and authenticate `gh` with
 release access. Install the Developer ID Application identity in your login keychain, store the
 notary credentials under `moji-moji` with `xcrun notarytool store-credentials`, and restore the
-existing Sparkle key under account `com.dimasike.mojimoji`. Run both Xcode test schemes in an isolated
-account first, then run `scripts/release 1.0.0` with the intended version. The script runs the package
+existing Sparkle key under account `com.dimasike.mojimoji`. Run both Xcode test schemes first,
+then run `scripts/release 0.1.0` with the intended version. The script runs the package
 checks, builds, signs, notarizes, verifies and creates a draft. Review and publish it as above.

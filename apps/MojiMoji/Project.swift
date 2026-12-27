@@ -41,7 +41,7 @@ let project = Project(
           "CFBundleDisplayName": .string("$(PRODUCT_NAME)"),
           "CFBundleShortVersionString": .string("$(MARKETING_VERSION)"),
           "CFBundleVersion": .string("$(CURRENT_PROJECT_VERSION)"),
-          "NSHumanReadableCopyright": .string("Copyright © 2026 Dmytro Mishchenko"),
+          "NSHumanReadableCopyright": .string("Copyright © 2026 Dimasike"),
           "LSUIElement": .boolean(true),
           "LSApplicationCategoryType": .string("public.app-category.utilities"),
           "SUFeedURL": .string("$(MOJI_UPDATE_FEED)"),
@@ -67,7 +67,7 @@ let project = Project(
       settings: .settings(
         base: baseSettings.merging([
           "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "",
-          "MARKETING_VERSION": "0.0.0",
+          "MARKETING_VERSION": "0.1.0",
           "CURRENT_PROJECT_VERSION": "1",
           "MOJI_UPDATE_FEED": "",
           "PRODUCT_NAME": "Moji Moji",

@@ -141,8 +141,7 @@ struct App: SwiftUI.App {
         Button("Settings…") { openSettings() }.keyboardShortcut(",")
       }
       if let updater {
-        Button(updater.actionTitle, action: updater.checkForUpdates)
-          .disabled(!updater.canCheck)
+        updateButton(updater)
         Divider()
       }
       Button(String(localized: .menuQuit)) { NSApp.terminate(nil) }.keyboardShortcut("q")
@@ -207,6 +206,16 @@ struct App: SwiftUI.App {
       }
     }
     .menuBarExtraStyle(.menu)
+    .commands {
+      CommandGroup(after: .appInfo) {
+        if let updater { updateButton(updater) }
+      }
+    }
+  }
+
+  private func updateButton(_ updater: AppUpdater) -> some View {
+    Button(updater.actionTitle, action: updater.checkForUpdates)
+      .disabled(!updater.canCheck)
   }
 
   private func prepareOnboarding() {

@@ -20,6 +20,7 @@ ARCHIVE = BUILD / "MojiMoji.xcarchive"
 TOOLS = Path(os.environ.get("SPARKLE_TOOLS", BUILD / "DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"))
 SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]?)){2}")
+RELEASE_SERIES = "0.1"
 
 
 def run(*args):
@@ -44,7 +45,8 @@ def check_history(version, commits, tags):
 
 
 def validate_release(version, check_remote):
-    require(VERSION.fullmatch(version), "Use a stable version such as 1.2.3.")
+    require(VERSION.fullmatch(version) and version.startswith(RELEASE_SERIES + "."),
+            f"Use a version in the {RELEASE_SERIES}.x series, such as {RELEASE_SERIES}.0.")
     notes = ROOT / "releases" / f"{version}.md"
     require(notes.is_file() and notes.read_text().strip(), f"Add release notes to {notes}")
     require(not output("git", "status", "--porcelain"), "Commit all changes before releasing.")
@@ -85,10 +87,22 @@ def validate_bundle_paths(app):
                     f"Unexpected application symlink at {path}")
 
 
+def format_update_prompts(resources):
+    for table in resources.glob("*.lproj/Sparkle.strings"):
+        messages = plistlib.loads(table.read_bytes())
+        formatted = {
+            key: re.sub(r"\s*\u2014\s*(\w)", lambda match: ". " + match[1].upper(), text)
+            for key, text in messages.items()
+        }
+        if formatted != messages:
+            table.write_bytes(plistlib.dumps(formatted, fmt=plistlib.FMT_BINARY))
+
+
 def sign_app(app, identity):
     frameworks = app / "Contents/Frameworks"
     sparkle = frameworks / "Sparkle.framework"
     helpers = sparkle / "Versions/Current"
+    format_update_prompts(helpers / "Resources")
     downloader = helpers / "XPCServices/Downloader.xpc"
     for component in (downloader, helpers / "XPCServices/Installer.xpc", helpers / "Autoupdate",
                       helpers / "Updater.app", sparkle, frameworks / "AccessibilitySupport.framework", app):
@@ -200,8 +214,9 @@ def main():
     os.chdir(ROOT)
     if args.rehearse:
         require(not args.version, "Rehearsals use a disposable version.")
-        archive("0.0.1", "1")
-        package("0.0.1", "1", "Test update", True)
+        version = RELEASE_SERIES + ".0"
+        archive(version, "1")
+        package(version, "1", "Test update", True)
         return
     version = args.version or ""
     notes, build = validate_release(version, check_remote=not args.sign_only)
