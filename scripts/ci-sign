@@ -21,6 +21,7 @@ security create-keychain -p "$passphrase" "$keychain"
 security set-keychain-settings -lut 1800 "$keychain"
 security unlock-keychain -p "$passphrase" "$keychain"
 security list-keychains -d user -s "$keychain"
+security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain"
 print -rn -- "$cert" | base64 -D > "$private/certificate.p12"
 security import "$private/certificate.p12" -k "$keychain" -P "$password" -T /usr/bin/codesign
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$passphrase" "$keychain" >/dev/null
@@ -33,4 +34,4 @@ xcrun notarytool store-credentials moji-moji --key "$private/key.p8" --key-id "$
   "${issuer[@]}" --keychain "$keychain"
 print -rn -- "$sparkle" > "$private/sparkle"
 unset key sparkle
-NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only "$1"
+NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only -- "$1"

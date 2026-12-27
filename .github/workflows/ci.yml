@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
   check:
     runs-on: xcode-27
@@ -51,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          scripts/release --archive-only "$VERSION"
+          scripts/release --archive-only -- "$VERSION"
           ditto -c -k --keepParent "build/distribution/MojiMoji.xcarchive/Products/Applications/Moji Moji.app" "$RUNNER_TEMP/MojiMoji.zip"
       - id: upload
         if: github.event_name == 'workflow_dispatch'

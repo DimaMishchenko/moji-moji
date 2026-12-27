@@ -9,4 +9,7 @@ echo "a2117a9371eae8058cee212525e16c0613b553ab068e66e70642e3b0a3ef9628  $RUNNER_
 ditto -x -k "$RUNNER_TEMP/sparkle.zip" "$tools"
 test -x "$tools/bin/generate_appcast"
 print -r -- "SPARKLE_TOOLS=$tools/bin" >> "$GITHUB_ENV"
+curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+  https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$RUNNER_TEMP/DeveloperIDG2CA.cer"
+echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  $RUNNER_TEMP/DeveloperIDG2CA.cer" | shasum -a 256 -c -
 ditto -x -k "$RUNNER_TEMP/MojiMoji.zip" build/distribution/MojiMoji.xcarchive/Products/Applications

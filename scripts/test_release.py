@@ -1,4 +1,5 @@
 import runpy
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,3 +29,17 @@ class ReleaseTests(unittest.TestCase):
     def test_missing_release_notes(self):
         with self.assertRaisesRegex(SystemExit, "Add release notes"):
             release["validate_release"]("9999.99.99", check_remote=False)
+
+    def test_only_internal_framework_links_can_be_signed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Moji Moji.app"
+            (app / "Versions/A").mkdir(parents=True)
+            (app / "Versions/Current").symlink_to("A")
+            validate = release["validate_bundle_paths"]
+            validate(app)
+            for target in ("..", app / "Versions/A"):
+                link = app / "invalid"
+                link.symlink_to(target)
+                with self.assertRaisesRegex(SystemExit, "Unexpected application symlink"):
+                    validate(app)
+                link.unlink()
