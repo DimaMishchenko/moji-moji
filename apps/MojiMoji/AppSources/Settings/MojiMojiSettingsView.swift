@@ -179,14 +179,19 @@ struct MojiMojiSettingsView: View {
       }
       if let updater {
         Section("Updates") {
-          LabeledContent {
+          HStack {
+            VStack(alignment: .leading, spacing: .zero) {
+              Text("Moji Moji \(updater.installedVersion)")
+              if let lastCheck = updater.lastCheck {
+                Text("Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))")
+                  .font(.caption)
+                  .foregroundStyle(Color.ds.textSecondary)
+              }
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
             Button(updater.actionTitle, action: updater.checkForUpdates)
               .disabled(!updater.canCheck)
-          } label: {
-            Text("Moji Moji \(updater.installedVersion)")
-            if let lastCheck = updater.lastCheck {
-              Text("Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))")
-            }
           }
           Toggle(
             "Automatically check for updates",
