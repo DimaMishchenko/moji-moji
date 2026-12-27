@@ -43,7 +43,12 @@ import Testing
     #expect(catalog.sections.count == 8)
     #expect(catalog.items.count == 1873)
     #expect(catalog.items.filter { $0.familyBase == nil }.map(\.selection.value).isEmpty)
-    #expect(catalog.categoryImages.count == 15)
+    let symbols = try NativeSymbolCatalog.load()
+    let stickers = (try? NativeSymbolCatalog.loadStickerCategoryImages()) ?? []
+    let emojiIDs = native.filter { $0.image != nil }.map(\.id)
+    let symbolIDs = symbols.filter { $0.image != nil }.map(\.id)
+    let stickerIDs = ["imported", "genmoji"].prefix(stickers.count)
+    #expect(Set(catalog.categoryImages.keys) == Set(emojiIDs + symbolIDs + stickerIDs))
   }
 
   @Test func canonicalCatalogFallbackRetainsAllSupportedBases() throws {
