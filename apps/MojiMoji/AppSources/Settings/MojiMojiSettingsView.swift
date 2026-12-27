@@ -178,10 +178,15 @@ struct MojiMojiSettingsView: View {
         }
       }
       if let updater {
-        Section {
-          LabeledContent("Moji Moji \(updater.installedVersion)") {
+        Section("Updates") {
+          LabeledContent {
             Button(updater.actionTitle, action: updater.checkForUpdates)
               .disabled(!updater.canCheck)
+          } label: {
+            Text("Moji Moji \(updater.installedVersion)")
+            if let lastCheck = updater.lastCheck {
+              Text("Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))")
+            }
           }
           Toggle(
             "Automatically check for updates",
@@ -192,12 +197,6 @@ struct MojiMojiSettingsView: View {
           )
           .disabled(!updater.automaticChecks)
           .help("Download updates in the background and install them when Moji Moji quits.")
-        } header: {
-          Text("Updates")
-        } footer: {
-          if let lastCheck = updater.lastCheck {
-            Text("Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))")
-          }
         }
       }
     }

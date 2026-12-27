@@ -10,11 +10,19 @@ On first launch, grant full Accessibility access and choose whether to launch at
 Resume [setup](apps/MojiMoji/Documentation/Onboarding.md) from the menu bar at any time before you finish.
 To replay it later, open Settings → General and click Replay next to Onboarding.
 
-[Feature map](apps/MojiMoji/Documentation/FeatureMap.md)
+[Feature map](apps/MojiMoji/Documentation/FeatureMap.md) · [Release guide](apps/MojiMoji/Documentation/Releases.md)
+
+## Install and update
+
+Download `MojiMoji.dmg` from the [latest Mac release](https://github.com/DimaMishchenko/moji-moji/releases)
+when available. Drag Moji Moji into Applications and open it there. Requires macOS 26 or later.
+The app checks for updates automatically and installs downloaded updates when you quit.
+Choose **Check for Updates…** in the menu bar to install and relaunch right away.
+Change either preference in **Settings → General → Updates**.
 
 ## Develop
 
-Use macOS 26+, Xcode with Swift 6.3+, Tuist and Python 3.10+. From the repository root, run
+Use Xcode 27.3 or later for the macOS 27.3 SDK, Tuist and Python 3.10+. From the repository root, run
 
 ```sh
 tuist install
@@ -24,11 +32,12 @@ open moji-moji.xcworkspace
 
 Build the `MojiMoji` scheme. The project selects a local development certificate for stable
 Accessibility permissions. For a build without that identity, override `CODE_SIGN_IDENTITY=-`.
+Ordinary development builds have no update feed and hide update controls.
 
 ## Check changes
 
-- `scripts/check` runs strict Swift lint, both Swift packages’ tests, the language index check
-  and offline benchmark replay.
+- `scripts/check` runs strict Swift lint, both Swift packages’ tests, the language index check,
+  offline benchmark replay and release validation tests.
 - [`scripts/check-emoji-data`](scripts/check-emoji-data) fetches pinned Unicode and CLDR sources
   and compares a temporary build with the [bundled catalog](Sources/Emojis/Resources).
 - Test the `MojiMoji` and `AccessibilitySupport` schemes separately in Xcode. The first

@@ -127,6 +127,7 @@ p {
 }
 
 .download {
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: .55em;
@@ -139,6 +140,10 @@ p {
   box-shadow: 0 .4em 1em var(--shade);
   font: 630 clamp(.875rem, 2vw, 1.0625rem)/1.25 system-ui, sans-serif;
   letter-spacing: -.02em;
+}
+
+.download strong {
+  font-weight: inherit;
 }
 
 .download span {
