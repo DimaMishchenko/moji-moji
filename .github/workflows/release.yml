@@ -30,6 +30,7 @@ jobs:
     uses: $/.github/workflows/ci.yml
     with:
       bump: ${{ inputs.bump }}
+      notes: ${{ inputs.notes }}
 
   sign:
     name: Sign and notarize ${{ needs.check.outputs.version }}

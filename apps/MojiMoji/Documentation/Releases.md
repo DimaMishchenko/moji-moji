@@ -30,8 +30,9 @@ even if the site changed or an app change was reverted. Preserve the history and
 tags so Sparkle can compare build numbers. Fix a shipped problem with a newer version.
 
 CI uses the newest numbered Xcode on the GitHub-hosted `xcode-27` image for the macOS 27.3 SDK.
-On pushes and pull requests a fresh `macos-latest` runner verifies the archive, installer and Sparkle
-feed with a disposable key. These jobs have read-only access and receive no signing secrets.
+The same Mac uploads the archive, downloads it by artifact ID, checks the digest and tests the installer
+and Sparkle feed with a disposable key. This read-only job receives no signing secrets. Manual releases
+run the same checks before a separate protected `macos-latest` job gets access to the distribution keys.
 [Actions artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
 are retained for one day. Anyone signed into GitHub with repository read access can download them.
 Install the notarized DMG from Releases. The intermediate archive is for the packaging job.

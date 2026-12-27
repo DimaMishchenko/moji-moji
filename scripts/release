@@ -276,8 +276,8 @@ def main():
         if "GITHUB_OUTPUT" in os.environ:
             with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
                 print(f"version={version}", file=outputs)
-    else:
-        package(version, build, notes, rehearsal=not args.sign_only)
+        return
+    package(version, build, notes, rehearsal=not args.sign_only)
     summary = f"Moji Moji {version} (build {build}) · Last app change `{source[:12]}`"
     print(summary)
     if "GITHUB_STEP_SUMMARY" in os.environ:

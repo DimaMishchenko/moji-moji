@@ -9,6 +9,9 @@ on:
       bump:
         type: string
         required: true
+      notes:
+        type: string
+        required: true
     outputs:
       archive:
         value: ${{ jobs.check.outputs.archive }}
@@ -24,9 +27,12 @@ concurrency:
 
 jobs:
   check:
-    name: Test and archive
+    name: Test, archive and verify the installer
     runs-on: xcode-27
     timeout-minutes: 30
+    env:
+      BUMP: ${{ inputs.bump || 'minor' }}
+      RELEASE_NOTES: ${{ inputs.notes }}
     outputs:
       archive: ${{ steps.upload.outputs.artifact-id }}
       version: ${{ steps.build.outputs.version }}
@@ -50,37 +56,23 @@ jobs:
           done
       - name: Calculate the app version and archive the checked commit
         id: build
-        env:
-          BUMP: ${{ inputs.bump || 'minor' }}
-          RELEASE_NOTES: ${{ github.event.inputs.notes }}
         run: |
           scripts/release --archive-only --bump "$BUMP"
-          ditto -c -k --keepParent "build/distribution/MojiMoji.xcarchive/Products/Applications/Moji Moji.app" "$RUNNER_TEMP/MojiMoji.zip"
+          mv build/distribution/MojiMoji.xcarchive "$RUNNER_TEMP/"
+          ditto -c -k --keepParent "$RUNNER_TEMP/MojiMoji.xcarchive/Products/Applications/Moji Moji.app" build/distribution/MojiMoji.zip
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mac-archive-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/MojiMoji.zip
+          path: build/distribution/MojiMoji.zip
           retention-days: 1
           if-no-files-found: error
-
-  rehearse:
-    name: Test the installer and Sparkle feed
-    if: github.event_name != 'workflow_dispatch'
-    needs: check
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          artifact-ids: ${{ needs.check.outputs.archive }}
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
           path: ${{ runner.temp }}
           merge-multiple: true
           digest-mismatch: error
       - run: scripts/ci-prepare-signing
       - name: Verify the DMG and update feed with a disposable key
-        run: scripts/release --verify-archive
+        run: scripts/release --verify-archive --bump "$BUMP"
