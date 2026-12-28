@@ -9,7 +9,7 @@ to choose a different language. Search still works in all 22.
 Optionally connect ChatGPT, OpenAI or Anthropic for additional suggestions.
 
 On first launch, grant full Accessibility access and choose whether to launch at login.
-Resume [setup](app/Documentation/Onboarding.md) from the menu bar at any time before you finish.
+Resume setup from the menu bar at any time before you finish.
 To replay it later, open Settings → General and click Replay next to Onboarding.
 
 [Feature map](app/Documentation/FeatureMap.md) ·

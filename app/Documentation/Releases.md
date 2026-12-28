@@ -9,7 +9,7 @@ If `main` changes during the run, start again. Only app changes advance the buil
 
 ## Optional diagnostics
 
-Set both GitHub Actions secrets to offer crash and freeze reports and [usage statistics](UsageStatistics.md) in signed releases. Each requires a separate user choice. Leave both secrets unset to ship without reporting. A partial configuration stops signing.
+Set both GitHub Actions secrets to offer crash and freeze reports and usage statistics in signed releases. Each requires a separate user choice. Leave both secrets unset to ship without reporting. A partial configuration stops signing.
 
 - Set `SENTRY_AUTH_TOKEN` as a repository secret. Use a dedicated Sentry organization token with only `org:ci` for `dimasike`. Only the symbol upload step in a manual release on `main` receives the token.
 - Set `SENTRY_DSN` in the protected `release` environment to the public EU client DSN of the `moji-moji` project. This ingestion key is readable in the signed app. Never use an authentication token here.
