@@ -47,6 +47,10 @@ Both Download buttons, the software metadata and the free offer point directly t
 
 After a deployment, check the signed-out download, a nested article, a localized comparison and the language gallery on the live site.
 
+## Google Search Console
+
+The [Search Console property](https://search.google.com/search-console?resource_id=https%3A%2F%2Fmojimoji.dimasike.com%2F) covers the HTTPS site in all languages. Keep [Google’s verification file](assets/google2e9659051dd31ae9.html) at the root of every deployment so Google can recheck ownership. The [sitemap](https://mojimoji.dimasike.com/sitemap.xml) lists the published pages across all locales.
+
 ## Website analytics
 
 The shared [site script](site.js) loads Cloudflare Web Analytics once per page on `https://mojimoji.dimasike.com`. The dashboard lists the hostname under **Web Analytics** with **JS Snippet installation**. The public site identifier in the script belongs to this hostname. The local preview, test domain and other origins skip analytics. The browser test intercepts the production script request and never sends analytics to Cloudflare.

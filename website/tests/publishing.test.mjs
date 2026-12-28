@@ -51,6 +51,12 @@ test("all locale sources match the product and have three offline matches for ea
   }
 })
 
+test("Google Search Console ownership stays at the site root and out of the sitemap", () => {
+  const file = "google2e9659051dd31ae9.html"
+  assert.equal(read(file), "google-site-verification: " + file)
+  assert.ok(!read("sitemap.xml").includes(file))
+})
+
 test("Cloudflare Web Analytics runs once per public page on the production HTTPS origin only", async t => {
   const browser = await engines.chromium.launch()
   t.after(() => browser.close())

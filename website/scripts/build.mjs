@@ -39,6 +39,8 @@ for (const name of ["favicon", "moji-moji", "share", ...covers]) {
   copyFileSync(root + "assets/" + name + ".png", out + "assets/" + name + ".png")
 }
 write("notices.txt", notices)
+const googleVerification = "google2e9659051dd31ae9.html"
+copyFileSync(root + "assets/" + googleVerification, out + googleVerification)
 
 const english = editions.find(edition => edition.lang === "en")
 for (const document of documents) render(english, document.path, documentPage, { document })
