@@ -1060,11 +1060,11 @@ time { display: block; color: var(--quiet); font-size: .94rem; font-weight: 505;
   font-size: 1.38em; line-height: 1.2; margin-block: 1.55em .62em; text-wrap: pretty; letter-spacing: -.025em;
 }
 .document-copy p { margin-block: .9em; line-height: 1.62; letter-spacing: -.012em }
-.document-copy > :first-child { margin-top: 0 }
+.document-copy > :first-child, .website-privacy h2 { margin-top: 0 }
 .document-copy > :last-child { margin-bottom: 0 }
 .document-copy strong { color: var(--ink); font-weight: 610 }
-.document-copy a { color: var(--accent); text-underline-offset: .17em }
-.document-copy a:hover { text-decoration: underline }
+.document-copy a { color: var(--accent); text-decoration: underline; text-underline-offset: .17em }
+.document-copy a:hover { text-decoration-thickness: .12em }
 .document-copy p:has(> a:only-child) + p:has(> a:only-child) { margin-top: -.5em }
 .licenses { margin-block: 1.35em }
 .licenses details { border-top: 1px solid var(--line) }
