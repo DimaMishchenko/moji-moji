@@ -28,8 +28,13 @@ struct OnboardingShortcutView: View {
     return localized("You can change this shortcut later in Settings.")
   }
 
+  private var onBack: (() -> Void)? {
+    guard Diagnostics.isAvailable, !matched else { return nil }
+    return controller.reviewDiagnostics
+  }
+
   var body: some View {
-    OnboardingPage {
+    OnboardingPage(onBack: onBack) {
       VStack(spacing: 0) {
         OnboardingHeading(
           controller.settings.isReplayingOnboarding

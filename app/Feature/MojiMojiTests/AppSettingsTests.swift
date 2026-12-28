@@ -51,6 +51,125 @@ struct AppSettingsTests {
     #expect(accepted.error == nil)
   }
 
+  @Test func diagnosticsAreSuggestedOnlyBeforeTheFirstChoice() throws {
+    try withDefaults { defaults in
+      func reopen() -> AppSettings { AppSettings(defaults: defaults, prefix: "settings") }
+      let initial = reopen()
+      initial.onboarding.step = .diagnostics
+      #expect(initial.diagnosticsSetupSelection)
+      #expect(!initial.shareDiagnostics)
+      #expect(initial.diagnosticsSince == nil)
+      initial.onboarding.step = .cloud
+      let resumed = reopen()
+      #expect(resumed.diagnosticsSetupSelection)
+      #expect(!resumed.shareDiagnostics)
+      resumed.onboarding.step = .diagnostics
+      resumed.shareDiagnostics = false
+      #expect(!resumed.diagnosticsSetupSelection)
+      resumed.onboarding.step = .cloud
+      let declined = reopen()
+      #expect(!declined.diagnosticsSetupSelection)
+      #expect(declined.diagnosticsSince == nil)
+      declined.shareDiagnostics = true
+      #expect(reopen().diagnosticsSetupSelection)
+      #expect(reopen().shareDiagnostics)
+    }
+  }
+
+  @Test func usageIsIndependentOfCrashReportingAndReplaysKeepChoices() throws {
+    try withDefaults { defaults in
+      func reopen() -> AppSettings { AppSettings(defaults: defaults, prefix: "settings") }
+      let initial = reopen()
+      initial.onboarding.step = .diagnostics
+      #expect(initial.usageSetupSelection)
+      #expect(initial.reporting == ReportingConsent())
+      initial.shareUsage = false
+      #expect(initial.diagnosticsSetupSelection)
+      #expect(!reopen().usageSetupSelection)
+      initial.shareDiagnostics = true
+      let crashesOnly = reopen()
+      #expect(crashesOnly.shareDiagnostics)
+      #expect(!crashesOnly.shareUsage)
+      crashesOnly.shareUsage = true
+      let both = reopen()
+      #expect(both.usageSince == crashesOnly.usageSince)
+      #expect(both.diagnosticsSince == initial.diagnosticsSince)
+      both.shareUsage = true
+      #expect(both.usageSince == crashesOnly.usageSince)
+      both.shareDiagnostics = false
+      both.onboarding.finish()
+      let usageOnly = reopen()
+      usageOnly.beginOnboardingReplay()
+      #expect(!usageOnly.diagnosticsSetupSelection)
+      #expect(usageOnly.usageSetupSelection)
+      defaults.set(Data([1, 2]), forKey: UsageStatistics.storageKey)
+      usageOnly.shareUsage = false
+      usageOnly.endOnboardingReplay()
+      #expect(reopen().reporting == ReportingConsent())
+      #expect(defaults.object(forKey: UsageStatistics.storageKey) == nil)
+    }
+  }
+
+  @Test func existingReportConsentNeverEnablesOrSuggestsUsageOnUpgrade() throws {
+    try withDefaults { defaults in
+      defaults.set(Date(), forKey: "settings.diagnosticsSince")
+      defaults.set("true", forKey: "settings.usageSince")
+      let settings = AppSettings(defaults: defaults, prefix: "settings")
+      #expect(settings.shareDiagnostics)
+      #expect(!settings.shareUsage)
+      #expect(!settings.usageSetupSelection)
+      settings.onboarding.finish()
+      settings.beginOnboardingReplay()
+      #expect(!settings.usageSetupSelection)
+    }
+  }
+
+  @Test func setupNeverSuggestsSharingAgainAfterPracticeOrOnReplay() throws {
+    try withDefaults { defaults in
+      func reopen() -> AppSettings { AppSettings(defaults: defaults, prefix: "settings") }
+      let initial = reopen()
+      initial.onboarding.step = .practice
+      let returning = reopen()
+      returning.onboarding.step = .diagnostics
+      #expect(!returning.diagnosticsSetupSelection)
+      returning.onboarding.finish()
+      let completed = reopen()
+      completed.beginOnboardingReplay()
+      completed.onboarding.step = .diagnostics
+      #expect(!completed.diagnosticsSetupSelection)
+      #expect(!completed.shareDiagnostics)
+    }
+  }
+
+  @Test func diagnosticSharingRequiresAnExplicitChoiceAndCanBeRevokedDuringReplay() throws {
+    try withDefaults { defaults in
+      func reopen() -> AppSettings { AppSettings(defaults: defaults, prefix: "settings") }
+      let initial = reopen()
+      #expect(!initial.shareDiagnostics)
+      initial.configureTestConnections([.openAI])
+      initial.onboarding.finish()
+      #expect(!reopen().shareDiagnostics)
+      initial.shareDiagnostics = true
+      let restored = reopen()
+      #expect(restored.shareDiagnostics)
+      #expect(restored.diagnosticsSince == initial.diagnosticsSince)
+      restored.beginOnboardingReplay()
+      #expect(restored.shareDiagnostics)
+      #expect(restored.diagnosticsSetupSelection)
+      restored.shareDiagnostics = true
+      #expect(restored.diagnosticsSince == initial.diagnosticsSince)
+      restored.shareDiagnostics = false
+      restored.endOnboardingReplay()
+      let revoked = reopen()
+      #expect(!revoked.shareDiagnostics)
+      #expect(!revoked.diagnosticsSetupSelection)
+      #expect(revoked.onboarding.isFinished)
+      #expect(revoked.onlineProviders == [.openAI])
+      defaults.set("true", forKey: "settings.diagnosticsSince")
+      #expect(!reopen().shareDiagnostics)
+    }
+  }
+
   @Test func offlineSearchRequiresNoSetup() throws {
     try withDefaults { defaults in
       let settings = AppSettings(defaults: defaults, prefix: "settings")

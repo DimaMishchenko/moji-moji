@@ -1,4 +1,4 @@
-**Moji Moji for Mac · 27 December 2026**
+**Moji Moji for Mac · 28 December 2026**
 
 I’m Dimasike, the developer of Moji Moji. You can email me with privacy questions or requests.
 
@@ -6,11 +6,39 @@ I’m Dimasike, the developer of Moji Moji. You can email me with privacy questi
 
 **What stays on your Mac**
 
-Keyword search works offline and uses your language and keyboard preferences to rank matches. You don’t need a Moji Moji account. The app has no analytics service and doesn’t send searches to me. It keeps recent cloud results in memory for reuse and doesn’t save a history of typed queries to disk.
+Keyword search works offline and uses your language and keyboard preferences to rank matches. You don’t need a Moji Moji account. Moji Moji doesn’t send your searches to me. It keeps recent cloud results in memory for reuse and doesn’t save a history of typed queries to disk.
 
 Accessibility access lets apps read and change content in other apps. Moji Moji uses it to find the focused field, position the picker and insert your choice. When you open the picker, Search selected text can fill the search field with text selected in another app. This is on by default. Turn it off in **Settings → General**. You can revoke the app’s access in macOS System Settings → Privacy & Security.
 
 To paste, Moji Moji can temporarily read and replace your clipboard. It keeps a copy in memory to restore it when possible. Restoration can fail. Copy deliberately replaces the clipboard. Clipboard managers and receiving apps can retain what you share.
+
+**Optional reports and statistics**
+
+You can share crash and freeze reports, usage statistics, both or neither. Both switches start on during first-time setup. Sharing begins only for the options you confirm with **Share and continue** or enable in **Settings → General**. To skip both, switch them off and choose **Continue**. Earlier permission to send crash reports doesn’t enable usage statistics.
+
+**Crash and freeze reports** help me find and fix bugs. macOS can deliver a report later, including on the next launch. Moji Moji discards reports dated before you opted in.
+
+Reports include the time and type of problem, a random report ID, app and macOS versions when available, and a stack trace with code addresses and binary identifiers. Sentry can link reports prepared during the same app run through a random trace ID. It changes when the app restarts.
+
+Reports exclude your searches, selected text, clipboard contents, account details, credentials, screenshots and logs. Moji Moji sends no persistent user or device ID with the report.
+
+**Usage statistics** help me see how often the picker is useful and where pasting needs work. Your Mac counts picker openings, openings that lead to a copy or paste command, paste commands sent and attempts that need a Copy fallback. It also counts active days, weeks and months and weekly use of emoji, symbols, stickers, Genmoji, Favorites, Recents, Copy as Image and cloud search.
+
+If you use cloud search, Moji Moji counts how often cloud suggestions appear and how often you choose one. It compares the choice with completed local results on your Mac to count suggestions available only from the cloud. Sharing statistics never turns on cloud search or makes extra searches.
+
+Moji Moji sends daily totals with the UTC date and app version when available. It keeps period markers on your Mac to avoid counting the same installation twice. Totals can be sent after midnight or on a later launch. They contain no search text, individual emoji or items, clipboard contents, recipient apps, account details or persistent user or device ID. Each counter has a fresh random transmission ID.
+
+**Storage and control**
+
+Sentry stores reports and statistics in the EU. It sees your IP address when connecting. I’ve disabled IP address storage in reports. Sentry may process some data outside the EU under its data processing agreement. Sentry keeps usage statistics for 30 days and error events for 30 days on the Developer plan or up to 90 days on higher plans.
+
+If you’re offline, Sentry’s software can queue reports and totals on this Mac for later delivery. You can withdraw either permission at any time in **Settings → General**. Changing either switch clears the shared delivery queue. Turning off usage statistics also clears pending daily totals. Data already received expires under Sentry’s retention policy.
+
+[Sentry privacy policy](https://sentry.io/privacy/)
+
+[Sentry data retention](https://docs.sentry.io/security-legal-pii/security/data-retention-periods/)
+
+[Sentry data processing agreement](https://sentry.io/legal/dpa/)
 
 **App updates**
 

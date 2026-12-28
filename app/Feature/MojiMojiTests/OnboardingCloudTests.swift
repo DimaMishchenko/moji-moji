@@ -127,14 +127,14 @@ struct OnboardingCloudTests {
       let grant = try await plan.signIn(previous: nil, switchAccount: false, requestConsent: false)
       let review = OnboardingCloudCheckpoint.review(account: grant.id, preferred: .luna)
       let persisted = try JSONEncoder().encode(OnboardingProgress(step: .cloud, cloud: review))
-      let restored = OnboardingProgress.load(persisted)
+      let restored = OnboardingProgress.load(persisted, diagnosticsAvailable: true)
       #expect(restored.cloud == review)
       let selection = try await plan.recommendation(for: grant.id, preferred: .luna)
       let choice = try #require(selection)
       #expect(try await plan.choose(choice) == .needsNotice)
       let notice = OnboardingCloudCheckpoint.notice(account: grant.id, model: choice.recommendation)
       let pending = try JSONEncoder().encode(OnboardingProgress(step: .cloud, cloud: notice))
-      #expect(OnboardingProgress.load(pending).cloud == notice)
+      #expect(OnboardingProgress.load(pending, diagnosticsAvailable: true).cloud == notice)
       #expect(!plan.settings.confirmedPlanUsage)
       _ = try await plan.settings.chatGPT.accounts.disconnect(id: grant.id, forget: true)
       await #expect(throws: EmojiSearchIssue(.planPermission)) {
@@ -297,7 +297,7 @@ struct OnboardingCloudTests {
     try #require(resumed.onlineProviders == [api.provider])
     resumed.onboarding.cloud = .intro
     resumed.keepSearchLocal()
-    resumed.onboarding.startPractice()
+    resumed.onboarding.continueAfterCloud(diagnosticsAvailable: false)
     resumed.onboarding.finish()
 
     readable.withLock { $0 = true }

@@ -18,6 +18,10 @@ Keyword search works offline. Selecting text before opening the picker can start
 
 Open Settings → Stickers to add images. You can also import from the clipboard in Stickers or Genmoji. Right-click a saved item to rename or delete it. Clear recents separately in Settings → General.
 
+**Help improve Moji Moji**
+
+During setup, choose which reports to share with Sentry. Crash and freeze reports help fix bugs. Usage statistics count picker activity and feature use. Neither includes your search text or clipboard contents. Click the info buttons for details. Choose **Share and continue** to confirm, or turn both switches off and choose **Continue**. You can change either choice in **Settings → General** when reporting is available.
+
 **Get support**
 
 Use email for private questions. GitHub issues and posts on X are public.

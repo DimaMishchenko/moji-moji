@@ -6,6 +6,73 @@ import Testing
 @testable import MojiMoji
 
 @Suite struct EmojiSearchProviderContentTests {
+  @Test func aPickKeepsItsRowEvenWhenOneEmojiAppearsInThreePlaces() throws {
+    try withStore { usage in
+      let coffee = EmojiSelection(emoji: "☕")
+      try #require(usage.toggleFavorite(coffee))
+      usage.record(coffee)
+      let content = MojiMojiContent(query: "", searchStore: try searchStore(), usageStore: usage)
+      let favorite = try #require(content.sections.first { $0.id == "favorites" })
+      let recent = try #require(content.sections.first { $0.id == "recent" })
+      let browseItems = content.sections.dropFirst(2).flatMap(\.items)
+      let category = try #require(browseItems.first { $0.selection == coffee })
+      #expect(content.source(for: coffee, in: favorite) == .favorites)
+      #expect(content.source(for: coffee, in: recent) == .recents)
+      #expect(content.source(for: favorite.items.first?.id) == .favorites)
+      #expect(content.source(for: recent.items.first?.id) == .recents)
+      #expect(content.source(for: category.id) == .other)
+    }
+  }
+
+  @Test func cloudChoicesCompareFamiliesOnlyWithinTheCurrentResults() throws {
+    try withStore { usage in
+      let store = try searchStore()
+      func snapshot(_ query: String) -> MojiMojiContent {
+        MojiMojiContent(
+          query: query, searchStore: store, usageStore: usage, enabledSearchProviders: [.openAI],
+          providerResults: [result(.openAI, ["👍", "🪁"])])
+      }
+      let match = snapshot("thumbs up")
+      let cloud = try #require(match.sections.first { $0.cloudProvider != nil })
+      let local = try #require(match.navigationLayout.firstLocalItem)
+      let shared = try #require(cloud.items.first)
+      #expect(local.selection == shared.selection)
+      #expect(match.source(for: local.id) == .other)
+      #expect(match.source(for: shared.id) == .cloud(exclusive: false))
+      #expect(match.source(for: EmojiSelection(emoji: "👍🏾"), in: cloud) == .cloud(exclusive: false))
+      #expect(match.source(for: cloud.items.last?.id) == .cloud(exclusive: true))
+      let miss = snapshot("zzzzxxyy")
+      #expect(miss.source(for: shared.id) == .cloud(exclusive: true))
+      #expect(match.source(for: shared.id) == .cloud(exclusive: false))
+    }
+  }
+
+  @Test func cloudExclusivityRequiresAllLocalLanguagesToLoadSuccessfully() async throws {
+    let store = EmojiSearchStore(catalog: catalog())
+    store.prepare(preferred: ["fr-CA"])
+    await store.waitUntilPrepared()
+    func snapshot(_ usage: EmojiUsageStore) -> MojiMojiContent {
+      MojiMojiContent(
+        query: "coff", searchStore: store, usageStore: usage, enabledSearchProviders: [.openAI],
+        providerResults: [result(.openAI, ["☕"])])
+    }
+    func check(exclusive: Bool?) throws {
+      try withStore { usage in
+        let content = snapshot(usage)
+        #expect(!content.isPreparing)
+        let id = try #require(content.sections.first?.items.first?.id)
+        #expect(content.source(for: id) == .cloud(exclusive: exclusive))
+      }
+    }
+    try check(exclusive: nil)
+    await store.prepareResults(for: "coff")
+    try check(exclusive: false)
+    store.prepare(preferred: ["invalid"])
+    await store.waitUntilPrepared()
+    #expect(store.loadError != nil)
+    try check(exclusive: nil)
+  }
+
   @Test func offlineSearchIncludesOnlyEligibleSavedItemsAndSymbols() throws {
     try withStore { usage in
       let store = try searchStore()
@@ -356,6 +423,8 @@ import Testing
         enabledSearchProviders: [.openAI], providerResults: cloud)
       #expect(pending.isPreparing)
       #expect(pending.navigationLayout.firstLocalItem == nil)
+      #expect(
+        pending.source(for: pending.navigationLayout.items.first?.id) == .cloud(exclusive: nil))
       navigation.update(for: pending, newQuery: true, navigating: false)
       let deferred = navigation.submit(in: pending, navigating: false)
       #expect(deferred == nil)

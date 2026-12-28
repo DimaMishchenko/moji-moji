@@ -26,7 +26,16 @@ enum AppDocument: CaseIterable {
   func paragraphs() throws -> [AttributedString] {
     guard let url else { throw CocoaError(.fileNoSuchFile) }
     let text = try String(contentsOf: url, encoding: .utf8)
-    if self == .acknowledgements { return [AttributedString(text)] }
+    if self == .acknowledgements {
+      var notices = [AttributedString(text)]
+      for name in ["Sentry", "Sparkle"] {
+        guard let license = Bundle.main.url(forResource: name + "-LICENSE", withExtension: "txt")
+        else { throw CocoaError(.fileNoSuchFile) }
+        notices.append(
+          AttributedString(name + "\n\n" + (try String(contentsOf: license, encoding: .utf8))))
+      }
+      return notices
+    }
     return try text.split(separator: "\n\n")
       .map { paragraph in
         try AttributedString(

@@ -6,6 +6,7 @@
 | Change the app language | Welcome → globe or Settings → General → Language → System Default or a language |
 | Preview search in another language | Setup → Continue → click a flag, then click the center card for another phrase |
 | Replay onboarding | Settings → General → Onboarding → Replay… |
+| Share crash and freeze reports or [usage statistics](UsageStatistics.md) | Setup → Help improve Moji Moji or Settings → General in builds with reporting configured |
 | Return to an open setup or Settings window | Click Moji Moji in the Dock |
 | Open the picker | Control-Command-Space (default) or menu bar → Open Moji Moji |
 | Search | Type in any of 22 languages offline or select text before opening the picker |
@@ -24,7 +25,7 @@
 | About, version, source and acknowledgements | Moji Moji → About Moji Moji or Settings → About |
 | [Help](../Resources/Help.md) | Menu bar, Help menu or About → Moji Moji Help |
 | Email, GitHub Issues and X | About → Support |
-| [Privacy Policy](../Resources/PrivacyPolicy.md) | About or Settings → Search → Cloud. In setup, use the top right on Mac access, On-device privacy or Cloud search. |
+| [Privacy Policy](../Resources/PrivacyPolicy.md) | About, Settings → Search → Cloud or General under usage statistics. In setup, use the top right on Mac access, On-device privacy, Cloud search or Help improve Moji Moji. |
 | [Terms of Use](../Resources/TermsOfUse.md) | About |
 | Shortcut, selected text, skin tone | Settings → General → Picker |
 | Launch at login | Setup → On this Mac or Settings → General → Launch at login |

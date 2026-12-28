@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import json
 import os
 import plistlib
 import runpy
@@ -10,6 +13,7 @@ from unittest.mock import patch
 
 release = runpy.run_path(str(Path(__file__).with_name("release")))
 installer = runpy.run_path(str(Path(__file__).with_name("dmg") / "package.py"))
+symbols = runpy.run_path(str(Path(__file__).with_name("ci-symbols.py")))
 
 
 class InstallerTests(unittest.TestCase):
@@ -191,6 +195,128 @@ class AppVersionTests(unittest.TestCase):
         self.git("rm", self.app)
         self.git("commit", "-m", "delete")
         self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
+
+
+class DiagnosticReleaseTests(unittest.TestCase):
+    dsn = "https://" + "a" * 32 + "@o1.ingest.de.sentry.io/2"
+    uuid = "11111111-1111-1111-1111-111111111111"
+
+    def setUp(self):
+        destination = hashlib.sha256(self.dsn.split("@")[1].encode()).hexdigest()
+        self.enterContext(patch.dict(release["configure_diagnostics"].__globals__, SENTRY_DESTINATION_SHA256=destination))
+
+    def test_only_a_complete_configuration_enables_diagnostics(self):
+        configure = release["configure_diagnostics"]
+        info = {}
+        configure(info, "", False)
+        self.assertEqual(info, {})
+        for dsn, uploaded in ((self.dsn, False), ("", True)):
+            with self.assertRaisesRegex(SystemExit, "both Sentry secrets"):
+                configure(info, dsn, uploaded)
+        configure(info, self.dsn, True)
+        self.assertEqual(info, {"MojiSentryDSN": self.dsn})
+        with self.assertRaisesRegex(SystemExit, "unsigned app"):
+            configure(info, "", False)
+
+    def test_invalid_dsns_fail_without_echoing_credentials(self):
+        for value in ("private-token", self.dsn.replace(".de.", "."), self.dsn.replace("@", ":secret@"),
+                      self.dsn.replace("@o1", "@o3"), self.dsn.replace("/2", "/4"),
+                      self.dsn.replace("https:", "http:"), self.dsn + "?secret=value", self.dsn + "\n"):
+            with self.assertRaises(SystemExit) as error:
+                release["configure_diagnostics"]({}, value, True)
+            self.assertNotIn(value, str(error.exception))
+
+    def test_only_the_expected_organization_can_receive_symbols(self):
+        def token(org, url="https://sentry.io"):
+            payload = json.dumps({"org": org, "url": url}).encode()
+            return "sntrys_" + base64.b64encode(payload).decode() + "_fixture"
+
+        symbols["validate_token"](token("dimasike"))
+        symbols["validate_token"](token("dimasike", "https://de.sentry.io/"))
+        for value in ("private-token", "sntrys_bad_fixture", token("unrelated"),
+                      token("dimasike", "https://unrelated.invalid")):
+            with self.assertRaises(SystemExit) as error:
+                symbols["validate_token"](value)
+            self.assertNotIn(value, str(error.exception))
+
+    def test_upload_requires_a_trusted_dispatch(self):
+        origin = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REPOSITORY": release["REPO"],
+                  "GITHUB_REF": "refs/heads/main", "RUNNER_ENVIRONMENT": "github-hosted"}
+        with patch.dict(os.environ, {}, clear=True):
+            symbols["main"]()
+        for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_EVENT_NAME", "pull_request"),
+                           ("GITHUB_REPOSITORY", "fork/repo"), ("GITHUB_REF", "refs/heads/topic"),
+                           ("RUNNER_ENVIRONMENT", "self-hosted")):
+            with patch.dict(os.environ, origin | {key: value, "SENTRY_AUTH_TOKEN": "fake"}, clear=True), \
+                    self.assertRaisesRegex(SystemExit, "manual release"):
+                symbols["main"]()
+
+    def test_only_matching_first_party_symbols_reach_the_uploader(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            app = root / "dSYMs/Moji Moji.app.dSYM/Contents/Resources/DWARF/MojiMoji"
+            framework = root / "dSYMs/AccessibilitySupport.framework.dSYM/Contents/Resources/DWARF/AccessibilitySupport"
+            for path in (app, framework, root / "dSYMs/other.dSYM"):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            first = "UUID: 11111111-1111-1111-1111-111111111111 (arm64) app\n"
+            second = first.replace("1", "2")
+            with patch("subprocess.check_output", side_effect=[first, first, second, second]):
+                self.assertEqual(symbols["symbols"](root), [app, framework])
+            with patch("subprocess.check_output", side_effect=[first, first, second, first]), \
+                    self.assertRaisesRegex(SystemExit, "AccessibilitySupport"):
+                symbols["symbols"](root)
+            app.unlink()
+            with self.assertRaisesRegex(SystemExit, "Moji Moji"):
+                symbols["symbols"](root)
+
+    def test_cli_is_hash_checked_before_it_runs(self):
+        def fake_run(command, **kwargs):
+            if command[0] == "curl":
+                Path(command[-1]).write_bytes(b"fixture")
+
+        upload = symbols["upload"]
+        files = [Path("/fixture/MojiMoji"), Path("/fixture/AccessibilitySupport")]
+        with patch("subprocess.run", side_effect=fake_run) as invoke, \
+                self.assertRaisesRegex(SystemExit, "checksum"):
+            upload(files, "fake")
+        self.assertEqual(invoke.call_count, 1)
+
+    def run_upload(self, responses):
+        files = [Path("/fixture/MojiMoji"), Path("/fixture/AccessibilitySupport")]
+        results = iter(responses)
+
+        def fake_run(command, **kwargs):
+            if command[0] == "curl":
+                Path(command[-1]).write_bytes(b"fixture")
+                return
+            code, stdout = next(results)
+            return subprocess.CompletedProcess(command, code, stdout, "sensitive")
+
+        upload = symbols["upload"]
+        with patch.dict(upload.__globals__, SHA256=hashlib.sha256(b"fixture").hexdigest(),
+                        binary_uuid=lambda file: self.uuid if file == files[0] else self.uuid.replace("1", "2")), \
+                patch("subprocess.run", side_effect=fake_run) as invoke:
+            upload(files, "fake")
+        self.assertEqual(invoke.call_count, 3)
+        for index, file in enumerate(files):
+            call = invoke.call_args_list[index + 1]
+            self.assertEqual(call.args[0][1:], ["debug-files", "upload", "--org", "dimasike", "--project", "moji-moji",
+                                                 "--type", "dsym", "--id", self.uuid.replace("1", str(index + 1)),
+                                                 "--no-sources", "--wait", file])
+            environment = call.kwargs["env"]
+            self.assertEqual(set(environment), {"HOME", "PATH", "SENTRY_AUTH_TOKEN", "SENTRY_DISABLE_UPDATE_CHECK"})
+            self.assertEqual(environment["SENTRY_AUTH_TOKEN"], "fake")
+
+    def test_each_symbol_must_be_confirmed_or_already_stored(self):
+        found = "> Found 1 debug information file\n"
+        accepted = found + f"       OK {self.uuid} (MojiMoji; arm64)\n"
+        existing = "> Nothing to upload, all files are on the server\n"
+        self.run_upload([(0, accepted), (0, found + existing)])
+        for result in ((0, ""), (0, existing), (0, found), (0, accepted), (1, found + existing)):
+            with self.subTest(result=result), self.assertRaisesRegex(SystemExit, "AccessibilitySupport") as error:
+                self.run_upload([(0, accepted), result])
+            self.assertNotIn("sensitive", str(error.exception))
 
 
 class ReleaseTests(unittest.TestCase):

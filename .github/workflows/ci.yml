@@ -5,6 +5,9 @@ on:
     branches: ['**']
   pull_request:
   workflow_call:
+    secrets:
+      SENTRY_AUTH_TOKEN:
+        required: false
     inputs:
       bump:
         type: string
@@ -17,6 +20,8 @@ on:
         value: ${{ jobs.check.outputs.archive }}
       version:
         value: ${{ jobs.check.outputs.version }}
+      symbols:
+        value: ${{ jobs.check.outputs.symbols }}
 
 permissions:
   contents: read
@@ -36,6 +41,7 @@ jobs:
     outputs:
       archive: ${{ steps.upload.outputs.artifact-id }}
       version: ${{ steps.build.outputs.version }}
+      symbols: ${{ steps.symbols.outputs.uploaded }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,3 +82,17 @@ jobs:
       - run: scripts/ci-prepare-signing
       - name: Verify the DMG and update feed with a disposable key
         run: scripts/release --verify-archive --bump "$BUMP"
+      - name: Confirm the release commit before sending symbols
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Upload matching release symbols to Sentry
+        id: symbols
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          github.workflow_ref == 'DimaMishchenko/moji-moji/.github/workflows/release.yml@refs/heads/main' &&
+          runner.environment == 'github-hosted'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: python3 -I scripts/ci-symbols.py

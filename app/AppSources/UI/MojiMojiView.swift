@@ -3,19 +3,22 @@ import Carbon.HIToolbox
 import DesignSystem
 import SwiftUI
 
+typealias PickerCopyAction = (EmojiSelection, EmojiCopyFormat, PickerSource) -> Void
+
 struct MojiMojiView: View {
   let contentWidth: CGFloat
   let settings: AppSettings
   let updater: AppUpdater?
   let searchStore: EmojiSearchStore
   let usageStore: EmojiUsageStore
-  let onSelectEmoji: (EmojiSelection) -> Void
+  let onSelectEmoji: (EmojiSelection, PickerSource) -> Void
   let onCreateGenmoji: (String) -> Void
   let creation: NativeGenmoji.Availability
   let defaultSkinTone: DefaultSkinTone
   let allowsRichContent: Bool
   let onClose: () -> Void
-  let onCopySelection: EmojiCopyAction?
+  let onCopySelection: PickerCopyAction?
+  let onCloudShown: (() -> Void)?
   let onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
   let prefilled: Bool
 
@@ -50,15 +53,16 @@ struct MojiMojiView: View {
     updater: AppUpdater? = nil,
     searchStore: EmojiSearchStore,
     usageStore: EmojiUsageStore,
-    onSelectEmoji: @escaping (EmojiSelection) -> Void,
+    onSelectEmoji: @escaping (EmojiSelection, PickerSource) -> Void,
     onCreateGenmoji: @escaping (String) -> Void,
     onClose: @escaping () -> Void,
     initialQuery: String = "",
     allowsRichContent: Bool = true,
     defaultSkinTone: DefaultSkinTone = .yellow,
-    onCopySelection: EmojiCopyAction? = nil,
+    onCopySelection: PickerCopyAction? = nil,
     searchModels: [EmojiAsyncSearchModel] = [],
-    onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?
+    onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?,
+    onCloudShown: (() -> Void)? = nil
   ) {
     let initialQuery = EmojiSearchQuery.limited(initialQuery)
     self.settings = settings
@@ -73,6 +77,7 @@ struct MojiMojiView: View {
     self.onCreateGenmoji = onCreateGenmoji
     self.onClose = onClose
     self.onCopySelection = onCopySelection
+    self.onCloudShown = onCloudShown
     self._query = State(initialValue: initialQuery)
     self.prefilled = !initialQuery.isEmpty
     self.enabledSearchProviders = Set(searchModels.map(\.provider))
@@ -120,6 +125,7 @@ struct MojiMojiView: View {
         },
         onSelectEmoji: onSelectEmoji,
         onCopySelection: onCopySelection,
+        onCloudShown: onCloudShown,
         content: content,
         footer: PickerFooter(
           hints: hints(for: feedback, hasMatches: hasMatches),
@@ -198,7 +204,7 @@ struct MojiMojiView: View {
         !needsReload
       {
         PickerPerformance.mark("Submit")
-        onSelectEmoji(selection)
+        onSelectEmoji(selection, .other)
       }
     }
     .task(
@@ -455,19 +461,23 @@ struct MojiMojiView: View {
   }
 
   private func copySelectedEmojiAsImage() -> Bool {
-    guard let onCopySelection, showsSelection, !isComposing,
-      let selection = navigation.resolvedSelection(in: currentLayout), selection.canCopyAsImage
+    guard let onCopySelection, showsSelection, !isComposing else { return false }
+    let content = currentContent
+    let layout = content.navigationLayout
+    guard let selection = navigation.resolvedSelection(in: layout), selection.canCopyAsImage
     else { return false }
-    onCopySelection(selection, .image)
+    onCopySelection(selection, .image, content.source(for: navigation.returnTargetID(in: layout)))
     return true
   }
 
   private func submit() {
-    guard !isComposing,
-      let selection = navigation.submit(in: currentContent, navigating: gridNavigationActive)
+    guard !isComposing else { return }
+    let content = currentContent
+    guard let selection = navigation.submit(in: content, navigating: gridNavigationActive)
     else { return }
     PickerPerformance.mark("Submit")
-    onSelectEmoji(selection)
+    onSelectEmoji(
+      selection, content.source(for: navigation.returnTargetID(in: content.navigationLayout)))
   }
 
   private var currentContent: MojiMojiContent { content(for: providerResults) }
@@ -600,7 +610,7 @@ struct MojiMojiView: View {
       settings: AppSettings(),
       searchStore: .shared,
       usageStore: EmojiUsageStore(),
-      onSelectEmoji: { _ in },
+      onSelectEmoji: { _, _ in },
       onCreateGenmoji: { _ in },
       onClose: {},
       onOpenSettings: { _, _ in }
