@@ -4,9 +4,12 @@ import { attr, read, repo, root } from "./site.mjs"
 
 const markdown = new MarkdownIt()
 const dictionary = read("../dictionary/build/NOTICES.txt")
-const sparkle = read("../app/Resources/Sparkle-LICENSE.txt")
-const octicons = read("assets/octicons-license.txt")
-export const notices = [dictionary, "Sparkle\n" + sparkle, "GitHub Octicons\n" + octicons].join("\n\n")
+const licenses = [
+  ["Sentry", read("../app/Resources/Sentry-LICENSE.txt")],
+  ["Sparkle", read("../app/Resources/Sparkle-LICENSE.txt")],
+  ["GitHub Octicons", read("assets/octicons-license.txt")]
+]
+export const notices = [dictionary, ...licenses.map(([name, text]) => name + "\n" + text)].join("\n\n")
 
 function renderMarkdown(file) {
   const source = read("../app/Resources/" + file)
@@ -17,15 +20,14 @@ function renderMarkdown(file) {
 
 function renderLicenses() {
   const sources = readdirSync(root + "../dictionary/licenses").filter(file => file.endsWith(".txt")).sort()
-  const licenses = [
+  const allLicenses = [
     ["Moji Moji · Apache License 2.0", read("../LICENSE")],
     ["Emoji Dictionary", read("../dictionary/NOTICE")],
     ...sources.map(file => [file.slice(0, -4), read("../dictionary/licenses/" + file)]),
-    ["Sparkle", sparkle],
-    ["GitHub Octicons", octicons]
+    ...licenses
   ]
   return `<p>Moji Moji is free and open source under the Apache License 2.0.</p>
-    <div class="licenses">${licenses.map(([name, text]) => `<details>
+    <div class="licenses">${allLicenses.map(([name, text]) => `<details>
       <summary>${attr(name)}</summary><pre>${attr(text.trim())}</pre>
     </details>`).join("")}</div>
     <p><a href="../notices.txt" download>Download all licenses and notices (.txt)</a></p>`
@@ -39,7 +41,7 @@ export const documents = [
   },
   {
     id: "privacy", label: "privacy", title: "Privacy policy",
-    description: "How the Moji Moji website measures visits and how the Mac app handles searches, selected text, updates and optional AI requests.",
+    description: "How the website measures visits and how Moji Moji handles searches, selected text, optional AI requests, crash reports and usage statistics.",
     content: `<section class="website-privacy">
       <h2>This website</h2>
       <p>We use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to measure visits, page views, referring sites and load times without analytics cookies. This measurement is limited to the website.</p>
@@ -54,7 +56,7 @@ export const documents = [
   },
   {
     id: "licenses", label: "notices", title: "Licenses",
-    description: "The Apache License 2.0 for Moji Moji and license notices for the emoji dictionary, its data sources, Sparkle and GitHub Octicons.",
+    description: "The Apache License 2.0 for Moji Moji and license notices for the emoji dictionary, its data sources, Sentry, Sparkle and GitHub Octicons.",
     content: renderLicenses()
   }
 ].map(doc => ({ ...doc, path: doc.id + "/" }))
