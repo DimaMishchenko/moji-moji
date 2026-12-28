@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -37,7 +37,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run build
-          npx playwright install --only-shell chromium
+          npx playwright install --with-deps --only-shell chromium
           npm test
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:

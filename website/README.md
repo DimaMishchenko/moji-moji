@@ -39,7 +39,7 @@ Review the layouts and translation quality separately. Include long queries, nar
 
 ## Publish to GitHub Pages
 
-[Moji Moji](https://mojimoji.dimasike.com/) runs on GitHub Pages. The [Pages workflow](../.github/workflows/pages.yml) publishes pushes to `main` that change `website/` or the workflow itself. Run it manually on `main` to rebuild after a dictionary or app document update. The build tests the triggering commit with Chromium on macOS and uploads only `website/build/`. The publish job uses the `github-pages` environment.
+[Moji Moji](https://mojimoji.dimasike.com/) runs on GitHub Pages. The [Pages workflow](../.github/workflows/pages.yml) publishes pushes to `main` that change `website/` or the workflow itself. Run it manually on `main` to rebuild after a dictionary or app document update. The build tests the triggering commit with Chromium on Ubuntu and uploads only `website/build/`. The publish job uses the `github-pages` environment.
 
 GitHub Pages uses GitHub Actions as its source and `mojimoji.dimasike.com` as its custom domain. Cloudflare’s `mojimoji` CNAME points to `dimamishchenko.github.io` in DNS-only mode. GitHub serves the certificate and enforces HTTPS. The default canonical URL is `https://mojimoji.dimasike.com/`. To test a different HTTPS URL or subdirectory, set `SITE_URL` for both the build and its tests.
 
