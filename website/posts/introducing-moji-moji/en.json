@@ -1,0 +1,40 @@
+{
+  "title": "Meet Moji Moji, a free emoji picker for Mac",
+  "description": "Keep the Mac emoji shortcut you already use. Search by phrase in 22 languages offline, find emoji from selected text and see how results compare with Apple’s picker.",
+  "intro": "You can picture the emoji. You open the picker, type a word, get no results, try another word and end up scrolling anyway.",
+  "opening": "Moji Moji is a free, open-source emoji picker for Mac that lets you search with the words you’d actually send. Type “you got this” and 💪 comes up first.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Same shortcut, better results",
+      "paragraphs": [
+        "Install Moji Moji, open it and press Control-Command-Space in a text field, just like you do with Apple’s picker. Type “movie night” and press Return. There’s your 🍿.",
+        "Already wrote “movie night” in your message? Select those words and press the shortcut. Moji Moji uses them as your search and replaces them with the emoji you pick."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "One word or a whole phrase",
+      "paragraphs": [
+        "Type “sleepyhead” and 😴 comes up first. Here are Moji Moji’s top three matches for five English searches that came up empty in Apple’s picker."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "A little room for typos",
+      "paragraphs": [
+        "Even “brithday” finds 🎂. If you’re used to chat shortcuts, “:fire:” brings up 🔥. You can also save favorites, set a default skin tone and find your own stickers by name.",
+        "Search works offline in 22 languages, without an account."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "AI suggestions for the whole story",
+      "paragraphs": [
+        "Sometimes it takes a sentence. “We texted for a week and then they vanished” might get you 👻.",
+        "For suggestions like these, connect your ChatGPT plan or use your own OpenAI or Anthropic API key. AI is optional and off by default."
+      ]
+    }
+  ]
+}

@@ -1,34 +1,21 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Moji Moji is a better emoji picker for Mac. Type what you mean and press Return to insert an emoji.">
-    <title>Moji Moji · A better emoji picker for Mac</title>
-    <link rel="icon" href="assets/favicon.png" type="image/png">
-    <link rel="stylesheet" href="style.css">
-    <script src="wordmark.js" defer></script>
-    <script src="download.js" defer></script>
-  </head>
-  <body>
-    <main>
-      <img class="app-icon" src="assets/moji-moji.png" alt="" width="512" height="512">
-      <h1>
-        <button class="wordmark" type="button" aria-label="Moji Moji" title="Pick an emoji">
-          <span class="half">Moji<img src="assets/right.png" alt=""></span>
-          <span class="half"><img src="assets/left.png" alt="">Moji</span>
-          <img class="pick" src="assets/love.png" alt="">
-        </button>
-      </h1>
-      <p>A better emoji picker for Mac.</p>
-      <a class="download" href="https://github.com/DimaMishchenko/moji-moji/releases">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3.8v11m-4.6-4.3L12 15l4.6-4.5M4 15v2.8A2.2 2.2 0 0 0 6.2 20h11.6a2.2 2.2 0 0 0 2.2-2.2V15"/>
-        </svg>
-        <strong>View on GitHub</strong>
-        <span>Releases</span>
-      </a>
-    </main>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Moji Moji · Local preview</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="preview/style.css" onload="location.replace('preview/index.html' + location.hash)">
+</head>
+<body class="lost">
+  <main>
+    <a href="preview/index.html"><img src="assets/moji-moji.png" width="104" height="104" alt="Moji Moji"></a>
+    <h2>Moji Moji</h2>
+    <p>To build the local preview, run these commands from the website folder.</p>
+    <pre>npm ci --ignore-scripts
+npm run preview</pre>
+  </main>
+</body>
 </html>

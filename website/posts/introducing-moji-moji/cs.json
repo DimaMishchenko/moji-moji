@@ -1,0 +1,40 @@
+{
+  "title": "Poznejte Moji Moji, bezplatný výběr emoji pro Mac",
+  "description": "Používejte na Macu stejnou zkratku jako dosud. Hledejte podle frází i označeného textu ve 22 jazycích bez internetu a porovnejte výsledky s výběrem od Applu.",
+  "intro": "Přesně víte, jak hledané emoji vypadá. Otevřete výběr, napíšete slovo a nic. Zkusíte jiné a nakonec stejně procházíte celý seznam.",
+  "opening": "Moji Moji je bezplatná aplikace s otevřeným kódem pro výběr emoji na Macu. Hledat můžete stejnými slovy, jaká píšete do zpráv. Zadejte „ach jo“ a na prvním místě uvidíte 🙄.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Stejná zkratka, lepší výsledky",
+      "paragraphs": [
+        "Nainstalujte a spusťte Moji Moji. V textovém poli stiskněte Control-Command-mezerník jako u výběru od Applu. Napište „konečně víkend“ a klávesou Return vložte 🙌.",
+        "Máte už ve zprávě napsáno „konečně víkend“? Označte obě slova a použijte stejnou zkratku. Moji Moji podle nich vyhledá emoji. To, které vyberete, nahradí označený text."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Jedno slovo nebo celá fráze",
+      "paragraphs": [
+        "Zadejte „nestíhám“ a na prvním místě se objeví 🏃. Na těchto pět dotazů výběr emoji od Applu nic nenašel. U každého vidíte první tři výsledky z Moji Moji."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Překlep nevadí",
+      "paragraphs": [
+        "I když napíšete „narozenniy“, najdete 🎉. Pokud znáte zkratky z chatu, zkuste „:fire:“ a objeví se 🔥. Můžete si taky uložit oblíbené emoji, zvolit výchozí odstín pleti a hledat vlastní nálepky podle názvu.",
+        "Vyhledávání funguje ve 22 jazycích i bez internetu a bez účtu."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Když jedno slovo nestačí",
+      "paragraphs": [
+        "Někdy se hodí celá věta. Na „Týden jsme si psali a pak najednou nic“ vám AI může navrhnout 👻.",
+        "Pro takové návrhy připojte své předplatné ChatGPT nebo použijte vlastní klíč API od OpenAI či Anthropic. AI je volitelná a ve výchozím nastavení vypnutá."
+      ]
+    }
+  ]
+}

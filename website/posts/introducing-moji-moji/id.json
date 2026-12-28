@@ -1,0 +1,40 @@
+{
+  "title": "Kenalan dengan Moji Moji, pemilih emoji gratis untuk Mac",
+  "description": "Pakai pintasan Mac yang biasa kamu gunakan. Cari emoji dari teks yang kamu pilih atau ketik frasa dalam 22 bahasa, bahkan saat offline. Bandingkan hasilnya dengan pemilih emoji Apple.",
+  "intro": "Kamu sudah tahu persis seperti apa emoji yang kamu cari. Begitu buka pemilih emoji dan mengetik satu kata, hasilnya kosong. Coba kata lain, masih belum ketemu. Akhirnya kamu tetap harus menggulir daftar emoji.",
+  "opening": "Moji Moji adalah pemilih emoji gratis dan bersumber terbuka untuk Mac. Cari emoji dengan kata-kata yang biasa kamu pakai saat mengobrol. Ketik “salting” dan 😳 muncul paling atas.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Pintasan sama, hasil lebih pas",
+      "paragraphs": [
+        "Instal dan buka Moji Moji, lalu tekan Control-Command-Spasi di kolom teks seperti saat membuka pemilih emoji Apple. Ketik “peluk dari jauh” dan tekan Return. Langsung muncul 🤗.",
+        "Sudah mengetik “peluk dari jauh” di pesanmu? Pilih frasa itu dan tekan pintasannya. Moji Moji akan mencari emoji berdasarkan teks tadi, lalu menggantinya dengan emoji pilihanmu."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Satu kata atau satu frasa",
+      "paragraphs": [
+        "Ketik “nobar” dan 📺 muncul paling atas. Pemilih emoji Apple tidak menemukan apa pun untuk kelima pencarian di bawah ini. Berikut tiga hasil teratas dari Moji Moji untuk setiap pencarian."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Salah ketik? Tak masalah",
+      "paragraphs": [
+        "Meski kamu salah mengetik “ulang tahun” jadi “ulnag tahun”, 🎂 tetap muncul. Kalau biasa memakai kode pendek saat mengobrol, ketik “:fire:” untuk menemukan 🔥. Kamu juga bisa menyimpan emoji favorit, menentukan warna kulit default, dan mencari stikermu berdasarkan nama.",
+        "Pencarian tersedia secara offline dalam 22 bahasa tanpa perlu akun."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Ceritakan situasinya, biar AI menyarankan emoji",
+      "paragraphs": [
+        "Kadang satu kata saja belum cukup. Kalau kamu mengetik “Seminggu saling kirim pesan, lalu dia menghilang”, AI mungkin menyarankan 👻.",
+        "Untuk mendapat saran seperti ini, hubungkan paket ChatGPT milikmu atau gunakan kunci API sendiri dari OpenAI atau Anthropic. Fitur AI bersifat opsional dan nonaktif secara default."
+      ]
+    }
+  ]
+}

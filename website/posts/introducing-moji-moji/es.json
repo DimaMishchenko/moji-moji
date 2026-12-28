@@ -1,0 +1,40 @@
+{
+  "title": "Descubre Moji Moji, un selector de emojis gratis para Mac",
+  "description": "Usa el atajo de siempre en tu Mac. Busca emojis sin conexión en 22 idiomas con una frase o con el texto seleccionado y compara los resultados con los de Apple.",
+  "intro": "Sabes exactamente qué emoji buscas. Abres el selector, escribes una palabra y no sale nada. Pruebas con otra y acabas recorriendo toda la lista.",
+  "opening": "Moji Moji es un selector de emojis gratuito y de código abierto para Mac. Busca con las mismas palabras que usarías en un mensaje. Escribe «me muero de risa» y el primer resultado es 😂.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "El mismo atajo, mejores resultados",
+      "paragraphs": [
+        "Instala Moji Moji, abre la app y pulsa Control-Comando-Espacio en un campo de texto, igual que con el selector de Apple. Escribe «hoy se sale» y pulsa Retorno para insertar 💃.",
+        "¿Ya has escrito «hoy se sale» en el mensaje? Selecciona esas tres palabras y usa el mismo atajo. Moji Moji busca la frase y la sustituye por el emoji que elijas."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Una palabra o una frase entera",
+      "paragraphs": [
+        "Escribe «fotaza» y verás 📷 en primer lugar. El selector de Apple no encontró nada en estas cinco búsquedas. Estos son los tres primeros resultados de Moji Moji para cada una."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "¿Una errata? No pasa nada",
+      "paragraphs": [
+        "Incluso si escribes «cumpleñaos», encontrarás 🎂. Si sueles usar atajos en el chat, con «:fire:» te saldrá 🔥. También puedes guardar favoritos, elegir un tono de piel predeterminado y buscar tus propios stickers por nombre.",
+        "La búsqueda funciona sin conexión en 22 idiomas y no necesitas una cuenta."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Sugerencias de IA según el contexto",
+      "paragraphs": [
+        "A veces hace falta una frase entera. Si escribes «Nos pasamos una semana hablando por mensajes y luego desapareció», la IA podría sugerirte 👻.",
+        "Para recibir estas sugerencias, vincula tu plan de ChatGPT o usa tu propia clave de API de OpenAI o Anthropic. La IA es opcional y viene desactivada por defecto."
+      ]
+    }
+  ]
+}

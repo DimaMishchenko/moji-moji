@@ -1,0 +1,40 @@
+{
+  "title": "Kilalanin ang Moji Moji, libreng emoji picker para sa Mac",
+  "description": "Gamitin ang nakasanayan mong shortcut sa Mac. Maghanap ng emoji gamit ang pinili mong text o mag-type ng parirala sa 22 wika kahit offline. Ihambing ang mga resulta sa emoji picker ng Apple.",
+  "intro": "Alam mo ang hitsura ng emoji na gusto mo. Binuksan mo ang picker, nag-type ka ng isang salita, pero walang lumabas. Sinubukan mo ang ibang salita. Sa huli, nag-scroll ka pa rin.",
+  "opening": "Libre at open source ang Moji Moji, isang emoji picker para sa Mac. Puwede mong gamitin sa paghahanap ang mga salitang madalas mong i-text. I-type ang “laban lang” at 💪 ang unang lalabas.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Parehong shortcut, mas akmang resulta",
+      "paragraphs": [
+        "I-install at buksan ang Moji Moji. Sa isang text field, pindutin ang Control-Command-Space gaya ng ginagawa mo sa emoji picker ng Apple. I-type ang “tara dagat” at pindutin ang Return. Ayan na ang 🏖️.",
+        "Nai-type mo na ang “tara dagat” sa mensahe mo? Piliin ang dalawang salitang iyon at pindutin ang shortcut. Gagamitin ng Moji Moji ang napiling text sa paghahanap, saka ito papalitan ng emoji na pipiliin mo."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Isang salita o buong parirala",
+      "paragraphs": [
+        "I-type ang “charot” at 😉 ang unang lalabas. Walang lumabas sa emoji picker ng Apple para sa limang salita at parirala sa ibaba. Narito ang unang tatlong resulta ng Moji Moji para sa bawat isa."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Kahit may typo, mahahanap mo pa rin",
+      "paragraphs": [
+        "Kahit “kaarwan” ang mai-type mo sa halip na “kaarawan”, lalabas pa rin ang 🎁. Kung sanay ka sa mga shortcut sa chat, i-type ang “:fire:” para lumabas ang 🔥. Puwede ka ring mag-save ng mga paborito, pumili ng default na kulay ng balat at hanapin ang sarili mong mga sticker gamit ang pangalan ng mga ito.",
+        "Puwede kang maghanap sa 22 wika kahit offline at walang account."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Mga mungkahi ng AI batay sa kuwento mo",
+      "paragraphs": [
+        "Minsan, isang buong pangungusap ang kailangan. Kapag nag-type ka ng “Isang linggo kaming magka-chat tapos bigla siyang nawala”, baka 👻 ang imungkahi ng AI.",
+        "Para sa mga mungkahing tulad nito, ikonekta ang ChatGPT plan mo o gamitin ang sarili mong API key mula sa OpenAI o Anthropic. Opsyonal ang AI at naka-off ito bilang default."
+      ]
+    }
+  ]
+}

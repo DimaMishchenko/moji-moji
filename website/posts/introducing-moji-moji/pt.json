@@ -1,0 +1,40 @@
+{
+  "title": "Conheça o Moji Moji, um seletor de emojis grátis para Mac",
+  "description": "Use o atalho de sempre no Mac. Busque emojis offline em 22 idiomas com uma frase ou um texto selecionado e compare os resultados com os da Apple.",
+  "intro": "Você sabe exatamente qual emoji quer. Abre o seletor, digita uma palavra e não aparece nada. Tenta outra e acaba rolando a lista inteira do mesmo jeito.",
+  "opening": "O Moji Moji é um seletor de emojis grátis e de código aberto para Mac. Dá pra buscar com as mesmas palavras que você usaria numa mensagem. Digite “sextou” e o primeiro resultado é 🎉.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Mesmo atalho, melhores resultados",
+      "paragraphs": [
+        "Instale o Moji Moji, abra o app e pressione Control-Command-Espaço em um campo de texto, como no seletor da Apple. Digite “partiu cama” e pressione Return para inserir 😴.",
+        "Já escreveu “partiu cama” na mensagem? Selecione essas duas palavras e use o atalho. O Moji Moji faz a busca com elas e troca o trecho pelo emoji que você escolher."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Uma palavra ou uma frase inteira",
+      "paragraphs": [
+        "Digite “rachei” e 😂 aparece em primeiro lugar. O seletor da Apple não encontrou nada nestas cinco buscas. Veja os três primeiros resultados do Moji Moji para cada uma."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Digitou errado? Tudo bem",
+      "paragraphs": [
+        "Mesmo se digitar “aniversáiro”, você encontra 🎂. Se costuma usar atalhos no chat, basta digitar “:fire:” para encontrar 🔥. Você também pode salvar seus favoritos, escolher um tom de pele padrão e buscar seus próprios adesivos pelo nome.",
+        "A busca funciona offline em 22 idiomas, sem precisar de cadastro."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Sugestões de IA para cada situação",
+      "paragraphs": [
+        "Às vezes, só uma frase inteira dá conta. Se você escrever “A gente trocou mensagens por uma semana e depois a pessoa sumiu”, a IA pode sugerir 👻.",
+        "Para receber essas sugestões, conecte seu plano do ChatGPT ou use sua própria chave de API da OpenAI ou da Anthropic. A IA é opcional e vem desativada por padrão."
+      ]
+    }
+  ]
+}

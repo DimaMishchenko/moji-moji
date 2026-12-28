@@ -1,0 +1,40 @@
+{
+  "title": "Mac için ücretsiz emoji seçici Moji Moji ile tanışın",
+  "description": "Mac’te aynı kestirmeyi kullanın. Bir ifadeyle veya seçili metinle 22 dilde çevrimdışı emoji arayın. Sonuçları Apple’ın seçicisiyle karşılaştırın.",
+  "intro": "Aradığınız emojinin nasıl göründüğünü çok iyi biliyorsunuz. Seçiciyi açıp bir kelime yazıyorsunuz, sonuç yok. Başka bir kelime deniyorsunuz. Sonunda yine listeyi kaydırıp tek tek bakıyorsunuz.",
+  "opening": "Moji Moji, Mac için ücretsiz ve açık kaynaklı bir emoji seçici. Mesajlarınızda kullandığınız ifadelerle arama yapabilirsiniz. “helal olsun” yazınca ilk sırada 👏 çıkıyor.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Aynı kestirme, daha iyi sonuçlar",
+      "paragraphs": [
+        "Moji Moji’yi yükleyip açın. Bir metin alanında Apple’ın seçicisini açar gibi Control-Komut-Boşluk tuşlarına basın. “sesli güldüm” yazıp Return tuşuna basınca mesajınıza 😂 eklenir.",
+        "Mesajınızda “sesli güldüm” zaten yazıyorsa bu iki kelimeyi seçip aynı kestirmeyi kullanın. Moji Moji bu kelimelerle arama yapar ve yerlerine seçtiğiniz emojiyi koyar."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Tek bir kelime ya da bir ifade",
+      "paragraphs": [
+        "Tek kelime de yeter. “çaktırma” yazınca ilk sırada 😁 çıkar. Apple’ın emoji seçicisinde aşağıdaki beş aramanın hiçbirinde sonuç alamadık. Her arama için Moji Moji’nin bulduğu ilk üç emojiyi görebilirsiniz."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Yazım hatası sorun değil",
+      "paragraphs": [
+        "“doğum günü” yerine yanlışlıkla “doğmu günü” yazsanız bile 🎂 karşınıza çıkar. Sohbet kestirmelerine alışkınsanız “:fire:” yazarak 🔥 bulabilirsiniz. Ayrıca favorilerinizi kaydedebilir, saptanmış ten rengini seçebilir ve kendi çıkartmalarınızı adlarıyla arayabilirsiniz.",
+        "İnternete bağlanmadan ve hesap açmadan 22 dilde arama yapabilirsiniz."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Tek kelime yetmediğinde",
+      "paragraphs": [
+        "Bazen bir cümle gerekir. “Bir hafta yazıştık, sonra ortadan kayboldu” yazarsanız yapay zekâ 👻 önerebilir.",
+        "Bu tür öneriler için ChatGPT planınızı bağlayın veya kendi OpenAI ya da Anthropic API anahtarınızı kullanın. Yapay zekâ isteğe bağlıdır ve başlangıçta kapalıdır."
+      ]
+    }
+  ]
+}

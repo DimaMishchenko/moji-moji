@@ -1,0 +1,40 @@
+{
+  "title": "Poznaj Moji Moji, bezpłatny panel emoji na Maca",
+  "description": "Na Macu wystarczy znany Ci skrót. Szukaj emoji po frazie lub zaznaczonym tekście w 22 językach bez internetu. Porównaj wyniki z panelem Apple.",
+  "intro": "Wiesz dokładnie, jak wygląda to emoji. Otwierasz panel, wpisujesz słowo i nic. Próbujesz innego, a na koniec i tak przewijasz całą listę.",
+  "opening": "Moji Moji to bezpłatny panel emoji na Maca z otwartym kodem źródłowym. Wystarczy wpisać to, co zwykle piszesz w wiadomościach. Wpisz „udało się”, a na pierwszym miejscu zobaczysz 🎉.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Ten sam skrót, lepsze wyniki",
+      "paragraphs": [
+        "Zainstaluj i uruchom Moji Moji. W polu tekstowym naciśnij Control-Command-Spacja, tak jak przy otwieraniu panelu Apple. Wpisz „trzymam kciuki” i naciśnij Return, żeby wstawić 🤞.",
+        "Masz już w wiadomości „trzymam kciuki”? Zaznacz te słowa i użyj tego samego skrótu. Moji Moji wyszuka pasujące emoji. To, które wybierzesz, zastąpi zaznaczone słowa."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Jedno słowo albo cała fraza",
+      "paragraphs": [
+        "Wystarczy wpisać „przypał”, a na pierwszym miejscu pojawi się 😅. W panelu emoji Apple żadne z pięciu poniższych zapytań nie dało wyników. Oto pierwsze trzy wyniki z Moji Moji dla każdego z nich."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Literówka? Nic się nie stało",
+      "paragraphs": [
+        "Nawet jeśli zamiast „urodziny” wpiszesz „urodizny”, znajdziesz 🎂. Znasz skróty z czatu? Wpisz „:fire:”, a zobaczysz 🔥. Możesz też dodawać emoji do ulubionych, wybrać domyślny odcień skóry i szukać własnych naklejek po nazwie.",
+        "Wyszukiwanie działa w 22 językach bez internetu i bez konta."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Gdy jedno słowo to za mało",
+      "paragraphs": [
+        "Czasem przydaje się całe zdanie. Na „Pisaliśmy do siebie przez tydzień, a potem nagle cisza” AI może podpowiedzieć 👻.",
+        "Aby dostawać takie podpowiedzi, podłącz swój plan ChatGPT lub użyj własnego klucza API OpenAI albo Anthropic. AI jest opcjonalna i domyślnie wyłączona."
+      ]
+    }
+  ]
+}
