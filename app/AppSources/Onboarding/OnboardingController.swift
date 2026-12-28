@@ -246,14 +246,28 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
   func continueAfterMac() {
     guard !requireAccess() else { return }
-    settings.onboarding.continueAfterMac(hasCloud: !settings.onlineProviders.isEmpty)
+    settings.onboarding.continueAfterMac(
+      hasCloud: !settings.onlineProviders.isEmpty, diagnosticsAvailable: Diagnostics.isAvailable)
     shortcut.isSuspended = !needsShortcut
   }
 
-  func startPractice() {
+  func continueAfterCloud() {
     guard settings.onboarding.step == .cloud, access == .granted, window != nil else { return }
-    settings.onboarding.startPractice()
+    settings.onboarding.continueAfterCloud(diagnosticsAvailable: Diagnostics.isAvailable)
+    shortcut.isSuspended = !needsShortcut
+  }
+
+  func startPractice(sharingReports: Bool, sharingUsage: Bool) {
+    guard settings.onboarding.step == .diagnostics, !requireAccess() else { return }
+    settings.shareDiagnostics = sharingReports
+    settings.shareUsage = sharingUsage
+    settings.onboarding.step = .practice
     shortcut.isSuspended = false
+  }
+
+  func reviewDiagnostics() {
+    settings.onboarding.step = .diagnostics
+    shortcut.isSuspended = true
   }
 
   func openPracticePicker() {
@@ -272,7 +286,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         MojiMojiView(
           contentWidth: size.width, settings: settings, searchStore: searchStore,
           usageStore: usageStore,
-          onSelectEmoji: finishPractice, onCreateGenmoji: { _ in },
+          onSelectEmoji: { selection, _ in self.finishPractice(selection) },
+          onCreateGenmoji: { _ in },
           onClose: close, allowsRichContent: false, defaultSkinTone: settings.defaultSkinTone,
           searchModels: [], onOpenSettings: nil
         )

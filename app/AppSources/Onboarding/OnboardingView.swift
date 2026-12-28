@@ -62,7 +62,12 @@ struct OnboardingView: View {
       OnboardingCloudView(
         settings: settings, checkpoint: $settings.onboarding.cloud,
         services: controller.services,
-        onBack: { settings.onboarding.step = .mac }, onFinish: controller.startPractice)
+        onBack: { settings.onboarding.step = .mac }, onFinish: controller.continueAfterCloud)
+    case .diagnostics:
+      OnboardingDiagnosticsView(
+        settings: settings,
+        onBack: { settings.onboarding.step = settings.onlineProviders.isEmpty ? .cloud : .mac },
+        onContinue: controller.startPractice)
     case .practice:
       if controller.isPracticePickerOpen {
         VStack(spacing: 0) {

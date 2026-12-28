@@ -24,7 +24,9 @@ struct OnboardingProgressTests {
     settings.prefillSelectedText = false
     settings.onboarding.finish()
     let saved = defaults.data(forKey: "setup.onboarding.v1")
-    for step in [OnboardingProgress.Step.welcome, .languages, .mac, .cloud, .practice, .finished] {
+    for step in [
+      OnboardingProgress.Step.welcome, .languages, .mac, .cloud, .diagnostics, .practice, .finished
+    ] {
       settings.beginOnboardingReplay()
       #expect(settings.isReplayingOnboarding)
       #expect(settings.onboarding == OnboardingProgress())
@@ -57,7 +59,7 @@ struct OnboardingProgressTests {
     #expect(reopen().onboarding.step == .languages)
     initial.onboarding.step = .mac
     #expect(reopen().onboarding.step == .mac)
-    initial.onboarding.continueAfterMac(hasCloud: false)
+    initial.onboarding.continueAfterMac(hasCloud: false, diagnosticsAvailable: true)
     #expect(reopen().onboarding.step == .cloud)
     let id = UUID()
     let paths: [OnboardingCloudCheckpoint] = [
@@ -72,7 +74,9 @@ struct OnboardingProgressTests {
       #expect(restored.chatGPTAccountID == nil)
     }
 
-    initial.onboarding.startPractice()
+    initial.onboarding.continueAfterCloud(diagnosticsAvailable: true)
+    #expect(initial.onboarding == OnboardingProgress(step: .diagnostics))
+    initial.onboarding.step = .practice
     initial.openShortcut = .init(
       keyCode: UInt32(kVK_ANSI_U), carbonModifiers: UInt32(controlKey | optionKey | cmdKey),
       displayKey: "U")
@@ -89,17 +93,32 @@ struct OnboardingProgressTests {
   }
 
   @Test func missingOrUnknownStateNeverSkipsSetup() {
-    #expect(OnboardingProgress.load(nil).step == .welcome)
-    #expect(OnboardingProgress.load(Data([0xFF])).step == .welcome)
+    #expect(OnboardingProgress.load(nil, diagnosticsAvailable: true).step == .welcome)
+    #expect(OnboardingProgress.load(Data([0xFF]), diagnosticsAvailable: true).step == .welcome)
     let changed = Data(#"{"step":"future","cloud":{"intro":{}}}"#.utf8)
-    #expect(OnboardingProgress.load(changed) == OnboardingProgress())
+    #expect(OnboardingProgress.load(changed, diagnosticsAvailable: true) == OnboardingProgress())
   }
 
-  @Test(arguments: [true, false])
-  func cloudSetupIsOfferedOnlyWithoutAnEnabledProvider(hasCloud: Bool) {
+  @Test(arguments: [true, false], [true, false])
+  func diagnosticsFollowCloudSetupWhenAvailable(hasCloud: Bool, available: Bool) {
     var progress = OnboardingProgress(step: .mac)
-    progress.continueAfterMac(hasCloud: hasCloud)
-    #expect(progress.step == (hasCloud ? .practice : .cloud))
+    progress.continueAfterMac(hasCloud: hasCloud, diagnosticsAvailable: available)
+    if !hasCloud {
+      #expect(progress.step == .cloud)
+      progress.cloud = .api(.openAI, from: nil)
+      progress.continueAfterCloud(diagnosticsAvailable: available)
+    }
+    #expect(progress == OnboardingProgress(step: available ? .diagnostics : .practice))
+  }
+
+  @Test func diagnosticsResumeOnlyWhenAvailableAndNeverReopenCompletedSetup() throws {
+    let pending = try JSONEncoder().encode(OnboardingProgress(step: .diagnostics))
+    #expect(OnboardingProgress.load(pending, diagnosticsAvailable: true).step == .diagnostics)
+    #expect(OnboardingProgress.load(pending, diagnosticsAvailable: false).step == .practice)
+    for step in [OnboardingProgress.Step.practice, .finished] {
+      let existing = try JSONEncoder().encode(OnboardingProgress(step: step))
+      #expect(OnboardingProgress.load(existing, diagnosticsAvailable: true).step == step)
+    }
   }
 
   @Test func keepingSearchLocalSurvivesRelaunchAndAllowsALaterOptIn() throws {
@@ -132,7 +151,7 @@ struct OnboardingProgressTests {
         try #require(EmojiSearchConnection(apiKey: "fixture-key", provider: provider)))
     }
     settings.credentialsWillChange(for: .anthropic)
-    settings.onboarding.startPractice()
+    settings.onboarding.continueAfterCloud(diagnosticsAvailable: false)
     let restored = AppSettings(defaults: defaults, prefix: "practice")
     #expect(restored.onboarding == OnboardingProgress(step: .practice))
     #expect(restored.chatGPTAccountID == id)

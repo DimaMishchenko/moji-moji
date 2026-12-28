@@ -200,6 +200,14 @@ struct MojiMojiSettingsView: View {
           .help("Run setup again with your current settings.")
         }
       }
+      if Diagnostics.isAvailable {
+        Section {
+          ReportingToggle(kind: .reports, isOn: $settings.shareDiagnostics)
+          ReportingToggle(kind: .usage, isOn: $settings.shareUsage)
+        } footer: {
+          AppDocumentButton(document: .privacy).buttonStyle(.link)
+        }
+      }
       if let updater {
         Section("Updates") {
           HStack {

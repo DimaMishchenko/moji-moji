@@ -12,6 +12,8 @@ struct AppDocumentTests {
       let notices = String(first.characters)
       #expect(notices.contains("Apache License"))
       #expect(notices.contains("Unicode License"))
+      #expect(paragraphs.contains { String($0.characters).contains("Copyright (c) 2015 Sentry") })
+      #expect(paragraphs.contains { String($0.characters).contains("Andy Matuschak") })
       return
     }
 

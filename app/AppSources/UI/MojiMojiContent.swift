@@ -1,6 +1,11 @@
 import EmojiDictionary
 import Foundation
 
+enum PickerSource: Equatable, Sendable {
+  case other, favorites, recents
+  case cloud(exclusive: Bool?)
+}
+
 final class MojiMojiContent {
   struct Section: Identifiable {
     let id: String
@@ -21,9 +26,36 @@ final class MojiMojiContent {
   let sections: [Section]
   let categories: [Category]
   private(set) var isPreparing = false
+  private var completedDictionary: EmojiDictionary?
 
   private(set) lazy var navigationLayout = MojiMojiNavigationLayout(
     sections: sections, columnCount: EmojiPickerMetrics.columnCount)
+
+  func source(for selection: EmojiSelection, in section: Section) -> PickerSource {
+    if section.cloudProvider != nil {
+      guard let base = completedDictionary?.lookup(selection.value)?.base else {
+        return .cloud(exclusive: nil)
+      }
+      let local = sections.first { $0.cloudProvider == nil }
+      let alsoLocal = local?.items.contains { $0.familyBase?.value == base } ?? false
+      return .cloud(exclusive: !alsoLocal)
+    }
+    switch section.id {
+    case "favorites": return .favorites
+    case "recent": return .recents
+    default: return .other
+    }
+  }
+
+  func source(for itemID: String?) -> PickerSource {
+    guard let itemID else { return .other }
+    for section in sections {
+      if let item = section.items.first(where: { $0.id == itemID }) {
+        return source(for: item.selection, in: section)
+      }
+    }
+    return .other
+  }
 
   final class Cache {
     struct Key: Equatable {
@@ -64,6 +96,7 @@ final class MojiMojiContent {
     if !query.isEmpty {
       let response = searchStore.results(for: query)
       isPreparing = response.isPending
+      if response.isComplete { completedDictionary = searchStore.dictionary }
       let hits = response.matches
       let literal = hits.first?.kind == "emoji"
       let hasWholeMatch = hits.contains { $0.via == nil }

@@ -7,6 +7,7 @@ final class EmojiSearchStore {
   struct Results {
     let matches: [EmojiSearchResult]
     let isPending: Bool
+    var isComplete = false
   }
 
   static let shared = EmojiSearchStore(catalog: .shared)
@@ -125,7 +126,9 @@ final class EmojiSearchStore {
     let matches = (language ?? dictionary)
       .search(input, options: options, additionalLanguages: alternatives)
       .filter { $0.group != "Component" && EmojiBrowserCatalog.supports($0.emoji) }
-    return Results(matches: matches, isPending: false)
+    return Results(
+      matches: matches, isPending: false,
+      isComplete: loadError == nil && alternatives.count == candidates.dropFirst().count)
   }
 
   @concurrent nonisolated private static func languageIndex(

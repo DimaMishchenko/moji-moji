@@ -100,6 +100,45 @@ final class AppSettings {
   var prefillSelectedText: Bool {
     didSet { defaults.set(prefillSelectedText, forKey: prefix + ".prefill") }
   }
+  private(set) var diagnosticsSince: Date?
+  private var declinedDiagnostics: Bool
+  private(set) var usageSince: Date?
+  private var declinedUsage: Bool
+
+  var reporting: ReportingConsent {
+    ReportingConsent(reports: diagnosticsSince, usage: usageSince)
+  }
+
+  var diagnosticsSetupSelection: Bool {
+    shareDiagnostics || (!declinedDiagnostics && !isReplayingOnboarding && !onboarding.isFinished)
+  }
+
+  var usageSetupSelection: Bool {
+    shareUsage || (!declinedUsage && !isReplayingOnboarding && !onboarding.isFinished)
+  }
+
+  var shareDiagnostics: Bool {
+    get { diagnosticsSince != nil }
+    set {
+      if newValue && shareDiagnostics { return }
+      diagnosticsSince = newValue ? Date() : nil
+      declinedDiagnostics = !newValue
+      defaults.set(diagnosticsSince, forKey: prefix + ".diagnosticsSince")
+      defaults.set(declinedDiagnostics, forKey: prefix + ".declinedDiagnostics")
+    }
+  }
+
+  var shareUsage: Bool {
+    get { usageSince != nil }
+    set {
+      if newValue && shareUsage { return }
+      usageSince = newValue ? Date() : nil
+      declinedUsage = !newValue
+      defaults.set(usageSince, forKey: prefix + ".usageSince")
+      defaults.set(declinedUsage, forKey: prefix + ".declinedUsage")
+      if !newValue { defaults.removeObject(forKey: UsageStatistics.storageKey) }
+    }
+  }
 
   private struct APIChoice: Codable, Equatable {
     let keyID: String
@@ -401,7 +440,10 @@ final class AppSettings {
         AppLanguage.choices.contains($0) ? $0 : nil
       }
     pickerHints = PickerHintHistory(defaults: defaults, key: prefix + ".pickerHints")
-    onboarding = .load(defaults.data(forKey: prefix + ".onboarding.v1"))
+    let progress = OnboardingProgress.load(
+      defaults.data(forKey: prefix + ".onboarding.v1"),
+      diagnosticsAvailable: Diagnostics.isAvailable)
+    onboarding = progress
     unconfirmedChatGPTSignOut = defaults.bool(forKey: prefix + ".unconfirmedChatGPTSignOut")
     let service = credentialService ?? prefix + ".search"
     self.searchCredentialService = service
@@ -423,5 +465,15 @@ final class AppSettings {
       defaults.string(forKey: prefix + ".defaultSkinTone")
       .flatMap(DefaultSkinTone.init(rawValue:)) ?? .yellow
     prefillSelectedText = defaults.object(forKey: prefix + ".prefill") as? Bool ?? true
+    diagnosticsSince = defaults.object(forKey: prefix + ".diagnosticsSince") as? Date
+    declinedDiagnostics =
+      defaults.bool(forKey: prefix + ".declinedDiagnostics")
+      || progress.step == .practice
+    usageSince = defaults.object(forKey: prefix + ".usageSince") as? Date
+    declinedUsage =
+      defaults.bool(forKey: prefix + ".declinedUsage")
+      || progress.step == .practice || progress.isFinished
+      || defaults.object(forKey: prefix + ".diagnosticsSince") != nil
+      || defaults.bool(forKey: prefix + ".declinedDiagnostics")
   }
 }

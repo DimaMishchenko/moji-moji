@@ -15,6 +15,7 @@ let project = Project(
   organizationName: "dimasike",
   packages: [
     .package(path: "../dictionary"),
+    .remote(url: "https://github.com/getsentry/sentry-cocoa", requirement: .exact("9.38.0")),
     .remote(url: "https://github.com/sparkle-project/Sparkle", requirement: .exact("2.11.1"))
   ],
   targets: [
@@ -70,6 +71,7 @@ let project = Project(
       ],
       dependencies: [
         .package(product: "EmojiDictionarySearch"),
+        .package(product: "SentrySPM"),
         .package(product: "Sparkle"),
         .target(name: "AccessibilitySupport"),
         .target(name: "DesignSystem")

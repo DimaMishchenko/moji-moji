@@ -16,8 +16,9 @@ struct BrowserView: View {
   let onToggleExpansion: (EmojiSearchProvider) -> Void
   let followsSelection: Bool
   let onSelectItemID: (String) -> Void
-  let onSelectEmoji: (EmojiSelection) -> Void
-  let onCopySelection: EmojiCopyAction?
+  let onSelectEmoji: (EmojiSelection, PickerSource) -> Void
+  let onCopySelection: PickerCopyAction?
+  let onCloudShown: (() -> Void)?
   let content: MojiMojiContent
   let footer: PickerFooter
   @Binding var categoryPage: Int
@@ -172,18 +173,35 @@ struct BrowserView: View {
           ForEach(0..<section.visibleRowCount(expanding: expandedProviders), id: \.self) { row in
             let first = row * columns
             let end = min(first + columns, items.endIndex)
-            MojiMojiRow(
+            let pickerRow = MojiMojiRow(
               items: items[first..<end], horizontalInset: horizontalContentInset,
-              selectedItemID: selectedItemID, usageStore: usageStore, onSelect: onSelectEmoji,
-              onCopy: onCopySelection, variantRequestID: $variantRequestID
+              selectedItemID: selectedItemID, usageStore: usageStore,
+              onSelect: { selection in
+                onSelectEmoji(selection, content.source(for: selection, in: section))
+              },
+              onCopy: copyAction(in: section), variantRequestID: $variantRequestID
             )
             .frame(width: contentWidth, height: EmojiPickerMetrics.selectionSize.height)
             .id(MojiMojiNavigationLayout.RowID(section: section.id, index: row))
+            if cloud != nil, let onCloudShown {
+              pickerRow.onScrollVisibilityChange { visible in
+                if visible { onCloudShown() }
+              }
+            } else {
+              pickerRow
+            }
           }
         }
         .padding(.horizontal, -horizontalContentInset)
         .padding(.vertical, -extraHeight / 2)
       }
+    }
+  }
+
+  private func copyAction(in section: MojiMojiContent.Section) -> EmojiCopyAction? {
+    guard let onCopySelection else { return nil }
+    return { selection, format in
+      onCopySelection(selection, format, content.source(for: selection, in: section))
     }
   }
 

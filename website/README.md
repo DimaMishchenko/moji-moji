@@ -53,7 +53,7 @@ The shared [site script](site.js) loads Cloudflare Web Analytics once per page o
 
 ## Update the footer documents
 
-The build reads the English Help, Privacy Policy, Terms of Use and Sparkle license directly from [the app’s resources](../app/Resources). The website adds a short hosting and analytics disclosure before the Mac privacy policy. The publishing checks compare the app text with the original files.
+The build reads the English Help, Privacy Policy, Terms of Use and the Sentry and Sparkle licenses directly from [the app’s resources](../app/Resources). The website adds a short hosting and analytics disclosure before the Mac privacy policy. The publishing checks compare the app text and downloadable notices with the original files.
 
 The [document renderer](scripts/documents.mjs) converts Markdown to static HTML at build time. The app uses standalone bold lines as section headings. GitHub Pages serves one English page per document. The footer opens the text on demand in a dialog with localized controls. Each link also works directly or with scripting disabled. The offline preview includes the same content in templates because browsers restrict requests between local files.
 

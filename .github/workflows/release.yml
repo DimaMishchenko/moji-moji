@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Version bump (first minor release is 0.1.0)
+        description: Version bump (first minor is 0.1.0). Starting a release uploads debug symbols to Sentry before signing approval.
         type: choice
         default: minor
         options:
@@ -28,6 +28,8 @@ jobs:
     name: Check main
     if: github.event_name == 'workflow_dispatch' && github.repository == 'DimaMishchenko/moji-moji' && github.ref == 'refs/heads/main'
     uses: $/.github/workflows/ci.yml
+    secrets:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     with:
       bump: ${{ inputs.bump }}
       notes: ${{ inputs.notes }}
@@ -67,6 +69,8 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_SYMBOLS_UPLOADED: ${{ needs.check.outputs.symbols }}
         run: scripts/ci-sign "$BUMP"
       - id: upload
         uses: actions/upload-artifact@v7

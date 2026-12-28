@@ -185,12 +185,15 @@ test("all published pages, language links, anchors, structured data and feeds ag
       assert.equal(page.description, document.description)
       assert.ok(page.copy.length && !schema.mainEntity, url)
       if (document.id === "licenses") {
-        assert.equal(page.notices[0], read("../../LICENSE").trim())
-        assert.equal(page.notices.at(-2), read("../../app/Resources/Sparkle-LICENSE.txt").trim())
-        assert.equal(page.notices.at(-1), read("../assets/octicons-license.txt").trim())
         const sources = readdirSync(new URL("../../dictionary/licenses/", import.meta.url)).filter(file => file.endsWith(".txt")).sort()
-        assert.deepEqual(page.notices.slice(1, -2), [read("../../dictionary/NOTICE").trim(),
-          ...sources.map(file => read("../../dictionary/licenses/" + file).trim())])
+        assert.deepEqual(page.notices, [
+          read("../../LICENSE").trim(),
+          read("../../dictionary/NOTICE").trim(),
+          ...sources.map(file => read("../../dictionary/licenses/" + file).trim()),
+          read("../../app/Resources/Sentry-LICENSE.txt").trim(),
+          read("../../app/Resources/Sparkle-LICENSE.txt").trim(),
+          read("../assets/octicons-license.txt").trim()
+        ])
         assert.ok(page.notices.every(copy => read("notices.txt").includes(copy)))
       } else {
         const original = read("../../app/Resources/" + markdown[document.id])
@@ -283,7 +286,8 @@ test("all published pages, language links, anchors, structured data and feeds ag
   assert.ok(read("robots.txt").includes("Sitemap: " + absolute("sitemap.xml")))
   assert.ok(read("404.html").includes("noindex"))
   assert.ok(existsSync(new URL(".nojekyll", build)))
-  for (const file of ["../../LICENSE", "../../dictionary/build/NOTICES.txt", "../../app/Resources/Sparkle-LICENSE.txt", "../assets/octicons-license.txt"]) {
+  for (const file of ["../../LICENSE", "../../dictionary/build/NOTICES.txt", "../../app/Resources/Sentry-LICENSE.txt",
+    "../../app/Resources/Sparkle-LICENSE.txt", "../assets/octicons-license.txt"]) {
     assert.ok(read("notices.txt").includes(read(file).trim()), file)
   }
   assert.match(read("notices.txt"), /GitHub Octicons\s+MIT License/)

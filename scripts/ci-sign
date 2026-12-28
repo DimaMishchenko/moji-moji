@@ -13,7 +13,8 @@ cert=$DEVELOPER_ID_P12
 password=$DEVELOPER_ID_PASSWORD
 key=$NOTARY_KEY_BASE64
 sparkle=$SPARKLE_PRIVATE_KEY
-unset DEVELOPER_ID_P12 DEVELOPER_ID_PASSWORD NOTARY_KEY_BASE64 SPARKLE_PRIVATE_KEY
+dsn=${SENTRY_DSN:-}
+unset DEVELOPER_ID_P12 DEVELOPER_ID_PASSWORD NOTARY_KEY_BASE64 SPARKLE_PRIVATE_KEY SENTRY_DSN
 
 private=$(mktemp -d "$RUNNER_TEMP/moji-sign.XXXXXX")
 keychain="$private/release.keychain-db"
@@ -36,4 +37,4 @@ xcrun notarytool store-credentials moji-moji --key "$private/key.p8" --key-id "$
   "${issuer[@]}" --keychain "$keychain"
 print -rn -- "$sparkle" > "$private/sparkle"
 unset key sparkle
-NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only --bump "$1"
+SENTRY_DSN="$dsn" NOTARY_KEYCHAIN="$keychain" SPARKLE_KEY_FILE="$private/sparkle" scripts/release --sign-only --bump "$1"
