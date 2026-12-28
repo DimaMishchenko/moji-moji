@@ -9,7 +9,7 @@ function reach(half, side) {
   })
   half.animate([
     move(0, 0), move(.085, -.042), move(.115, -.042, pop),
-    move(.245, .386), move(.345, .345), move(.68, .345, "ease-in"),
+    move(.245, .44), move(.345, .4), move(.68, .4, "ease-in"),
     move(.89, -.042), move(.955, .01), move(1, 0)
   ], duration)
   const tilt = (offset, angle) => ({ offset, transform: `rotate(${side * angle}deg)`, easing: settle })
