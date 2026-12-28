@@ -1,0 +1,22 @@
+{
+  "name": "moji-moji-website",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm --prefix ../dictionary run build && node scripts/build.mjs",
+    "render": "node scripts/build.mjs",
+    "preview": "npm run build && node scripts/preview.mjs",
+    "cards": "node scripts/cards.mjs && node scripts/build.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:all": "BROWSERS=chromium,webkit,firefox npm test"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "markdown-it": "15.2.2",
+    "playwright": "1.66.1"
+  }
+}

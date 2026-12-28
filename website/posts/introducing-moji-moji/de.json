@@ -1,0 +1,40 @@
+{
+  "title": "Das ist Moji Moji, der kostenlose Emoji-Picker für den Mac",
+  "description": "Nutze deinen gewohnten Emoji-Kurzbefehl auf dem Mac. Such offline in 22 Sprachen mit ein paar Wörtern oder markiertem Text und vergleiche die Treffer mit denen von Apple.",
+  "intro": "Du weißt genau, wie das Emoji aussieht. Du öffnest den Picker, tippst ein Wort ein und bekommst keinen Treffer. Du probierst ein anderes Wort und scrollst am Ende doch durch die ganze Liste.",
+  "opening": "Moji Moji ist ein kostenloser, quelloffener Emoji-Picker für den Mac. Such einfach nach dem, was du schreiben würdest. Bei „na toll“ steht 😒 ganz oben.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Gleicher Kurzbefehl, bessere Treffer",
+      "paragraphs": [
+        "Installiere Moji Moji und öffne die App. Drück in einem Textfeld Control-Befehl-Leertaste, genau wie bei Apples Emoji-Picker. Tipp „ab ins Bett“ ein und drück die Eingabetaste. Schon steht 🛌 im Text.",
+        "Du hast „ab ins Bett“ schon geschrieben? Markiere die drei Wörter und drück die Tastenkombination. Moji Moji sucht nach dem markierten Text und ersetzt ihn durch das Emoji, das du auswählst."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Ein Wort oder ein ganzer Satz",
+      "paragraphs": [
+        "Gib „gebongt“ ein und 👍 steht ganz oben. Bei diesen fünf Suchanfragen fand Apples Emoji-Auswahl nichts. Hier siehst du jeweils die ersten drei Treffer von Moji Moji."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Tippfehler sind kein Problem",
+      "paragraphs": [
+        "Auch wenn du „Gebrutstag“ tippst, findest du 🎁. Mit dem Chat-Kürzel „:fire:“ kommst du direkt zu 🔥. Du kannst Favoriten speichern, einen Hautton als Standard festlegen und deine eigenen Sticker nach Namen suchen.",
+        "Die Suche funktioniert offline in 22 Sprachen, ganz ohne Konto."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "KI-Vorschläge, wenn ein Wort nicht reicht",
+      "paragraphs": [
+        "Manchmal braucht es einen ganzen Satz. Bei „Wir haben eine Woche lang geschrieben und dann war plötzlich Funkstille“ könnte die KI 👻 vorschlagen.",
+        "Für solche Vorschläge kannst du dein ChatGPT-Abo verbinden oder deinen eigenen API-Schlüssel von OpenAI oder Anthropic verwenden. Die KI ist optional und standardmäßig ausgeschaltet."
+      ]
+    }
+  ]
+}

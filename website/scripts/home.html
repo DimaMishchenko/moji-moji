@@ -1,0 +1,138 @@
+{{orbit}}
+<section class="intro scene" aria-labelledby="headline">
+  <div class="launch">
+    <img class="app-icon" fetchpriority="high" src="{{appIcon}}" alt="" width="344" height="344">
+    <div id="headline" dir="ltr">
+      <button class="greeting" type="button" disabled aria-label="Moji Moji · {{pick}}" title="{{pick}}">
+        <span>Moji<i aria-hidden="true">👉</i></span>
+        <span><i aria-hidden="true">👈</i>Moji</span>
+        <b aria-hidden="true"></b>
+      </button>
+      <span class="sr-only" role="status"></span>
+    </div>
+    <h1><span class="sr-only">Moji Moji </span><span class="tagline">{{tagline}}</span></h1>
+    <div class="actions">{{actions}}</div>
+  </div>
+</section>
+<section id="compare" class="compare scene" aria-labelledby="compare-title">
+  <div class="evidence">
+    <h2 id="compare-title" class="sr-only">{{compareTitle}}</h2>
+    <span class="sr-only" role="status" id="selection-status"></span>
+    <div class="pair" dir="ltr">{{panels}}</div>
+    <div class="queries" role="group" aria-label="{{compare}}">{{queries}}</div>
+  </div>
+  {{playback}}
+</section>
+<section id="shortcut" class="shortcut scene" aria-labelledby="shortcut-title">
+  <div class="practice">
+    <h2 id="shortcut-title">{{shortcutTitle}}</h2>
+    <div class="lesson">
+      {{keyboard}}
+      <div class="line">
+        <div class="bubble"><span class="reply">{{reply}}</span><span class="inserted">{{answer}}</span></div>
+        <p class="shortcut-hint">{{shortcutHint}}</p>
+        <div class="popup" aria-hidden="true" dir="ltr">
+          {{window}}
+          <kbd class="return-key"><span><b>↩</b><small>return</small></span></kbd>
+        </div>
+      </div>
+    </div>
+  </div>
+  {{playback}}
+</section>
+<script type="application/json" id="searches">{{searchData}}</script>
+<nav class="chapters" aria-label="Moji Moji">
+  <a href="#main" aria-label="{{home}}" title="{{home}}"></a>
+  <a href="#compare" aria-label="{{compare}}" title="{{compare}}"></a>
+  <a href="#shortcut" aria-label="{{shortcutTitle}}" title="{{shortcutTitle}}"></a>
+  <a href="#ai" aria-label="{{ai}}" title="{{ai}}"></a>
+  <a href="#languages" aria-label="{{languagesTitle}}" title="{{languagesTitle}}"></a>
+  <a href="#features" aria-label="{{moreTitle}}" title="{{moreTitle}}"></a>
+  <a href="#faq" aria-label="{{faq}}" title="{{faq}}"></a>
+  <a href="#get" aria-label="{{download}}" title="{{download}}"></a>
+</nav>
+<section class="cloud" id="ai" aria-labelledby="cloud-title">
+  <div class="section intelligence">
+    <div class="cloud-copy">
+      <h2 id="cloud-title">{{cloudTitle}}</h2>
+      <p class="lead">{{cloudBody}}</p>
+      <ul class="providers" dir="ltr">
+        <li>{{openai}}ChatGPT</li>
+        <li>{{openai}}OpenAI API</li>
+        <li>{{anthropic}}Anthropic API</li>
+      </ul>
+    </div>
+    <div class="conversation">
+      <div class="exchange">
+        <p>{{popcorn}}</p>
+        <span>🍿</span>
+      </div>
+      <div class="exchange">
+        <p>{{ghost}}</p>
+        <span>👻</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="languages" id="languages" aria-labelledby="languages-title">
+  <div class="section">
+    <h2 id="languages-title">{{languagesTitle}}</h2>
+    <div class="phrases">{{phrases}}</div>
+    <div class="sr-only" role="status" id="phrase-status"></div>
+    <div class="language-list" role="group" aria-label="{{language}}">{{languageList}}</div>
+  </div>
+</section>
+<section class="extras" id="features" aria-labelledby="extras-title">
+  <div class="extras-heading section">
+    <h2 id="extras-title">{{moreTitle}}</h2>
+    <div class="arrows" dir="ltr">
+      <button class="previous" aria-label="{{selectionTitle}}">{{arrowIcon}}</button>
+      <button class="next" aria-label="{{formatsTitle}}">{{arrowIcon}}</button>
+    </div>
+  </div>
+  <div class="gallery">
+    <article class="select-text">
+      <h3>{{selectionTitle}}</h3>
+      <p>{{selectionBody}}</p>
+      <div class="highlight" aria-hidden="true">
+        <div class="snippet"><span>{{phrase}}</span></div>
+        <div class="suggestions" dir="ltr">{{suggestions}}</div>
+      </div>
+    </article>
+    <article class="formats">
+      <h3>{{formatsTitle}}</h3>
+      <p>{{formatsBody}}</p>
+      <div class="examples"><dl>{{formats}}</dl></div>
+    </article>
+    <article class="skin">
+      <h3>{{tonesTitle}}</h3>
+      <p>{{tonesBody}}</p>
+      <div class="hands">
+        <div class="variant" aria-hidden="true"><div class="wave">👋</div></div>
+        <div class="tones" role="group" aria-label="{{toneLabel}}" dir="ltr">{{tones}}</div>
+      </div>
+    </article>
+    <article class="stickers">
+      <h3>{{stickersTitle}}</h3>
+      <p>{{stickersBody}}</p>
+      <div class="sheet" aria-hidden="true" dir="ltr">
+        <span>🌈</span><span>🐶</span><span>🍓</span>
+      </div>
+    </article>
+    <article class="library">
+      <h3>{{collectionTitle}}</h3>
+      <p>{{collectionBody}}</p>
+      <div class="collection">{{collection}}</div>
+    </article>
+    <article class="export">
+      <h3>{{imageTitle}}</h3>
+      <p>{{imageBody}}</p>
+      <div class="transparent" aria-hidden="true"><div class="canvas">🚀<i></i><i></i><i></i><i></i></div></div>
+      <div class="command" dir="ltr" aria-hidden="true"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd></div>
+    </article>
+  </div>
+</section>
+<section class="questions section" id="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">{{questionsTitle}}</h2>
+  <div>{{questions}}</div>
+</section>

@@ -62,7 +62,7 @@ change or a new copy. Check for duplicate pastes and verify that the latest clip
 On macOS 27.2.1, rich TextEdit accepted Genmoji while plain TextEdit did not. An enabled Paste command
 alone cannot confirm delivery.
 
-[Dictionary maintenance](dictionary/AGENTS.md) · [Cloud benchmarks](benchmark/README.md) · [Website](website/index.html)
+[Dictionary maintenance](dictionary/AGENTS.md) · [Cloud benchmarks](benchmark/README.md) · [Website](https://mojimoji.dimasike.com/)
 
 The [ChatGPT mark](https://github.com/openai/sign-in-with-chatgpt-devkit/blob/main/assets/brand/chatgpt-button-black-21.svg)
 follows OpenAI’s [UI guidelines](https://developers.openai.com/siwc/ui-ux-guidelines)

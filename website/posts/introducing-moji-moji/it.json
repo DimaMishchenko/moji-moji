@@ -1,0 +1,40 @@
+{
+  "title": "Scopri Moji Moji, il selettore di emoji gratuito per Mac",
+  "description": "Usa la scorciatoia di sempre sul Mac. Cerca offline in 22 lingue con una frase o con il testo selezionato e confronta i risultati con quelli di Apple.",
+  "intro": "Hai in mente l’emoji perfetta. Apri il selettore, scrivi una parola e non trovi nulla. Provi con un’altra e alla fine ti ritrovi a scorrere tutta la lista.",
+  "opening": "Moji Moji è un selettore di emoji gratuito e open source per Mac. Puoi cercare con le stesse parole che useresti in un messaggio. Scrivi «ce l’abbiamo fatta» e il primo risultato è 🎉.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Stessa scorciatoia, risultati migliori",
+      "paragraphs": [
+        "Installa Moji Moji, apri l’app e premi Ctrl-Comando-Spazio in un campo di testo, come con il selettore di Apple. Scrivi «voglia di mare» e premi Invio per inserire 🌊.",
+        "Hai già scritto «voglia di mare» nel messaggio? Seleziona le tre parole e usa la scorciatoia. Moji Moji avvia la ricerca e sostituisce il testo selezionato con l’emoji che scegli."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Una parola o un’intera frase",
+      "paragraphs": [
+        "Scrivi «pennica» e al primo posto trovi 😴. Il selettore di Apple non ha trovato nulla per queste cinque ricerche. Ecco i primi tre risultati di Moji Moji per ciascuna."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Un refuso? Nessun problema",
+      "paragraphs": [
+        "Trovi 🎂 anche se scrivi «compelanno». Se usi le scorciatoie in chat, con «:fire:» ottieni 🔥. Puoi anche salvare le emoji preferite, scegliere la carnagione predefinita e cercare i tuoi adesivi per nome.",
+        "La ricerca funziona offline in 22 lingue, senza account."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "I suggerimenti dell’IA in base al contesto",
+      "paragraphs": [
+        "A volte serve una frase intera. Con «Ci siamo scritti per una settimana e poi più niente» l’IA potrebbe suggerirti 👻.",
+        "Per ricevere questi suggerimenti, collega il tuo piano ChatGPT o usa la tua chiave API di OpenAI o Anthropic. L’IA è facoltativa e disattivata per impostazione predefinita."
+      ]
+    }
+  ]
+}

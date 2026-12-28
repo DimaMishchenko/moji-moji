@@ -1,0 +1,40 @@
+{
+  "title": "Découvrez Moji Moji, le sélecteur d’emojis gratuit pour Mac",
+  "description": "Gardez votre raccourci sur Mac. Cherchez des emojis hors ligne en 22 langues à partir d’une phrase ou d’une sélection de texte et comparez les résultats avec ceux d’Apple.",
+  "intro": "Vous voyez très bien l’emoji qu’il vous faut. Vous ouvrez le sélecteur, tapez un mot et rien ne s’affiche. Vous en essayez un autre et finissez quand même par faire défiler la liste.",
+  "opening": "Moji Moji est un sélecteur d’emojis gratuit et open source pour Mac. Cherchez avec les mots que vous écririez dans un message. Tapez « j’en peux plus » et 😭 arrive en tête.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Le même raccourci, de meilleurs résultats",
+      "paragraphs": [
+        "Installez Moji Moji et ouvrez l’app. Dans un champ de texte, appuyez sur Contrôle-Commande-Espace, comme avec le sélecteur d’Apple. Tapez « on fête ça », puis appuyez sur Retour. Et voilà 🎉.",
+        "Vous avez déjà écrit « on fête ça » dans votre message ? Sélectionnez ces trois mots et utilisez le raccourci. Moji Moji lance la recherche et remplace la sélection par l’emoji de votre choix."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Un mot ou toute une phrase",
+      "paragraphs": [
+        "Tapez « dinguerie » et 🔥 apparaît en premier. Le sélecteur d’Apple n’a rien trouvé pour ces cinq recherches. Voici les trois premiers résultats de Moji Moji pour chacune."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Une faute de frappe ? Pas grave",
+      "paragraphs": [
+        "Même en tapant « anniversiare », vous trouvez 🎉. Si vous avez l’habitude des raccourcis de messagerie, « :fire: » vous donne 🔥. Vous pouvez aussi enregistrer vos favoris, choisir une couleur de peau par défaut et retrouver vos autocollants par leur nom.",
+        "La recherche fonctionne hors ligne en 22 langues, sans compte."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Des suggestions de l’IA selon le contexte",
+      "paragraphs": [
+        "Parfois, il faut une phrase entière. Pour « On s’est écrit pendant une semaine, puis plus de nouvelles », l’IA pourrait vous proposer 👻.",
+        "Pour obtenir ces suggestions, associez votre abonnement ChatGPT ou utilisez votre propre clé API OpenAI ou Anthropic. L’IA est facultative et désactivée par défaut."
+      ]
+    }
+  ]
+}

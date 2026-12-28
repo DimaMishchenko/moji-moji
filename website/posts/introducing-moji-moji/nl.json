@@ -1,0 +1,40 @@
+{
+  "title": "Maak kennis met Moji Moji, de gratis emojikiezer voor de Mac",
+  "description": "Gebruik je vertrouwde toetscombinatie op de Mac. Zoek offline in 22 talen op een zin of geselecteerde tekst en vergelijk de resultaten met die van Apple.",
+  "intro": "Je weet precies hoe de emoji eruitziet. Je opent de kiezer, typt een woord en krijgt geen resultaten. Je probeert een ander woord en uiteindelijk scrol je toch door de hele lijst.",
+  "opening": "Moji Moji is een gratis opensource-emojikiezer voor de Mac. Je zoekt met de woorden die je in een bericht zou typen. Bij ‘dikke knuffel’ staat 🤗 bovenaan.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Dezelfde toetsen, betere resultaten",
+      "paragraphs": [
+        "Installeer Moji Moji, open de app en druk in een tekstveld op Control-Command-Spatiebalk, net als bij de emojikiezer van Apple. Typ ‘fijne vakantie’ en druk op Return. Nu staat er 🏖️ in je bericht.",
+        "Staat ‘fijne vakantie’ al in je bericht? Selecteer die twee woorden en gebruik de toetscombinatie. Moji Moji zoekt op die woorden en vervangt ze door de emoji die je kiest."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Eén woord of een hele zin",
+      "paragraphs": [
+        "Typ ‘tenenkrommend’ en 😬 staat bovenaan. Bij deze vijf zoekopdrachten vond de emojikiezer van Apple niets. Hier zie je per zoekopdracht de eerste drie resultaten van Moji Moji."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Een typfoutje mag",
+      "paragraphs": [
+        "Ook met ‘verjaardga’ vind je 🎉. Gebruik je vaak korte codes in de chat? Met ‘:fire:’ krijg je 🔥. Je kunt ook favorieten bewaren, een standaardhuidskleur kiezen en je eigen stickers op naam zoeken.",
+        "Je zoekt offline in 22 talen, zonder account."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "AI-suggesties die bij de situatie passen",
+      "paragraphs": [
+        "Soms heb je een hele zin nodig. Typ je ‘We hebben een week geappt en toen hoorde ik ineens niets meer’, dan kan de AI 👻 voorstellen.",
+        "Voor zulke suggesties koppel je je ChatGPT-abonnement of gebruik je je eigen API-sleutel van OpenAI of Anthropic. AI is optioneel en staat standaard uit."
+      ]
+    }
+  ]
+}

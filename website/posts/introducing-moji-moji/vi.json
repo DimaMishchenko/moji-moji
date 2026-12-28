@@ -1,0 +1,40 @@
+{
+  "title": "Làm quen với Moji Moji, bộ chọn emoji miễn phí cho Mac",
+  "description": "Vẫn dùng phím tắt quen thuộc trên Mac, bạn có thể tìm emoji từ văn bản đã chọn hoặc tìm ngoại tuyến bằng 22 ngôn ngữ. Thử so sánh kết quả của Moji Moji với bộ chọn của Apple.",
+  "intro": "Bạn hình dung rõ emoji mình muốn dùng. Thế mà mở bộ chọn lên, gõ một từ thì không thấy, thử từ khác cũng không ra. Cuối cùng lại phải cuộn tìm từng hàng.",
+  "opening": "Moji Moji là bộ chọn emoji miễn phí, mã nguồn mở cho Mac. Bạn cứ gõ những từ mình hay dùng khi nhắn tin. Gõ “đỉnh của chóp” là 🔥 hiện ra đầu tiên.",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "Vẫn phím tắt cũ, kết quả sát ý hơn",
+      "paragraphs": [
+        "Cài đặt và mở Moji Moji, rồi nhấn Control-Command-Dấu cách trong ô nhập văn bản như khi mở bộ chọn của Apple. Gõ “đi biển thôi” rồi nhấn Return là có ngay 🏖️.",
+        "Bạn đã gõ “đi biển thôi” trong tin nhắn rồi? Chỉ cần chọn cụm từ đó và nhấn phím tắt. Moji Moji sẽ tìm theo cụm từ bạn chọn, rồi thay nó bằng emoji bạn thích."
+      ]
+    },
+    {
+      "id": "comparison",
+      "heading": "Một từ hay cả cụm từ",
+      "paragraphs": [
+        "Gõ “quạu” là 😒 hiện lên đầu tiên. Bộ chọn emoji của Apple không tìm thấy kết quả nào cho cả năm từ và cụm từ dưới đây. Cùng xem ba emoji đầu tiên Moji Moji tìm được cho mỗi trường hợp nhé."
+      ],
+      "demo": "comparison"
+    },
+    {
+      "id": "features",
+      "heading": "Gõ nhầm cũng không sao",
+      "paragraphs": [
+        "Gõ nhầm “sinh nhật” thành “sihn nhật” vẫn tìm được 🎂. Nếu quen dùng mã ngắn khi nhắn tin, bạn có thể gõ “:fire:” để tìm 🔥. Bạn cũng có thể lưu emoji yêu thích, chọn màu da mặc định và tìm nhãn dán của mình theo tên.",
+        "Bạn có thể tìm ngoại tuyến bằng 22 ngôn ngữ mà không cần tài khoản."
+      ]
+    },
+    {
+      "id": "ai",
+      "heading": "Để AI gợi ý emoji theo cả câu",
+      "paragraphs": [
+        "Có khi phải nói cả câu mới đủ ý. Nếu bạn gõ “Nhắn tin cả tuần rồi bỗng dưng mất hút”, AI có thể gợi ý 👻.",
+        "Để nhận những gợi ý như vậy, hãy kết nối gói ChatGPT đang dùng hoặc dùng khóa API riêng của bạn từ OpenAI hay Anthropic. Bạn có thể chọn dùng AI nếu muốn. Theo mặc định, tính năng này được tắt."
+      ]
+    }
+  ]
+}
