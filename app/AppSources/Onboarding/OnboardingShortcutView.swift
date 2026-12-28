@@ -35,8 +35,8 @@ struct OnboardingShortcutView: View {
           controller.settings.isReplayingOnboarding
             ? localized("Pick an emoji.") : localized("Pick your first emoji."),
           subtitle: shortcutConflict
-            ? localized("Click the keys below to try the picker.")
-            : localized("Press these keys together on your keyboard."))
+            ? localized("Click the keys below, then choose an emoji to finish setup.")
+            : localized("Press these keys together, then choose an emoji to finish setup."))
         HStack(spacing: 11) {
           ForEach(shortcut.keycaps.indices, id: \.self) { index in
             let key = shortcut.keycaps[index]
@@ -180,5 +180,42 @@ private struct ShortcutKey: View {
     .onHover { hovered = $0 }
     .accessibilityLabel(modifier ?? key)
     .accessibilityValue(active ? localized("Pressed") : localized("Released"))
+  }
+}
+
+enum PracticeHighlight {
+  case off, steady, pulse
+
+  static let pulseDuration: TimeInterval = 0.8
+}
+
+extension EnvironmentValues {
+  @Entry var practiceHighlight: PracticeHighlight = .off
+}
+
+struct PracticePickerGuidance: ViewModifier {
+  @State private var interacted = false
+  @State private var highlight = PracticeHighlight.steady
+
+  func body(content: Content) -> some View {
+    content
+      .environment(\.practiceHighlight, highlight)
+      .task(id: interacted) {
+        guard !interacted, OnboardingMotion.canAnimate else { return }
+        let monitor = NSEvent.addLocalMonitorForEvents(
+          matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
+        ) { event in
+          interacted = true
+          return event
+        }
+        defer {
+          if let monitor { NSEvent.removeMonitor(monitor) }
+          highlight = .steady
+        }
+        do { try await Task.sleep(for: .seconds(3)) } catch { return }
+        guard !interacted, OnboardingMotion.canAnimate else { return }
+        highlight = .pulse
+        try? await Task.sleep(for: .seconds(PracticeHighlight.pulseDuration))
+      }
   }
 }

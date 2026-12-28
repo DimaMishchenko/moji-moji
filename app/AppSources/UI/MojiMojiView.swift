@@ -24,6 +24,7 @@ struct MojiMojiView: View {
   @Environment(\.layoutDirection) private var layoutDirection
   @Environment(\.mojiMojiPresentation) private var presentation
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.practiceHighlight) private var practiceHighlight
   @Environment(\.locale) private var locale
   let enabledSearchProviders: Set<EmojiSearchProvider>
   private let searchModels: [EmojiAsyncSearchModel]
@@ -237,7 +238,8 @@ struct MojiMojiView: View {
   }
 
   private var showsSelection: Bool {
-    gridNavigationActive || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    practiceHighlight != .off || gridNavigationActive
+      || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   private var topBar: some View {

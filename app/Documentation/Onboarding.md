@@ -35,9 +35,11 @@ step. The regular picker and Settings use the same local preferences and connect
    period as input.
 6. **Pick your first emoji.** Show the current shortcut, initially Control–Command–Space.
    Reflect each pressed key. If the shortcut is unavailable, suggest clicking the keycaps.
-   Change the shortcut in Settings → General. Fade out the keys and show “Choose any emoji”
-   above the real local picker. Escape restores the keys. Return or a click chooses an emoji
-   inside setup. Never capture a recipient, search the cloud, paste or record a delivery.
+   Change the shortcut in Settings → General. Explain that choosing an emoji finishes setup.
+   Fade out the keys and show “Choose any emoji to finish setup.” and “Click one or press
+   ↩ Return.” above the real local picker. Highlight the Return target immediately. Pulse
+   it once after three seconds without input unless Reduce Motion or VoiceOver is on.
+   Escape restores the keys. Never capture a recipient, search the cloud, paste or record a delivery.
 7. **You’re all set.** Save completion on the pick. Show the emoji and shortcut for three
    seconds before “One last tip.” With selected-text search on, select “search” in “Let’s
    search”, show the shortcut and Return, then move 🔍 into the sentence. Keep Done

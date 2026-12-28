@@ -13350,144 +13350,144 @@
         }
       }
     },
-    "Choose any emoji" : {
+    "Choose any emoji to finish setup." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر أي إيموجي"
+            "value" : "اختر أي إيموجي لإكمال الإعداد."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যেকোনো ইমোজি বেছে নিন"
+            "value" : "সেটআপ শেষ করতে যেকোনো ইমোজি বেছে নিন।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyberte libovolný emotikon"
+            "value" : "Dokončete nastavení výběrem libovolného emotikonu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle ein beliebiges Emoji"
+            "value" : "Wähle ein beliebiges Emoji, um die Einrichtung abzuschließen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose any emoji"
+            "value" : "Choose any emoji to finish setup."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige cualquier emoji"
+            "value" : "Elige cualquier emoji para terminar la configuración."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pumili ng kahit anong emoji"
+            "value" : "Pumili ng kahit anong emoji para matapos ang setup."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez un emoji"
+            "value" : "Choisissez un emoji pour terminer la configuration."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई भी इमोजी चुनें"
+            "value" : "सेटअप पूरा करने के लिए कोई भी इमोजी चुनें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pilih emoji apa saja"
+            "value" : "Pilih emoji apa saja untuk menyelesaikan pengaturan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli un’emoji qualsiasi"
+            "value" : "Scegli un’emoji per completare la configurazione."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "好きな絵文字を選んでください"
+            "value" : "好きな絵文字を選んで設定を完了しましょう。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아무 이모지나 선택하세요"
+            "value" : "아무 이모지나 선택해 설정을 완료하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een emoji"
+            "value" : "Kies een emoji om de configuratie te voltooien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz dowolne emoji"
+            "value" : "Wybierz dowolne emoji, aby zakończyć konfigurację."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha qualquer emoji"
+            "value" : "Escolha qualquer emoji para concluir a configuração."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите любой эмодзи"
+            "value" : "Выберите любой эмодзи, чтобы завершить настройку."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เลือกอิโมจิใดก็ได้"
+            "value" : "เลือกอิโมจิใดก็ได้เพื่อเสร็จสิ้นการตั้งค่า"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir emoji seçin"
+            "value" : "Kurulumu tamamlamak için herhangi bir emoji seçin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть будь-яке емодзі"
+            "value" : "Виберіть будь-яке емодзі, щоб завершити налаштування."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chọn một emoji bất kỳ"
+            "value" : "Chọn một emoji bất kỳ để hoàn tất thiết lập."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任选一个表情符号"
+            "value" : "任选一个表情符号以完成设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任選一個表情符號"
+            "value" : "任選一個表情符號以完成設定。"
           }
         }
       }
@@ -16048,6 +16048,148 @@
         }
       }
     },
+    "Click one or press ↩ Return." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر عليه أو اضغط على ↩ رجوع."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটিতে ক্লিক করুন বা ↩ Return চাপুন।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klikněte na něj nebo stiskněte ↩ Return."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf ein Emoji oder drücke ↩ Eingabe."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click one or press ↩ Return."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en uno o pulsa ↩ Retorno."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I-click ang isa o pindutin ang ↩ Return."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez dessus ou appuyez sur ↩ Retour."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी एक पर क्लिक करें या ↩ रिटर्न दबाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik salah satu atau tekan ↩ Return."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su un’emoji o premi ↩ Invio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絵文字をクリックするか、↩ Return キーを押してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이모지를 클릭하거나 ↩ Return 키를 누르세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op een emoji of druk op ↩ Return."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknij je lub naciśnij ↩ Return."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em um ou pressione ↩ Return."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на эмодзи или клавишу ↩ Return."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลิกอิโมจิหรือกด ↩ Return"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir emojiye tıklayın veya ↩ Return tuşuna basın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клацніть емодзі або натисніть ↩ Return."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bấm vào một emoji hoặc nhấn ↩ Return."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按一个表情符号或按下 ↩ 回车键。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下表情符號或按下 ↩ Return 鍵。"
+          }
+        }
+      }
+    },
     "Click the gray button on the left" : {
       "localizations" : {
         "ar" : {
@@ -16190,144 +16332,144 @@
         }
       }
     },
-    "Click the keys below to try the picker." : {
+    "Click the keys below, then choose an emoji to finish setup." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "انقر على المفاتيح أدناه لتجربة المنتقي."
+            "value" : "انقر على المفاتيح أدناه، ثم اختر إيموجي لإكمال الإعداد."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "পিকার ব্যবহার করে দেখতে নিচের কীগুলোতে ক্লিক করুন।"
+            "value" : "নিচের কীগুলোতে ক্লিক করুন, তারপর সেটআপ শেষ করতে একটি ইমোজি বেছে নিন।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kliknutím na klávesy níže si vyzkoušejte panel."
+            "value" : "Klikněte na klávesy níže a pak dokončete nastavení výběrem emotikonu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klicke zum Ausprobieren auf die Tasten unten."
+            "value" : "Klicke auf die Tasten unten und wähle dann ein Emoji, um die Einrichtung abzuschließen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click the keys below to try the picker."
+            "value" : "Click the keys below, then choose an emoji to finish setup."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haz clic en las teclas de abajo para probar el selector."
+            "value" : "Haz clic en las teclas de abajo y luego elige un emoji para terminar la configuración."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I-click ang mga key sa ibaba para subukan ang tagapili."
+            "value" : "I-click ang mga key sa ibaba, saka pumili ng emoji para matapos ang setup."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cliquez sur les touches ci-dessous pour essayer le sélecteur."
+            "value" : "Cliquez sur les touches ci-dessous, puis choisissez un emoji pour terminer la configuration."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पिकर आज़माने के लिए नीचे दी गई कुंजियों पर क्लिक करें।"
+            "value" : "नीचे दी गई कुंजियों पर क्लिक करें, फिर सेटअप पूरा करने के लिए एक इमोजी चुनें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klik tombol di bawah untuk mencoba pemilih."
+            "value" : "Klik tombol di bawah, lalu pilih emoji untuk menyelesaikan pengaturan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fai clic sui tasti qui sotto per provare il pannello."
+            "value" : "Fai clic sui tasti qui sotto, poi scegli un’emoji per completare la configurazione."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下のキーをクリックしてパレットを試してみましょう。"
+            "value" : "下のキーをクリックしてから、絵文字を選んで設定を完了してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아래 키를 클릭하여 선택기를 사용해 보세요."
+            "value" : "아래 키들을 클릭한 다음 이모지를 선택해 설정을 완료하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klik op de toetsen hieronder om de kiezer te proberen."
+            "value" : "Klik op de toetsen hieronder en kies vervolgens een emoji om de configuratie te voltooien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kliknij klawisze poniżej, aby otworzyć okno wyboru emoji."
+            "value" : "Kliknij klawisze poniżej, a następnie wybierz emoji, aby zakończyć konfigurację."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clique nas teclas abaixo para testar o seletor."
+            "value" : "Clique nas teclas abaixo e escolha um emoji para concluir a configuração."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите на клавиши ниже, чтобы открыть панель."
+            "value" : "Нажмите на клавиши ниже, затем выберите эмодзи, чтобы завершить настройку."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คลิกปุ่มด้านล่างเพื่อลองใช้ตัวเลือกอิโมจิ"
+            "value" : "คลิกปุ่มด้านล่าง แล้วเลือกอิโมจิเพื่อเสร็จสิ้นการตั้งค่า"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seçiciyi denemek için aşağıdaki tuşları tıklayın."
+            "value" : "Aşağıdaki tuşlara tıklayın, ardından kurulumu tamamlamak için bir emoji seçin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть клавіші нижче, щоб випробувати панель."
+            "value" : "Клацніть клавіші нижче, а потім виберіть емодзі, щоб завершити налаштування."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bấm các phím bên dưới để dùng thử bộ chọn."
+            "value" : "Bấm vào các phím bên dưới, rồi chọn một emoji để hoàn tất thiết lập."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按下方的按键，试试选取器。"
+            "value" : "点按下方的按键，然后选择一个表情符号以完成设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按一下下方的按鍵，試試選擇器。"
+            "value" : "按一下下方的按鍵，然後選擇一個表情符號以完成設定。"
           }
         }
       }
@@ -50143,144 +50285,144 @@
         }
       }
     },
-    "Press these keys together on your keyboard." : {
+    "Press these keys together, then choose an emoji to finish setup." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط على هذه المفاتيح معًا على لوحة المفاتيح."
+            "value" : "اضغط على هذه المفاتيح معًا، ثم اختر إيموجي لإكمال الإعداد."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কিবোর্ডে এই কীগুলো একসঙ্গে চাপুন।"
+            "value" : "এই কীগুলো একসঙ্গে চাপুন, তারপর সেটআপ শেষ করতে একটি ইমোজি বেছে নিন।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stiskněte tyto klávesy na klávesnici současně."
+            "value" : "Stiskněte tyto klávesy současně a pak dokončete nastavení výběrem emotikonu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drücke diese Tasten gleichzeitig auf deiner Tastatur."
+            "value" : "Drücke diese Tasten gleichzeitig und wähle dann ein Emoji, um die Einrichtung abzuschließen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Press these keys together on your keyboard."
+            "value" : "Press these keys together, then choose an emoji to finish setup."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pulsa estas teclas a la vez en el teclado."
+            "value" : "Pulsa estas teclas a la vez y luego elige un emoji para terminar la configuración."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sabay-sabay na pindutin ang mga key na ito sa keyboard."
+            "value" : "Sabay-sabay na pindutin ang mga key na ito, saka pumili ng emoji para matapos ang setup."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appuyez simultanément sur ces touches du clavier."
+            "value" : "Appuyez sur ces touches en même temps, puis choisissez un emoji pour terminer la configuration."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कीबोर्ड पर ये कुंजियाँ एक साथ दबाएँ।"
+            "value" : "इन कुंजियों को एक साथ दबाएँ, फिर सेटअप पूरा करने के लिए एक इमोजी चुनें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tekan tombol ini bersamaan di papan ketik Anda."
+            "value" : "Tekan tombol ini bersamaan, lalu pilih emoji untuk menyelesaikan pengaturan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premi questi tasti insieme sulla tastiera."
+            "value" : "Premi questi tasti insieme, poi scegli un’emoji per completare la configurazione."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーボードでこれらのキーを同時に押してください。"
+            "value" : "これらのキーを同時に押してから、絵文字を選んで設定を完了してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키보드에서 이 키들을 동시에 누르세요."
+            "value" : "이 키들을 동시에 누른 다음 이모지를 선택해 설정을 완료하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Druk deze toetsen tegelijk in op je toetsenbord."
+            "value" : "Druk deze toetsen tegelijk in en kies vervolgens een emoji om de configuratie te voltooien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naciśnij te klawisze jednocześnie na klawiaturze."
+            "value" : "Naciśnij te klawisze jednocześnie, a następnie wybierz emoji, aby zakończyć konfigurację."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pressione essas teclas ao mesmo tempo no teclado."
+            "value" : "Pressione estas teclas ao mesmo tempo e escolha um emoji para concluir a configuração."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите эти клавиши одновременно."
+            "value" : "Нажмите эти клавиши одновременно, затем выберите эмодзи, чтобы завершить настройку."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "กดปุ่มเหล่านี้บนแป้นพิมพ์พร้อมกัน"
+            "value" : "กดปุ่มเหล่านี้พร้อมกัน แล้วเลือกอิโมจิเพื่อเสร็จสิ้นการตั้งค่า"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klavyenizde bu tuşlara aynı anda basın."
+            "value" : "Bu tuşlara aynı anda basın, ardından kurulumu tamamlamak için bir emoji seçin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть ці клавіші на клавіатурі одночасно."
+            "value" : "Натисніть ці клавіші одночасно, а потім виберіть емодзі, щоб завершити налаштування."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhấn đồng thời các phím này trên bàn phím."
+            "value" : "Nhấn đồng thời các phím này, rồi chọn một emoji để hoàn tất thiết lập."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同时按下键盘上的这几个键。"
+            "value" : "同时按下这几个键，然后选择一个表情符号以完成设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同時按下鍵盤上的這幾個鍵。"
+            "value" : "同時按下這幾個鍵，然後選擇一個表情符號以完成設定。"
           }
         }
       }

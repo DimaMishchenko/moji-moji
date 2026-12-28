@@ -14,6 +14,22 @@ import Testing
     try EmojiSearchStore(dictionary: Self.english.get(), catalog: catalog)
   }
 
+  @Test func practiceReturnPicksTheFirstVisibleEmojiBeforeNavigation() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      for favorite in [false, true] {
+        if favorite { store.toggleFavorite(EmojiSelection(emoji: "🐙")) }
+        let content = MojiMojiContent(
+          query: "", searchStore: search, usageStore: store, allowsRichContent: false)
+        let first = try #require(content.sections.first?.items.first)
+        var navigation = MojiMojiNavigationState()
+        #expect(navigation.returnTargetID(in: content.navigationLayout) == first.id)
+        navigation.update(for: content, newQuery: false, navigating: false)
+        #expect(navigation.submit(in: content, navigating: false) == first.selection)
+      }
+    }
+  }
+
   @Test func textOnlyPolicyFiltersAllRichOccurrencesButPreservesStoredItems() throws {
     _ = NSApplication.shared
     let search = try installedSearch()

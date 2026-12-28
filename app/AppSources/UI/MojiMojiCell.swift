@@ -22,6 +22,7 @@ struct MojiMojiRow: NSViewRepresentable {
     row.configure(
       self, rightToLeft: context.environment.layoutDirection == .rightToLeft,
       animates: !context.environment.accessibilityReduceMotion)
+    row.setSelectionPulse(context.environment.practiceHighlight == .pulse)
     if let request = variantRequestID, let cell = row.cell(for: request) {
       DispatchQueue.main.async { [weak cell] in
         guard variantRequestID == request, let cell, cell.item?.id == request,
@@ -44,6 +45,7 @@ final class MojiMojiRowView: NSView {
   private var inset: CGFloat = 0
   fileprivate var rightToLeft = false
   private var selectedColumn: Int?
+  private var pulse: CALayer?
   fileprivate var usageStore: EmojiUsageStore?
   fileprivate var onSelect: ((EmojiSelection) -> Void)?
   fileprivate var onCopy: EmojiCopyAction?
@@ -111,14 +113,42 @@ final class MojiMojiRowView: NSView {
     needsDisplay = true
   }
 
+  private var selectionRect: NSRect? {
+    guard let selectedColumn else { return nil }
+    let size = EmojiPickerMetrics.selectionSize
+    return NSRect(
+      x: centerX(selectedColumn) - size.width / 2, y: bounds.midY - size.height / 2,
+      width: size.width, height: size.height)
+  }
+
+  func setSelectionPulse(_ active: Bool) {
+    guard active, let rect = selectionRect, let layer else {
+      pulse?.removeFromSuperlayer()
+      pulse = nil
+      return
+    }
+    guard pulse == nil else { return }
+    let ring = CALayer()
+    ring.frame = rect
+    ring.cornerRadius = rect.height / 2
+    ring.borderColor = NSColor.controlAccentColor.cgColor
+    ring.borderWidth = 3
+    ring.opacity = 0
+    layer.addSublayer(ring)
+    pulse = ring
+    let animation = CABasicAnimation(keyPath: "opacity")
+    animation.fromValue = 0
+    animation.toValue = 1
+    animation.duration = PracticeHighlight.pulseDuration / 2
+    animation.autoreverses = true
+    animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+    ring.add(animation, forKey: "pulse")
+  }
+
   override func draw(_ dirtyRect: NSRect) {
-    if let selectedColumn {
-      let size = EmojiPickerMetrics.selectionSize
-      let rect = NSRect(
-        x: centerX(selectedColumn) - size.width / 2, y: bounds.midY - size.height / 2,
-        width: size.width, height: size.height)
+    if let rect = selectionRect {
       NSColor.labelColor.withAlphaComponent(EmojiPickerMetrics.selectionOpacity).setFill()
-      NSBezierPath(roundedRect: rect, xRadius: size.height / 2, yRadius: size.height / 2).fill()
+      NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
     }
     // A Core Animation display list can have a 1:1 transform on a Retina
     // window. Use the actual backing size for a pixel-aligned cached image.
@@ -130,6 +160,7 @@ final class MojiMojiRowView: NSView {
   }
 
   func reset() {
+    setSelectionPulse(false)
     for cell in cells { cell.reset() }
     onSelect = nil
     onCopy = nil

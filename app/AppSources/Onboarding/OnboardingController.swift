@@ -274,7 +274,9 @@ final class OnboardingController: NSObject, NSWindowDelegate {
           usageStore: usageStore,
           onSelectEmoji: finishPractice, onCreateGenmoji: { _ in },
           onClose: close, allowsRichContent: false, defaultSkinTone: settings.defaultSkinTone,
-          searchModels: [], onOpenSettings: nil)
+          searchModels: [], onOpenSettings: nil
+        )
+        .modifier(PracticePickerGuidance())
       }
     }
     practicePanel = panel

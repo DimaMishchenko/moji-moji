@@ -3,7 +3,7 @@ import SwiftUI
 
 struct OnboardingView: View {
   static let size = CGSize(width: 688, height: 548)
-  static let practiceHeaderHeight: CGFloat = 44
+  static let practiceHeaderHeight: CGFloat = 48
   let controller: OnboardingController
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -65,13 +65,21 @@ struct OnboardingView: View {
         onBack: { settings.onboarding.step = .mac }, onFinish: controller.startPractice)
     case .practice:
       if controller.isPracticePickerOpen {
-        Text("Choose any emoji")
-          .font(.system(size: 18, weight: .semibold, design: .rounded))
-          .accessibilityAddTraits(.isHeader)
-          .frame(height: Self.practiceHeaderHeight)
-          .frame(maxHeight: .infinity, alignment: .top)
-          .allowsHitTesting(false)
-          .transition(.identity)
+        VStack(spacing: 0) {
+          Text("Choose any emoji to finish setup.")
+            .font(.system(size: 18, weight: .bold, design: .rounded))
+            .accessibilityAddTraits(.isHeader)
+          Text("Click one or press ↩ Return.")
+            .font(.system(size: 14))
+            .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 82)
+        .frame(height: Self.practiceHeaderHeight)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+        .transition(.identity)
       } else {
         OnboardingShortcutView(controller: controller)
       }
