@@ -15,7 +15,7 @@ nonisolated struct ReportingConsent: Equatable {
   }
 }
 
-nonisolated final class ReportingRequests: NSObject, URLSessionTaskDelegate {
+nonisolated private final class ReportingRequests: NSObject, URLSessionTaskDelegate {
   private let pending = Mutex<NSHashTable<URLSessionTask>?>(.weakObjects())
 
   func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
@@ -36,6 +36,24 @@ nonisolated final class ReportingRequests: NSObject, URLSessionTaskDelegate {
   }
 }
 
+final class ReportingSession {
+  private static var sessionKey: UInt8 = 0
+  private let requests = ReportingRequests()
+  private let session: URLSession
+
+  init?(options: Options) {
+    guard let destination = options.parsedDsn else { return nil }
+    session = URLSession(configuration: .ephemeral, delegate: requests, delegateQueue: nil)
+    options.urlSession = session
+    objc_setAssociatedObject(
+      destination, &Self.sessionKey, self, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+  }
+
+  func cancelRequests() { requests.cancel() }
+
+  deinit { session.invalidateAndCancel() }
+}
+
 final class Diagnostics {
   #if DEBUG
     private static let endpoint: String? = nil
@@ -50,7 +68,7 @@ final class Diagnostics {
   private static let cache = URL.cachesDirectory.appending(path: AppIdentity.bundleID)
     .appending(path: "Diagnostics", directoryHint: .isDirectory)
 
-  private var active: (consent: ReportingConsent, requests: ReportingRequests)?
+  private var active: (consent: ReportingConsent, session: ReportingSession)?
   private(set) var usage: UsageStatistics?
 
   static func validEndpoint(_ value: String) -> Bool {
@@ -69,11 +87,10 @@ final class Diagnostics {
     }
     if active != nil || consent == ReportingConsent() { stop() }
     guard consent != ReportingConsent() else { return }
-    let requests = ReportingRequests()
-    active = (consent, requests)
     let options = Self.options(consent: consent)
     options.dsn = endpoint
-    options.urlSessionDelegate = requests
+    guard let session = ReportingSession(options: options) else { return }
+    active = (consent, session)
     options.cacheDirectoryPath = Self.cache.appending(path: consent.cacheName).path
     SentrySDK.start(options: options)
     if let since = consent.usage, usage == nil {
@@ -88,7 +105,7 @@ final class Diagnostics {
 
   private func stop() {
     if let active {
-      active.requests.cancel()
+      active.session.cancelRequests()
       SentrySDK.close()
       self.active = nil
     }

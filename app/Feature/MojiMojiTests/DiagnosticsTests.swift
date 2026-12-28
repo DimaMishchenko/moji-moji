@@ -6,15 +6,18 @@ import Testing
 
 struct DiagnosticsTests {
   private let start = Date(timeIntervalSince1970: 1_800_000_000)
+  private let endpoint =
+    "https://" + String(repeating: "a", count: 32) + "@o1.ingest.de.sentry.io/2"
 
   @Test func withdrawalCancelsQueuedRequestsAndRequestsCreatedDuringSDKShutdown() throws {
-    let requests = ReportingRequests()
-    let session = URLSession(configuration: .ephemeral, delegate: requests, delegateQueue: nil)
-    defer { session.invalidateAndCancel() }
+    let options = Options()
+    options.dsn = endpoint
+    let reporting = try #require(ReportingSession(options: options))
+    let session = try #require(options.urlSession)
     let request = URLRequest(url: try #require(URL(string: "about:blank")))
     let queued = session.dataTask(with: request) { _, _, _ in }
     #expect(queued.state == .suspended)
-    requests.cancel()
+    reporting.cancelRequests()
     let late = session.dataTask(with: request) { _, _, _ in }
     for task in [queued, late] {
       #expect([URLSessionTask.State.canceling, .completed].contains(task.state))
@@ -23,9 +26,25 @@ struct DiagnosticsTests {
     }
   }
 
+  @Test func sessionLivesUntilTheTransportReleasesItsDestination() throws {
+    weak var owner: ReportingSession?
+    try autoreleasepool {
+      let destination = try autoreleasepool {
+        let options = Options()
+        options.dsn = endpoint
+        let reporting = try #require(ReportingSession(options: options))
+        owner = reporting
+        reporting.cancelRequests()
+        return try #require(options.parsedDsn)
+      }
+      withExtendedLifetime(destination) {
+        #expect(owner != nil)
+      }
+    }
+    #expect(owner == nil)
+  }
+
   @Test func endpointAcceptsOnlyPublicEUProjectKeys() {
-    let key = String(repeating: "a", count: 32)
-    let endpoint = "https://\(key)@o1.ingest.de.sentry.io/2"
     #expect(Diagnostics.validEndpoint(endpoint))
     for invalid in [
       "", "private-token", endpoint + "?secret=value", endpoint + "/path", endpoint + "\n",
