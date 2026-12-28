@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { absolute, base, download, folder, hreflang, introduction, locales, localize, repo } from "../scripts/site.mjs"
 import { documents } from "../scripts/documents.mjs"
-import { build, engines } from "./browser.mjs"
+import { build, engines, visit } from "./browser.mjs"
 
 const files = readdirSync(build, { recursive: true })
 const read = file => readFileSync(new URL(file, build), "utf8")
@@ -48,6 +48,36 @@ test("all locale sources match the product and have three offline matches for ea
       assert.ok(post.sections.every(s => /^[a-z][a-z0-9-]*$/.test(s.id) && s.heading && s.paragraphs.length && s.paragraphs.every(Boolean)))
       assert.ok(["keys", "launch"].includes(post.cover))
     }
+  }
+})
+
+test("Cloudflare Web Analytics runs once per public page on the production HTTPS origin only", async t => {
+  const browser = await engines.chromium.launch()
+  t.after(() => browser.close())
+  const live = "https://mojimoji.dimasike.com/"
+  const script = "https://static.cloudflareinsights.com/beacon.min.js"
+  for (const prefix of [live, "http://mojimoji.dimasike.com/", "https://preview.dimasike.com/"]) {
+    const { context, page, errors } = await visit(browser, { reducedMotion: "reduce" }, prefix)
+    t.after(() => context.close())
+    const beacons = []
+    await page.route(script, route => {
+      beacons.push(route.request().url())
+      return route.fulfill({ contentType: "application/javascript", body: "" })
+    })
+    for (const path of ["", "ja/", "ar/blog/", "fr/" + introduction, "privacy/"]) {
+      await page.goto(prefix + path)
+      const tags = await page.locator("script[data-cf-beacon]").evaluateAll(tags => tags.map(tag => [
+        tag.type, tag.src, JSON.parse(tag.dataset.cfBeacon).token
+      ]))
+      assert.equal(tags.length, prefix === live ? 1 : 0, page.url())
+      if (prefix === live) {
+        assert.deepEqual(tags[0].slice(0, 2), ["module", script])
+        assert.match(tags[0][2], /^[a-f0-9]{32}$/)
+      }
+      assert.equal(beacons.splice(0).length, tags.length, page.url())
+    }
+    assert.deepEqual(errors, [])
+    assert.match(await page.locator(".website-privacy").innerText(), /Cloudflare Web Analytics/)
   }
 })
 

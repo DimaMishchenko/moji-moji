@@ -47,9 +47,13 @@ Both Download buttons, the software metadata and the free offer point directly t
 
 After a deployment, check the signed-out download, a nested article, a localized comparison and the language gallery on the live site.
 
+## Website analytics
+
+The shared [site script](site.js) loads Cloudflare Web Analytics once per page on `https://mojimoji.dimasike.com`. The dashboard lists the hostname under **Web Analytics** with **JS Snippet installation**. The public site identifier in the script belongs to this hostname. The local preview, test domain and other origins skip analytics. The browser test intercepts the production script request and never sends analytics to Cloudflare.
+
 ## Update the footer documents
 
-The build reads the English Help, Privacy Policy, Terms of Use and Sparkle license directly from [the app’s resources](../app/Resources). The publishing checks compare the rendered content with those files.
+The build reads the English Help, Privacy Policy, Terms of Use and Sparkle license directly from [the app’s resources](../app/Resources). The website adds a short hosting and analytics disclosure before the Mac privacy policy. The publishing checks compare the app text with the original files.
 
 The [document renderer](scripts/documents.mjs) converts Markdown to static HTML at build time. The app uses standalone bold lines as section headings. GitHub Pages serves one English page per document. The footer opens the text on demand in a dialog with localized controls. Each link also works directly or with scripting disabled. The offline preview includes the same content in templates because browsers restrict requests between local files.
 

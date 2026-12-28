@@ -11,18 +11,18 @@ const types = {
   ".html": "text/html; charset=utf-8", ".xml": "application/xml"
 }
 
-export async function visit(browser, options = {}) {
+export async function visit(browser, options = {}, prefix = address) {
   const context = await browser.newContext(options)
   const errors = []
   const requests = []
   await context.route("**/*", async route => {
     const url = route.request().url()
     requests.push(url)
-    if (!url.startsWith(address)) {
+    if (!url.startsWith(prefix)) {
       errors.push("External request to " + url)
       return route.abort()
     }
-    const path = url.slice(address.length).split("?")[0]
+    const path = url.slice(prefix.length).split("?")[0]
     const file = path.endsWith("/") || !path ? path + "index.html" : path
     try {
       const body = await readFile(new URL(file, build))

@@ -97,3 +97,11 @@ if (reader.showModal) {
     if (event.target === reader) reader.close()
   })
 }
+
+if (location.origin === "https://mojimoji.dimasike.com" && !document.querySelector("script[data-cf-beacon]")) {
+  const beacon = document.createElement("script")
+  beacon.type = "module"
+  beacon.src = "https://static.cloudflareinsights.com/beacon.min.js"
+  beacon.dataset.cfBeacon = JSON.stringify({ token: "a9d176e1f08f412f9838b56b58239768" })
+  document.head.append(beacon)
+}

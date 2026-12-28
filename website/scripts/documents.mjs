@@ -39,8 +39,13 @@ export const documents = [
   },
   {
     id: "privacy", label: "privacy", title: "Privacy policy",
-    description: "Read how Moji Moji handles offline emoji searches, selected text, saved items, app updates and requests to optional AI providers.",
-    content: renderMarkdown("PrivacyPolicy.md")
+    description: "How the Moji Moji website measures visits and how the Mac app handles searches, selected text, updates and optional AI requests.",
+    content: `<section class="website-privacy">
+      <h2>This website</h2>
+      <p>We use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to measure visits, page views, referring sites and load times without analytics cookies. This measurement is limited to the website.</p>
+      <p><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages</a> hosts the site and logs IP addresses for security.</p>
+    </section>
+    ${renderMarkdown("PrivacyPolicy.md")}`
   },
   {
     id: "terms", label: "terms", title: "Terms of use",
