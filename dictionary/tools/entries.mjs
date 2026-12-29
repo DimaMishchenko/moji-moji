@@ -26,6 +26,7 @@ function reference(value) {
 const fields = ["alias", "visual", "sense", "intent", "slang", "technical"]
 const columns = ["emoji", ...fields, "note", "references"]
 export const editorialKinds = new Set([...fields, "usage"])
+export const release = JSON.parse(readFileSync(new URL("../data/releases.json", import.meta.url), "utf8"))
 export const catalog = rows("unicode/catalog.tsv")
 export const glyphs = new Map(catalog.map(([emoji], id) => [emoji, id]))
 export const locales = readdirSync(new URL("../data/entries/", import.meta.url))

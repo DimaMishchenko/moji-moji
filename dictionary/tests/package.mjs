@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { languages } from "../tools/entries.mjs"
+import { languages, release } from "../tools/entries.mjs"
 import { notices, read } from "../tools/bundle.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -24,7 +24,7 @@ try {
   npm(scratch, "install", "--no-audit", "--no-fund", "--no-save", join(scratch, archive.filename))
   const script = join(scratch, "verify.mjs")
   writeFileSync(script, read("tests/installed.mjs"))
-  const result = execFileSync(process.execPath, [script, ...languages], { cwd: scratch, encoding: "utf8" })
+  const result = execFileSync(process.execPath, [script, String(release.entries), ...languages], { cwd: scratch, encoding: "utf8" })
   const installed = join(scratch, "node_modules", archive.name)
   const packedNotices = readFileSync(join(installed, "build/NOTICES.txt"), "utf8")
   assert.equal(packedNotices, notices())

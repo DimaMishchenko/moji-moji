@@ -5,7 +5,7 @@ import { EmojiDictionary } from "emoji-dictionary"
 import { load, loadPack } from "emoji-dictionary/node"
 import { searchLanguages } from "emoji-dictionary/multilingual"
 
-const locales = process.argv.slice(2)
+const [count, ...locales] = process.argv.slice(2)
 const en = load("en")
 const read = name => readFileSync(new URL(import.meta.resolve("emoji-dictionary/" + name)))
 assert.ok(read("notices").toString().includes("World Wide Web Consortium"))
@@ -13,7 +13,7 @@ for (const tag of locales) {
   const language = load(tag)
   const data = loadPack(tag, ".entries")
   assert.ok(language instanceof EmojiDictionary)
-  assert.equal(language.entries.length, 3972)
+  assert.equal(language.entries.length, Number(count))
   assert.equal(language.describe("👋🏾", data).base, "👋")
   assert.equal(language.search(language.lookup("🦦").name)[0].emoji, "🦦")
 }

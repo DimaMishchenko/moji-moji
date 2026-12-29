@@ -6,7 +6,7 @@ import re
 import sys
 import zipfile
 
-from fetch import CACHE, EMOJI, LOCALES, LOCK, ROOT, sections
+from fetch import CACHE, EMOJI, LOCALES, LOCK, RELEASE, ROOT, sections
 
 OUT = ROOT / "data" / "unicode"
 TONES = re.compile("[🏻-🏿]")
@@ -17,9 +17,9 @@ def key(glyph):
     return glyph.replace("\ufe0f", "")
 
 
-def catalog():
+def catalog(emoji=EMOJI):
     source = (CACHE / "emoji-test.txt").read_text(encoding="utf-8")
-    if f"# Version: {EMOJI.rsplit('.', 1)[0]}\n" not in source:
+    if f"# Version: {emoji.rsplit('.', 1)[0]}\n" not in source:
         raise ValueError("Unexpected Emoji version")
     records = {}
     bases = {}
@@ -213,6 +213,8 @@ def products():
     yield ROOT / "licenses" / "CLDR.txt", (CACHE / "Unicode-LICENSE.txt").read_bytes()
     yield ROOT / "licenses" / "Unicode-Data.txt", (CACHE / "Unicode-Data.txt").read_bytes()
     records = catalog()
+    if len(records) != RELEASE["entries"] or sum(g == row[0] for g, row in records.items()) != RELEASE["bases"]:
+        raise ValueError("Unexpected catalog size for the pinned release")
     yield OUT / "catalog.tsv", format_rows((g, *record) for g, record in records.items())
     place_rows = [("emoji", "place", *PLACE_LANGUAGES), *sorted(nearby_places(records))]
     yield ROOT / "data" / "places.tsv", format_rows(place_rows)
@@ -236,7 +238,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Reproduce the offline source tables from verified releases.")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    for path, data in products():
+    for path, data in list(products()):
         if args.check:
             actual = path.read_bytes() if path.exists() else None
             if actual and path.suffix == ".gz":

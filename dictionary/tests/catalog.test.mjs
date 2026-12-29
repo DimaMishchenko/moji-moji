@@ -1,13 +1,13 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { catalog, languages } from "../tools/entries.mjs"
+import { catalog, languages, release } from "../tools/entries.mjs"
 import { load, loadPack } from "../tools/load.mjs"
 
 test("the supported repertoire is complete and unambiguous", () => {
   assert.deepEqual(languages, "ar bn cs de en es fil fr hi id it ja ko nl pl pt ru th tr uk vi zh".split(" "))
-  assert.equal(catalog.length, 3972)
+  assert.equal(catalog.length, release.entries)
   assert.equal(new Set(catalog.map(([emoji]) => emoji.replaceAll("\ufe0f", ""))).size, catalog.length)
-  assert.equal(catalog.filter(([emoji, base]) => emoji === base).length, 1932)
+  assert.equal(catalog.filter(([emoji, base]) => emoji === base).length, release.bases)
   assert.equal(catalog.filter(row => row[2] === "Component").length, 9)
   assert.equal(catalog.filter(row => row[3].endsWith("-flag")).length, 262)
 })
@@ -17,9 +17,9 @@ for (const locale of languages) {
     const dictionary = load(locale)
     const details = loadPack(locale, ".entries").details
     assert.equal(dictionary.locale, locale)
-    assert.equal(dictionary.unicode, "18.0")
+    assert.equal(dictionary.unicode, release.emoji)
     assert.equal(dictionary.entries.length, catalog.length)
-    assert.equal(Object.keys(details).length, 1932)
+    assert.equal(Object.keys(details).length, release.bases)
     for (const [i, [emoji, base, group, subgroup, version]] of catalog.entries()) {
       const entry = dictionary.entries[i]
       const info = dictionary.lookup(emoji)

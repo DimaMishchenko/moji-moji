@@ -1,0 +1,90 @@
+name: Update Unicode emoji data
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: unicode-update
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      BRANCH: automation/unicode
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check stable releases and prepare source pins
+        id: releases
+        run: |
+          report="$RUNNER_TEMP/unicode.md"
+          python3 -B dictionary/tools/update.py "$report"
+          if [[ ! -s "$report" ]]; then
+            echo "Unicode Emoji and CLDR JSON are current." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          echo "update=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: steps.releases.outputs.update == 'true'
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Regenerate and validate the dictionary
+        if: steps.releases.outputs.update == 'true'
+        id: validate
+        continue-on-error: true
+        run: |
+          python3 -B dictionary/tools/import_sources.py
+          python3 -B dictionary/tools/import_sources.py --check
+          npm --prefix dictionary run build
+          npm --prefix dictionary run build-swift
+          scripts/check --full
+      - name: Check for manual commits and record verification
+        id: review
+        if: steps.releases.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.validate.outcome }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          number=$(gh api "$repo/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            untouched=$(gh api "$repo/pulls/$number/commits" --jq 'length == 1 and .[0].author.login == "github-actions[bot]"')
+            if [[ "$untouched" != true ]]; then
+              echo "Preserving edits on PR #$number." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "[Regeneration and full checks]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) — $RESULT" >> "$RUNNER_TEMP/unicode.md"
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03
+        if: steps.review.outputs.publish == 'true'
+        with:
+          branch: ${{ env.BRANCH }}
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          title: '🔧 dictionary: refresh Unicode emoji and CLDR data'
+          commit-message: |
+            🔧 dictionary: refresh Unicode emoji and CLDR data
+
+            * update stable source pins and checksums
+            * record the release metadata and generated resources
+          body-path: ${{ runner.temp }}/unicode.md
+          draft: ${{ steps.validate.outcome == 'success' && 'false' || 'always-true' }}
+          add-paths: |
+            dictionary/NOTICE
+            dictionary/data
+            dictionary/licenses
+            dictionary/Sources/EmojiDictionary/Resources
+            dictionary/Sources/EmojiDictionaryDescriptions/Resources
+      - name: Flag incomplete updates
+        if: steps.validate.outcome == 'failure'
+        run: exit 1

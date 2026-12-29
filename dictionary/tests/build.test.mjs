@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { gunzipSync } from "node:zlib"
+import { release } from "../tools/entries.mjs"
 import { EmojiDictionary } from "../src/dictionary.mjs"
 
 function checkout(t) {
@@ -33,7 +34,7 @@ test("a failed multi-language build leaves the previous packs intact", t => {
   const failure = run()
   assert.notEqual(failure.status, 0)
   assert.match(failure.stderr, /bn\.tsv:2 Invalid term/)
-  assert.match(failure.stdout, /^ar 3972/)
+  assert.ok(failure.stdout.startsWith("ar " + release.entries + " names,"))
   assert.deepEqual(readdirSync(build), ["ar.json.gz"])
   assert.equal(readFileSync(existing, "utf8"), "working pack")
   writeFileSync(table, original)
