@@ -8,34 +8,43 @@ nonisolated struct MojiMojiItem: Identifiable, Equatable, Sendable {
   let id: String
   let selection: EmojiSelection
   let accessibilityLabel: String
-  var familyBase: EmojiSelection? = nil
-  var isWide = false
+  let familyBase: EmojiSelection?
+  let kaomojiWidth: CGFloat
+
+  init(
+    id: String, selection: EmojiSelection, accessibilityLabel: String,
+    familyBase: EmojiSelection? = nil
+  ) {
+    self.id = id
+    self.selection = selection
+    self.accessibilityLabel = accessibilityLabel
+    self.familyBase = familyBase
+    kaomojiWidth = selection.isKaomoji ? KaomojiGlyph(selection.value).bounds.width : 0
+  }
 }
 
-nonisolated struct KaomojiCatalog: Sendable {
-  struct Section: Sendable {
-    let id: String
-    let title: String
-    let items: [MojiMojiItem]
-  }
-
+nonisolated final class KaomojiCatalog: Sendable {
   let dictionary: KaomojiDictionary
-  let sections: [Section]
+  let sections: [MojiMojiContent.Section]
   private let items: [String: MojiMojiItem]
+
+  @concurrent static func load(_ locale: String) async throws -> KaomojiCatalog {
+    try KaomojiCatalog(locale: locale)
+  }
 
   init(locale: String) throws {
     let dictionary = try KaomojiDictionary(locale: locale)
     var items = [String: MojiMojiItem](minimumCapacity: dictionary.entries.count)
     self.dictionary = dictionary
-    sections = dictionary.sections.map { section in
+    sections = try dictionary.sections.map { section in
+      try Task.checkCancellation()
       let id = section.id == "all" ? "kaomoji" : "kaomoji:\(section.id)"
-      return Section(
+      return MojiMojiContent.Section(
         id: id, title: section.title,
         items: section.entries.map { face in
           let selection = EmojiSelection(kaomoji: face.text)
           let item = MojiMojiItem(
-            id: selection.id, selection: selection, accessibilityLabel: "\(face.name) \(face.text)",
-            isWide: face.isWide)
+            id: selection.id, selection: selection, accessibilityLabel: "\(face.name) \(face.text)")
           items[face.text] = item
           return item
         })

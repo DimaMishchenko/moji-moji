@@ -59,7 +59,7 @@ final class MojiMojiRowView: NSView {
     onSelect = row.onSelect
     onCopy = row.onCopy
     onRequestDeletion = row.onRequestDeletion
-    if rowLayout?.columnCount != row.layout.columnCount
+    if rowLayout?.columns != row.layout.columns
       || rowLayout?.isKaomoji != row.layout.isKaomoji
       || inset != row.horizontalInset || self.rightToLeft != rightToLeft
     {
@@ -162,11 +162,11 @@ final class MojiMojiRowView: NSView {
     if rowLayout?.isKaomoji == true {
       let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
       for (column, cell) in cells.enumerated() where cell.frame.intersects(dirtyRect) {
-        guard let item = cell.item else { continue }
+        guard let glyph = cell.kaomojiGlyph else { continue }
         let opacity =
           column == selectedColumn ? EmojiPickerMetrics.selectionOpacity : dark ? 0.07 : 0.05
         fill(cell.frame, opacity: opacity)
-        KaomojiGlyph.draw(item.selection.value, in: cell.frame)
+        glyph.draw(in: cell.frame)
       }
       return
     }
@@ -198,6 +198,7 @@ final class MojiMojiRowView: NSView {
 
 final class MojiMojiCell: NSView {
   private(set) var item: MojiMojiItem?
+  private(set) var kaomojiGlyph: KaomojiGlyph?
   private var row: MojiMojiRowView? { superview as? MojiMojiRowView }
   private var anchor: EmojiVariantAnchor?
   private var artwork: NSImageView?
@@ -224,6 +225,7 @@ final class MojiMojiCell: NSView {
       self.item = item
       setAccessibilityLabel(item.accessibilityLabel)
       if item.selection.isKaomoji {
+        kaomojiGlyph = KaomojiGlyph(item.selection.value)
         toolTip = item.accessibilityLabel
       } else if EmojiBrowserCatalog.shared.hasVariants(for: item.selection) {
         hasVariants = true
@@ -264,6 +266,7 @@ final class MojiMojiCell: NSView {
   func reset() {
     press = nil
     item = nil
+    kaomojiGlyph = nil
     toolTip = nil
     if let anchor {
       anchor.cancel()
@@ -399,22 +402,26 @@ final class MojiMojiCell: NSView {
   }
 }
 
-private enum KaomojiGlyph {
-  private static let attributes: [NSAttributedString.Key: Any] = [
-    .font: NSFont.systemFont(ofSize: EmojiPickerMetrics.kaomojiFontSize),
-    .ligature: 0,
-    .writingDirection: [
-      NSWritingDirection.leftToRight.rawValue | NSWritingDirectionFormatType.override.rawValue
-    ],
-    kCTForegroundColorFromContextAttributeName as NSAttributedString.Key: true
-  ]
+nonisolated struct KaomojiGlyph {
+  private static let font = NSFont.systemFont(ofSize: EmojiPickerMetrics.kaomojiFontSize)
+  private let line: CTLine
+  let bounds: CGRect
 
-  static func draw(_ value: String, in frame: NSRect) {
-    guard let context = NSGraphicsContext.current?.cgContext else { return }
-    let line = CTLineCreateWithAttributedString(
+  init(_ value: String) {
+    let attributes: [NSAttributedString.Key: Any] = [
+      .font: Self.font, .ligature: 0,
+      .writingDirection: [
+        NSWritingDirection.leftToRight.rawValue | NSWritingDirectionFormatType.override.rawValue
+      ],
+      kCTForegroundColorFromContextAttributeName as NSAttributedString.Key: true
+    ]
+    line = CTLineCreateWithAttributedString(
       NSAttributedString(string: value, attributes: attributes))
-    let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-    guard !bounds.isEmpty else { return }
+    bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+  }
+
+  @MainActor func draw(in frame: NSRect) {
+    guard let context = NSGraphicsContext.current?.cgContext, !bounds.isEmpty else { return }
     let scale = min(
       1, (frame.width - 2 * EmojiPickerMetrics.kaomojiTextInset) / bounds.width,
       (frame.height - 4) / bounds.height)

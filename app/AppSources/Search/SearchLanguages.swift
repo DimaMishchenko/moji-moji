@@ -14,10 +14,10 @@ enum SearchLanguages {
   static func resolve(_ identifiers: [String]) -> [String] {
     var included = Set<String>()
     return identifiers.compactMap { identifier in
+      guard let code = Locale(identifier: identifier).language.languageCode?.identifier,
+        available.contains(code), included.insert(code).inserted
+      else { return nil }
       let locale = Locale.Components(identifier: identifier).languageComponents
-      guard let language = locale.languageCode?.identifier else { return nil }
-      let code = language == "tl" ? "fil" : language
-      guard available.contains(code), included.insert(code).inserted else { return nil }
       var parts = [code]
       if let script = locale.script {
         parts.append(script.identifier)

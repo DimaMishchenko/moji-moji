@@ -15,6 +15,8 @@ export function spelling(value) {
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()
 }
 
+export const shortcodeSyntax = /^:([a-z0-9_+-]+(?: [a-z0-9_+-]+)*)(:)?(?:(?:[🏻-🏿]{1,2})|:skin[-_]tone[-_]([2-6]):)?$/iu
+
 export function notation(value) {
   const token = value.toLowerCase().trim()
   if (/^(?:[+#-]\d+|[\da-z]+[+#-]+|\d+[°%]|\d+[-–—/⁄]\d+|[.][a-z]+)$/u.test(token)) {

@@ -245,7 +245,7 @@ struct BrowserView: View {
         } label: {
           Group {
             if isKaomoji {
-              Text(verbatim: "(ツ)")
+              Text(verbatim: section.symbolName)
                 .font(.system(size: 12, weight: .medium))
                 .tracking(-0.7)
                 .fixedSize()

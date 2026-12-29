@@ -261,6 +261,9 @@ struct App: SwiftUI.App {
         systemShortcutMonitor.shortcut = shortcut
       }
       .onChange(of: settings.language) { applyLanguage() }
+      .onChange(of: settings.showKaomoji) { _, enabled in
+        searchStore.prepare(showKaomoji: enabled)
+      }
       .onChange(of: settings.reporting, initial: true) { _, consent in
         if usesSystemIntegration { diagnostics.update(consent) }
       }
@@ -298,7 +301,7 @@ struct App: SwiftUI.App {
     aboutWindow?.title = localized("About Moji Moji")
     helpWindow?.title = AppDocument.help.title
     onboarding?.updateWindowTitles()
-    searchStore.prepare()
+    searchStore.prepare(showKaomoji: settings.showKaomoji)
   }
 
   private func prepareOnboarding() {

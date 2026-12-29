@@ -62,7 +62,36 @@ function verifyFaces(locale, lines) {
     "I don’t know", "ascii smile", "smile ascii", "uwu", "ʕ•ᴥ•ʔ", "(╯°□°)╯︵ ┻━┻", "┻━", "🫠", "👍🏾",
     "🙄", "👨‍👩‍👧‍👦", "shrgu", "kaomji", "i'm feeling sleepy", "what is the emoji for a hug", "beer",
     "(つ\u3099", "o\u0300_o\u0301", "kaomoji 😂", "😂颜文字", "kaomoji :D", "ASCII :(",
+    "ASCII", "ＡＳＣＩＩ", "ASCII faces", "aşçı", "aşçılar", "ASCII 🐶", "XD kaomoji",
+    "ASCII CAN", "ASCII US", "ASCII ESC", "ASCII space", "ASCII art",
     "ASCII smiley face", "text smiley face", "Japanese smiley face", "old school bus", "oldschool phone",
+    "ASCII ASCII", "kaomoji ASCII", "ASCII text face", "text faces ASCII", "ASCII emoji de texto",
+    "ASCII face palm", "face palm ASCII", "ASCII face without mouth", "kaomoji face in clouds",
+    "text face palm", "ASCII face with hearts", "kaomoji face with thermometer", "kaomoji ASCII dog",
+    "ASCII dog kaomoji", "dog ASCII kaomoji", "kaomoji ASCII :)", "ASCII :) kaomoji", "ASCII😂",
+    "ASCİİ", "ASCİİ dog", "ASCII\u0085dog", "ASCII\u200Bdog", "ASCII\uFEFFdog", "ASCII\u202Fdog",
+    "カオモジ猫", "顔もじ猫", "猫文字脸", "猫文字臉", "caritas para copiar y pegar perro", "🐶 emoticono",
+    "スマイリー", "すまいりー", "emoticono", "émoticône", "表情符号", "klasyczna buźka", "gumawa ng text face",
+    "表情符號", "kaomoji-ASCII", "ASCII-dog", "dog–ASCII", "ASCII-face palm", "kaomoji: dog", "顔文字： 猫",
+    "kaomoji: :dog:", "kaomoji :dog:", "kaomoji:D", "ASCII :-)", "kaomoji -ㅅ-", "ASCII emoticones y emociones",
+    "gumawa ng text face kaomoji", "sad ASCII cat", "happy ascii dog", "bear emoticon face", "hug with ascii heart",
+    "ASCIIfoo🙂", "kaomojiword🙂", "ASCIIfoo猫",
+    "kaomoji: face palm", "kaomoji: 😔", "kaomoji: ASCII", "kaomoji:dog", "顔文字：猫", "kaomoji.dog",
+    "dog (ASCII)", "世界表情符号日", "kaomoji: 世界表情符號日", "kaomoji: :)", "A.S.C.I.I. dog",
+    "(ASCII)", "[ASCII] dog", "(ASCII) dog", "dog ASCII!", "ASCII art cat", "ASCII style faces cat",
+    "kaomoji face down", "face down kaomoji", "kaomoji face in hands", "face in hands kaomoji",
+    "ASCII Smajlík v tmavých brýlích", "ASCII Gezicht verbergen", "ASCII tot", "kaomoji tot", "kaomoji ToT",
+    "Mèo cười Mặt cười ASCII", "Radosna buźka ASCII", "Thè lưỡi Mặt cười ASCII", "cat smiley ASCII",
+    "classic smiley ASCII", "süßer Smiley ASCII", "Tot", "TOT", "kaomoji Tot", "ASCII Tot",
+    "little halo smiley ASCII", "screaming emoji ASCII", "face slap ASCII", "kaomoji keyboard cat",
+    "grumpy smiley ASCII", "ASCII grumpy smiley", "congratulations emoji ASCII", "ASCII phew emoji",
+    "ASCII angry eyes emoji", "mind blown emoji ASCII", "ick emoji ASCII", "Meninju Wajah ASCII",
+    "ASCII crying", "crying ASCII", "sleep ASCII", "ASCII sleep", "happy emoticon", "shy emoticon",
+    "ASCII sleeping dog", "sleeping dog ASCII", "rose ASCII art", "ASCII art rose", "kaomoji umbrella",
+    "umbrella kaomoji", "ASCII duck", "duck ASCII", "ASCII hug smiley", "hug smiley ASCII",
+    "kaomoji : 3", "3 : kaomoji", "kaomoji : ?", "ASCII : !",
+    "kaomoji ?", "! ASCII", "kaomoji /", "kaomoji: 3", "3 :kaomoji", "kaomoji:3", "kaomoji :3",
+    "kaomoji:🐶", "ASCII-🐶", "kaomoji:dog:", "kaomoji::dog:", "kaomoji:(⌐■_■)", "kaomoji-_-",
     "ascii bear", "dog ASCII", "ascii table flip", "ascii ┻━", "ASCII ಠ_ಠ", "ASCII ¯\\_(ツ)_/¯", "ASCII 😂",
     "flipping someone off!", "[flipping someone off]", "what the hell!", "please flipping someone off",
     "I am so sorry", "I feel so sad", "my face when I'm so scared", "I honestly don't know",
@@ -80,10 +109,16 @@ function verifyFaces(locale, lines) {
   if (locale === "en") {
     for (const entry of faces.entries) samples.add(entry.text)
     for (const row of queries) samples.add(row.query)
+    for (const marker of Object.keys(pack.markers)) {
+      samples.add(marker + " 🐶")
+      samples.add("face palm " + marker)
+    }
   }
   function add(query, options = {}) {
     const { entries, isCatalog, isExplicit } = faces.search(query, options)
-    const kaomoji = { texts: entries.map(entry => entry.text), isCatalog, isExplicit }
+    const kaomoji = {
+      texts: entries.map(entry => entry.text), isCatalog, isExplicit, unscopedQuery: faces.unscopedQuery(query)
+    }
     lines.add(JSON.stringify({ query, ...options, expected: [], kaomoji }))
   }
   for (const query of samples) add(query)

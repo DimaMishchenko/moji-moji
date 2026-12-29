@@ -10,7 +10,7 @@ Try **shrug**, **happy tears**, **table flip** or **ASCII smile**. Matching emoj
 
 Click a face or press Return to insert it as text. Right-click to copy it or add it to Favorites. **Favorite Kaomoji** and **Recent Kaomoji** appear at the start of the kaomoji list, separate from emoji favorites and recents.
 
-Kaomoji are on by default. Turn off **Show kaomoji** in Settings → General → Picker to hide them from browsing and search. Turning them back on restores your saved faces and recents.
+Kaomoji are on by default. Turn off **Show kaomoji** in Settings → General → Picker to skip the kaomoji dictionary. Phrases like **ASCII smile** then use regular emoji and symbol search, including any cloud providers you’ve enabled. Your saved faces and recents return when you turn kaomoji back on.
 
 **If the picker doesn’t open or paste**
 

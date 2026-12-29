@@ -2,6 +2,149 @@ import EmojiDictionary
 import Foundation
 import Testing
 
+@Test func aCancelledLoadDoesNotPreventTheNextKaomojiLoad() async throws {
+  let cancelled = Task {
+    withUnsafeCurrentTask { $0?.cancel() }
+    return try KaomojiDictionary()
+  }
+  await #expect(throws: CancellationError.self) { try await cancelled.value }
+  let dictionary = try KaomojiDictionary()
+  #expect(!dictionary.search("shrug").entries.isEmpty)
+}
+
+@Test func unscopedQueriesDistinguishCatalogNamesFromTextAndEmoticons() throws {
+  let dictionary = try KaomojiDictionary()
+  for query in [
+    "ASCII", "  AsCiI  ", "ＡＳＣＩＩ", "ascii faces", "kaomoji", "text faces", "顔文字",
+    "横向きの顔文字", "西式颜文字", "西式顏文字", "ASCİİ", "kaomoji ASCII", "text faces ASCII",
+    "ASCII text face", "ASCII ASCII", "ASCII emoji de texto"
+  ] {
+    #expect(dictionary.unscopedQuery(query).isEmpty, "\(query)")
+  }
+  for (input, expected) in [
+    ("ASCII dog", "dog"), ("smile ASCII", "smile"), ("ASCII :)", ":)"),
+    ("XD kaomoji", "XD"), ("ASCII 🐶", "🐶"), ("顔文字😂", "😂"), ("猫颜文字", "猫"),
+    ("kaomoji happy tears", "happy tears"), ("ASCII faces ( ͡° ͜ʖ ͡°)", "( ͡° ͜ʖ ͡°)"),
+    ("caritas para copiar y pegar perro", "perro"), ("caritas para copiar y pegar 🐶", "🐶"),
+    ("カオモジ猫", "猫"), ("猫文字臉", "猫"), ("🐶 emoticono", "🐶"), ("ASCII😂", "😂"),
+    ("kaomoji ASCII :)", ":)"), ("ASCII :) kaomoji", ":)"),
+    ("ASCII faces (  ͡°   ͜ʖ  ͡°)", "(  ͡°   ͜ʖ  ͡°)")
+  ] {
+    #expect(dictionary.unscopedQuery(input) == expected, "\(input)")
+  }
+  for query in [
+    "aşçı", "asci", "aşçıları", "ASCIIfoo", ":)", "XD", "happy tears", "🤷", "スマイリー",
+    "すまいりー", "émoticône", "emoticono", "表情符号", "klasyczna buźka", "gumawa ng text face"
+  ] {
+    #expect(dictionary.unscopedQuery(query) == query, "\(query)")
+  }
+}
+
+@Test func filtersKeepTheMeaningAndCaseOfTheSubject() throws {
+  for (locale, filter, phrase) in [
+    ("en", "kaomoji", "face in hands"), ("en", "kaomoji", "face down"),
+    ("en", "ASCII", "classic smiley"), ("de", "ASCII", "süßer Smiley"),
+    ("en", "ASCII", "little halo smiley"), ("en", "ASCII", "screaming emoji"),
+    ("en", "ASCII", "grumpy smiley"), ("en", "ASCII", "congratulations emoji"),
+    ("en", "ASCII", "crying"), ("en", "ASCII", "sleep"), ("de", "ASCII", "cry"),
+    ("en", "ASCII", "sleeping dog"), ("en", "ASCII art", "rose"), ("en", "kaomoji", "umbrella"),
+    ("cs", "ASCII", "Smajlík v tmavých brýlích"), ("nl", "ASCII", "Gezicht verbergen"),
+    ("pl", "ASCII", "Radosna buźka"), ("vi", "Mặt cười ASCII", "Mèo cười")
+  ] {
+    let dictionary = try KaomojiDictionary(locale: locale)
+    let first = filter + " " + phrase
+    let last = phrase + " " + filter
+    #expect(dictionary.unscopedQuery(first) == phrase)
+    #expect(dictionary.unscopedQuery(last) == phrase)
+    let expected = dictionary.search(last, prefix: false).entries
+    #expect(!expected.isEmpty)
+    #expect(dictionary.search(first, prefix: false).entries == expected)
+  }
+  let german = try KaomojiDictionary(locale: "de")
+  for marker in ["", "kaomoji ", "ASCII "] {
+    for word in ["tot", "Tot", "TOT"] {
+      let result = german.search(marker + word)
+      #expect(result.entries.first?.meaning == "dead")
+      #expect(result.isExplicit == !marker.isEmpty)
+    }
+    #expect(german.search(marker + "ToT").entries.first?.text == "ToT")
+  }
+}
+
+@Test func languageAliasesUseTheCanonicalKaomojiCatalog() throws {
+  for (tag, language) in [("tl-PH", "fil"), ("in-ID", "id"), ("zh_TW", "zh-Hant")] {
+    let dictionary = try KaomojiDictionary(locale: tag)
+    #expect(dictionary.locale == language)
+  }
+}
+
+@Test func catalogFiltersPreserveRecognizedPhrasesAndComposeInBothOrders() throws {
+  let dictionary = try KaomojiDictionary()
+  for subject in [
+    "smiley face", "face palm", "face in clouds", "face without mouth", "face with hearts"
+  ] {
+    for query in ["ASCII " + subject, subject + " ASCII", "kaomoji " + subject + " ASCII"] {
+      #expect(dictionary.unscopedQuery(query) == subject, "\(query)")
+      #expect(
+        dictionary.search(query).entries == dictionary.search(subject + " ASCII").entries,
+        "\(query)")
+    }
+  }
+  for query in ["text smiley face", "Japanese smiley face"] {
+    #expect(dictionary.unscopedQuery(query) == "smiley face", "\(query)")
+  }
+  for query in [
+    "kaomoji ASCII dog", "dog ASCII kaomoji", "ASCII dog kaomoji", "ASCİİ dog", "ASCII\u{85}dog",
+    "ASCII\u{FEFF}dog", "ASCII\u{200B}dog", "ASCII\u{202F}dog"
+  ] {
+    #expect(dictionary.unscopedQuery(query) == "dog", "\(query)")
+    #expect(dictionary.search(query).entries == dictionary.search("ASCII dog").entries, "\(query)")
+  }
+  for query in [
+    "kaomoji ASCII", "ASCII text face", "text faces ASCII", "ASCII ASCII", "ASCII emoji de texto"
+  ] {
+    let result = dictionary.search(query)
+    #expect(result.isExplicit && !result.isCatalog)
+    #expect(result.entries == dictionary.sections.last?.entries, "\(query)")
+  }
+}
+
+@Test func embeddedCatalogWordsPreserveLiteralFacesAndExactLocalizedEmoji() throws {
+  let dictionary = try KaomojiDictionary()
+  for (input, expected) in [
+    ("kaomoji-ASCII", ""), ("ASCII-dog", "dog"), ("dog–ASCII", "dog"),
+    ("kaomoji ?", "?"), ("ASCII !", "!"), ("! ASCII", "!"), ("kaomoji /", "/"),
+    ("kaomoji: 3", "3"), ("3 :kaomoji", "3"), ("kaomoji:3", ":3"), ("kaomoji :3", ":3"),
+    ("kaomoji : 3", "3"), ("3 : kaomoji", "3"), ("kaomoji : ?", "?"), ("ASCII : !", "!"),
+    ("ASCII-face palm", "face palm"), ("kaomoji: dog", "dog"), ("顔文字： 猫", "猫"),
+    ("kaomoji: :dog:", ":dog:"), ("kaomoji :dog:", ":dog:"), ("kaomoji:D", ":D"),
+    ("kaomoji: face palm", "face palm"), ("kaomoji: 😔", "😔"), ("kaomoji: ASCII", ""),
+    ("kaomoji:dog", "dog"), ("顔文字：猫", "猫"), ("kaomoji.dog", "dog"), ("dog (ASCII)", "dog"),
+    ("kaomoji:🐶", "🐶"), ("ASCII-🐶", "🐶"), ("kaomoji:dog:", ":dog:"), ("kaomoji::dog:", ":dog:"),
+    ("世界表情符号日", "世界表情符号日"), ("kaomoji: 世界表情符號日", "世界表情符號日"),
+    ("ASCII :-)", ":-)"), ("kaomoji -ㅅ-", "-ㅅ-"), ("表情符號", "表情符號"),
+    ("ASCII emoticones y emociones", "emoticones y emociones"),
+    ("gumawa ng text face kaomoji", "gumawa ng text face"), ("sad ASCII cat", "sad cat"),
+    ("happy ascii dog", "happy dog"), ("bear emoticon face", "bear face")
+  ] {
+    #expect(dictionary.unscopedQuery(input) == expected, "\(input)")
+    #expect(dictionary.search(input).isExplicit, "\(input)")
+  }
+  #expect(dictionary.search("happy ascii dog").entries.first?.text == "U^.^U")
+  #expect(dictionary.search("hug with ascii heart").entries.first?.text == "(っ^_^)っ <3")
+  #expect(dictionary.search("ASCII-dog").entries == dictionary.search("ASCII dog").entries)
+  #expect(dictionary.search("kaomoji:🐶").entries == dictionary.search("kaomoji 🐶").entries)
+  for entry in dictionary.entries {
+    let query = "kaomoji:" + entry.text
+    #expect(dictionary.unscopedQuery(query) == entry.text, "\(query)")
+    #expect(dictionary.search(query).entries.first == entry, "\(query)")
+  }
+  for query in ["ASCIIfoo🙂", "kaomojiword🙂", "ASCIIfoo猫"] {
+    #expect(dictionary.unscopedQuery(query) == query)
+    #expect(!dictionary.search(query).isExplicit)
+  }
+}
+
 @Test func kaomojiBrowseAndSearchPreserveTheExactText() throws {
   let dictionary = try KaomojiDictionary()
   let entries = dictionary.sections.flatMap(\.entries)
@@ -76,6 +219,17 @@ import Testing
 
 @Test func kaomojiFiltersApplyToBothDirectAndRelatedMatches() throws {
   let dictionary = try KaomojiDictionary()
+  let dogs = dictionary.search("ASCII dog").entries
+  for marker in [
+    "(ASCII)", "[ASCII]", "“ASCII”", "ASCII!", "ASCII art", "ASCII style faces",
+    "Japanese ASCII art"
+  ] {
+    #expect(dictionary.search(marker).entries == dictionary.sections.last?.entries, "\(marker)")
+    for query in [marker + " dog", "dog " + marker] {
+      #expect(dictionary.unscopedQuery(query) == "dog", "\(query)")
+      #expect(dictionary.search(query).entries == dogs, "\(query)")
+    }
+  }
   for query in ["ASCII smiley face", "text smiley face", "Japanese smiley face"] {
     #expect(dictionary.search(query).entries.first?.meaning == "smile")
   }

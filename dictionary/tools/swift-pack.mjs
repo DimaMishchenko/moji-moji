@@ -102,9 +102,12 @@ function writer() {
 }
 
 function kaomoji(pack) {
-  const { byte, short, text, texts, list, ids, index, phrasings, finish } = writer()
+  const { byte, short, text, texts, list, map, ids, index, phrasings, finish } = writer()
   texts(pack.keys)
   texts(pack.restricted)
+  text(pack.catalogSymbol)
+  map(pack.markers, short)
+  texts(pack.sharedTerms)
   list(Object.entries(pack.labels), ([locale, names]) => {
     text(locale)
     texts(names)

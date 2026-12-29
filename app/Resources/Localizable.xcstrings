@@ -22438,6 +22438,148 @@
         }
       }
     },
+    "Couldn’t load kaomoji" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر تحميل الكاوموجي"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কাওমোজি লোড করা যায়নি"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaomoji se nepodařilo načíst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaomoji konnten nicht geladen werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load kaomoji"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido cargar los kaomojis"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi ma-load ang mga kaomoji"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les kaomojis"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "काओमोजी लोड नहीं हो सके"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat memuat kaomoji"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare i kaomoji"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顔文字を読み込めませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카오모지를 불러올 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaomoji kunnen niet worden geladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można wczytać kaomoji"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar os kaomojis"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить каомодзи"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โหลดคาโอโมจิไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaomojiler yüklenemedi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося завантажити каомодзі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể tải kaomoji"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入颜文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入顏文字"
+          }
+        }
+      }
+    },
     "Couldn’t load models." : {
       "localizations" : {
         "ar" : {
@@ -63491,144 +63633,144 @@
         }
       }
     },
-    "Show text faces like (ツ) when browsing and searching." : {
+    "Show text faces like %@ when browsing and searching." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عرض وجوه نصية مثل ⁦(ツ)⁩ عند التصفح والبحث."
+            "value" : "عرض وجوه نصية مثل %@ عند التصفح والبحث."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ব্রাউজ বা অনুসন্ধান করার সময় (ツ)-এর মতো লেখা দিয়ে তৈরি মুখ দেখান।"
+            "value" : "ব্রাউজ বা অনুসন্ধান করার সময় %@-এর মতো লেখা দিয়ে তৈরি মুখ দেখান।"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Při procházení a hledání zobrazovat textové obličeje jako (ツ)."
+            "value" : "Při procházení a hledání zobrazovat textové obličeje jako %@."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeige beim Stöbern und Suchen Gesichter aus Schriftzeichen wie (ツ) an."
+            "value" : "Zeige beim Stöbern und Suchen Gesichter aus Schriftzeichen wie %@ an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show text faces like (ツ) when browsing and searching."
+            "value" : "Show text faces like %@ when browsing and searching."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra caras hechas con texto como (ツ) al explorar y buscar."
+            "value" : "Muestra caras hechas con texto como %@ al explorar y buscar."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ipakita ang mga mukhang gawa sa teksto gaya ng (ツ) kapag nagba-browse at naghahanap."
+            "value" : "Ipakita ang mga mukhang gawa sa teksto gaya ng %@ kapag nagba-browse at naghahanap."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les visages composés de caractères comme (ツ) dans les catégories et les résultats de recherche."
+            "value" : "Afficher les visages composés de caractères comme %@ dans les catégories et les résultats de recherche."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ब्राउज़ करते और खोजते समय अक्षरों से बने चेहरे जैसे (ツ) दिखाएँ।"
+            "value" : "ब्राउज़ करते और खोजते समय अक्षरों से बने चेहरे जैसे %@ दिखाएँ।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tampilkan wajah dari karakter teks seperti (ツ) saat menelusuri dan mencari."
+            "value" : "Tampilkan wajah dari karakter teks seperti %@ saat menelusuri dan mencari."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra le faccine di testo come (ツ) nelle categorie e nei risultati di ricerca."
+            "value" : "Mostra le faccine di testo come %@ nelle categorie e nei risultati di ricerca."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "カテゴリや検索結果に (ツ) などの顔文字を表示します。"
+            "value" : "カテゴリや検索結果に %@ などの顔文字を表示します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "둘러보거나 검색할 때 (ツ) 같은 문자 이모티콘을 표시합니다."
+            "value" : "둘러보거나 검색할 때 %@ 같은 문자 이모티콘을 표시합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toon gezichtjes van tekst zoals (ツ) bij het bladeren en zoeken."
+            "value" : "Toon gezichtjes van tekst zoals %@ bij het bladeren en zoeken."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokazuj buźki złożone ze znaków, takie jak (ツ), podczas przeglądania i wyszukiwania."
+            "value" : "Pokazuj buźki złożone ze znaków, takie jak %@, podczas przeglądania i wyszukiwania."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostre rostos feitos com caracteres como (ツ) ao navegar e pesquisar."
+            "value" : "Mostre rostos feitos com caracteres como %@ ao navegar e pesquisar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать рожицы из символов, например (ツ), в категориях и результатах поиска."
+            "value" : "Показывать рожицы из символов, например %@, в категориях и результатах поиска."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงใบหน้าที่สร้างจากตัวอักษร เช่น (ツ) เมื่อเรียกดูและค้นหา"
+            "value" : "แสดงใบหน้าที่สร้างจากตัวอักษร เช่น %@ เมื่อเรียกดูและค้นหา"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Göz atarken ve arama yaparken (ツ) gibi karakterlerden oluşan yüzleri göster."
+            "value" : "Göz atarken ve arama yaparken %@ gibi karakterlerden oluşan yüzleri göster."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показувати обличчя із символів, як-от (ツ), у категоріях і результатах пошуку."
+            "value" : "Показувати обличчя із символів, як-от %@, у категоріях і результатах пошуку."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiển thị khuôn mặt tạo từ ký tự như (ツ) khi duyệt và tìm kiếm."
+            "value" : "Hiển thị khuôn mặt tạo từ ký tự như %@ khi duyệt và tìm kiếm."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "浏览和搜索时显示 (ツ) 等颜文字。"
+            "value" : "浏览和搜索时显示 %@ 等颜文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "瀏覽和搜尋時顯示 (ツ) 等顏文字。"
+            "value" : "瀏覽和搜尋時顯示 %@ 等顏文字。"
           }
         }
       }

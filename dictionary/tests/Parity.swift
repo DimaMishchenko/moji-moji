@@ -18,6 +18,7 @@ struct FaceResults: Decodable {
   let texts: [String]
   let isCatalog: Bool
   let isExplicit: Bool
+  let unscopedQuery: String
 }
 
 let languages = CommandLine.arguments.dropFirst()
@@ -31,6 +32,11 @@ while let line = readLine() {
   let probe = try decoder.decode(Probe.self, from: Data(line.utf8))
   if let expected = probe.kaomoji {
     if faces == nil { faces = try KaomojiDictionary(locale: locale) }
+    let subject = faces?.unscopedQuery(probe.query)
+    guard subject?.utf8.elementsEqual(expected.unscopedQuery.utf8) == true else {
+      print(locale, probe.query, "expected subject", expected.unscopedQuery, "got", subject ?? "")
+      exit(1)
+    }
     let result = faces?
       .search(
         probe.query, prefix: probe.prefix ?? true, includeSensitive: probe.includeSensitive ?? true)

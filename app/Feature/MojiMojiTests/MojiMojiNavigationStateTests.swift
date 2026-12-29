@@ -84,11 +84,8 @@ import Testing
   }
 
   @Test func kaomojiRowsPreserveRankingAndMapEachItemToItsVisualRow() {
-    let saved = face("ಠ_ಠ")
-    let matches = [
-      face("T_T"), face("(╯°□°）╯︵ ┻━┻", wide: true), face("(^_^)"), face("(づ｡◕‿‿◕｡)づ"),
-      face("┬─┬ノ( º _ ºノ)", wide: true), face("¯\\_(ツ)_/¯")
-    ]
+    let saved = face("T_T")
+    let matches = [#"¯\_(ツ)_/¯"#, "ಠ_ಠ", "(⌐■_■)", "( ͡° ͜ʖ ͡°)", "(╯°□°）╯︵ ┻━┻"].map(face)
     let layout = MojiMojiNavigationLayout(
       sections: [
         .init(id: "flags", title: "", items: makeItems(7)),
@@ -98,7 +95,7 @@ import Testing
     #expect(layout.firstKaomoji == saved)
     let rows = layout.rows(in: "kaomoji")
     #expect(rows.flatMap(\.items) == matches)
-    #expect(rows.map(\.columnCount) == [1, 1, 2, 1, 1])
+    #expect(rows.map { $0.items.count } == [3, 2])
     for (index, row) in rows.enumerated() {
       #expect(row.id == .init(section: "kaomoji", index: index))
       for item in row.items {
@@ -108,16 +105,57 @@ import Testing
     }
   }
 
+  @Test func compactRowsFitSixShortFacesAndBalanceAnOtherwiseIsolatedLastFace() {
+    let faces = [":)", ";)", "XD", ":P", ":(", "<3", ":-)"].map(face)
+    for (count, expected) in [(6, [6]), (7, [4, 3])] {
+      let items = Array(faces.prefix(count))
+      let layout = MojiMojiNavigationLayout(
+        sections: [.init(id: "kaomoji:ascii", title: "", items: items)], columnCount: 6)
+      #expect(layout.rows.map { $0.items.count } == expected)
+      #expect(layout.items == items)
+      for row in layout.rows {
+        #expect(row.columns.count == row.items.count)
+        #expect(row.columns.first?.lowerBound == 0)
+        #expect(row.columns.last?.upperBound == 1)
+      }
+    }
+  }
+
+  @Test func verticalMovementFollowsTheSelectedFaceWhenFavoritesReflow() throws {
+    let favorites = [":)", ";)", "XD", ":P", ":(", "<3", ":-)"].map(face)
+    let recents = [";-)", ":')", ":-P", ":-(", "<33", ":D"].map(face)
+    func layout(_ saved: [MojiMojiItem]) -> MojiMojiNavigationLayout {
+      MojiMojiNavigationLayout(
+        sections: [
+          .init(id: "kaomoji:favorites", title: "", items: saved),
+          .init(id: "kaomoji:recent", title: "", items: recents)
+        ], columnCount: 6)
+    }
+    let before = layout(favorites)
+    let after = layout(Array(favorites.dropLast()))
+    var state = MojiMojiNavigationState()
+    state.selectItemID(favorites[0].id)
+    _ = state.move(.down, in: before)
+    try #require(state.selectedItemID == favorites[4].id)
+    state.clampSelection(in: after)
+    #expect(state.selectedItemID == favorites[4].id)
+    _ = state.move(.down, in: after)
+    #expect(state.selectedItemID == recents[4].id)
+    _ = state.move(.up, in: after)
+    #expect(state.selectedItemID == favorites[4].id)
+  }
+
   @Test(arguments: 0..<6)
   func arrowsPreserveHorizontalPositionAcrossTextAndEmojiRows(column: Int) {
     let flags = makeItems(6)
     let pair = [face("(⌒▽⌒)"), face("(＾▽＾)")]
-    let wide = face("(╯°□°）╯︵ ┻━┻", wide: true)
+    let wide = face("(╯°□°）╯︵ ┻━┻")
     let next = [face("(T_T)"), face("(>_<)")]
     let layout = MojiMojiNavigationLayout(
       sections: [
         .init(id: "flags", title: "", items: flags),
-        .init(id: "kaomoji", title: "", items: pair + [wide]),
+        .init(id: "kaomoji", title: "", items: pair),
+        .init(id: "kaomoji:flips", title: "", items: [wide]),
         .init(id: "kaomoji:sad", title: "", items: next)
       ], columnCount: 6)
     var state = MojiMojiNavigationState()
@@ -131,6 +169,7 @@ import Testing
       #expect(moved)
       #expect(state.selectedItemID == expected.id)
       #expect(state.resolvedSelection(in: layout) == expected.selection)
+      state.clampSelection(in: layout)
       if expected.id == wide.id {
         let blocked = state.move(side == 0 ? .left : .right, in: layout)
         #expect(!blocked)
@@ -142,31 +181,53 @@ import Testing
     #expect(state.selectedItemID == flags[side == 0 ? 4 : 1].id)
   }
 
-  @Test func kaomojiHitTargetsMatchSelectionAndMirrorWithoutChangingTheText() {
+  @Test func arrowsFollowTheVisibleBoundsOfUnequalButtons() throws {
+    let flags = makeItems(6)
+    let faces = [":)", "(╯°□°）╯︵ ┻━┻", ":("].map(face)
     let layout = MojiMojiNavigationLayout(
       sections: [
-        .init(
-          id: "kaomoji", title: "",
-          items: [face("ಠ_ಠ"), face("T_T"), face("(╯°□°）╯︵ ┻━┻", wide: true)])
+        .init(id: "flags", title: "", items: flags),
+        .init(id: "kaomoji", title: "", items: faces)
       ], columnCount: 6)
-    let pair = layout.rows[0]
-    let wide = layout.rows[1]
+    try #require(layout.rows.count == 2)
+    var state = MojiMojiNavigationState()
+    for (flag, target) in zip(flags, [0, 1, 1, 1, 1, 2]) {
+      state.selectItemID(flag.id)
+      let down = state.move(.down, in: layout)
+      #expect(down)
+      #expect(state.resolvedSelection(in: layout) == faces[target].selection)
+      let up = state.move(.up, in: layout)
+      #expect(up)
+      #expect(state.selectedItemID == flag.id)
+    }
+  }
+
+  @Test func kaomojiHitTargetsMatchSelectionAndMirrorWithoutChangingTheText() throws {
+    let faces = [face("T_T"), face("(╯°□°）╯︵ ┻━┻")]
+    let layout = MojiMojiNavigationLayout(
+      sections: [.init(id: "kaomoji", title: "", items: faces)], columnCount: 6)
+    let pair = try #require(layout.rows.first)
+    try #require(pair.items.count == 2)
     let bounds = CGRect(x: 0, y: 0, width: EmojiPickerMetrics.contentWidth, height: pair.height)
     let inset = EmojiPickerMetrics.gridHorizontalInset
-    #expect(pair.height == 36)
-    #expect(pair.spacing == 6)
-    for rtl in [true, false] {
-      for selected in [true, false] {
-        let left = pair.frame(
-          for: rtl ? 1 : 0, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
-        let right = pair.frame(
-          for: rtl ? 0 : 1, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
-        let full = wide.frame(
-          for: 0, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
-        #expect(left == CGRect(x: 11, y: 0, width: 146, height: 36))
-        #expect(right == CGRect(x: 163, y: 0, width: 146, height: 36))
-        #expect(full == left.union(right))
-      }
+    #expect(EmojiPickerMetrics.kaomojiFontSize == 16)
+    #expect(pair.height == 32)
+    #expect(pair.spacing == 4)
+    func rect(_ index: Int, rtl: Bool = false, selected: Bool = false) -> CGRect {
+      pair.frame(for: index, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
+    }
+    #expect(rect(0).width < rect(1).width)
+    #expect(rect(0).minX == 10)
+    #expect(rect(1).minX - rect(0).maxX == pair.spacing)
+    #expect(rect(1).maxX == 310)
+    for column in faces.indices {
+      let normal = rect(column)
+      #expect(normal == rect(column, selected: true))
+      #expect(normal.width >= faces[column].kaomojiWidth + 2 * EmojiPickerMetrics.kaomojiTextInset)
+      let mirrored = rect(column, rtl: true)
+      #expect(mirrored.width == normal.width)
+      #expect(abs(mirrored.minX - (bounds.width - normal.maxX)) < 0.001)
+      #expect(mirrored == rect(column, rtl: true, selected: true))
     }
   }
 
@@ -281,10 +342,9 @@ import Testing
   }
 }
 
-private func face(_ value: String, wide: Bool = false) -> MojiMojiItem {
+private func face(_ value: String) -> MojiMojiItem {
   let selection = EmojiSelection(kaomoji: value)
-  return MojiMojiItem(
-    id: selection.id, selection: selection, accessibilityLabel: value, isWide: wide)
+  return MojiMojiItem(id: selection.id, selection: selection, accessibilityLabel: value)
 }
 
 private func makeItems(_ count: Int) -> [MojiMojiItem] {

@@ -100,6 +100,13 @@ struct MojiMojiSettingsView: View {
     { _ in refreshSystemSettings() }
   }
 
+  private var kaomojiHelp: Text {
+    guard let symbol = EmojiSearchStore.shared.kaomoji?.dictionary.catalogSymbol else {
+      return Text("Show kaomoji")
+    }
+    return Text("Show text faces like \(symbol) when browsing and searching.")
+  }
+
   private var generalSettings: some View {
     Form {
       Section {
@@ -134,7 +141,7 @@ struct MojiMojiSettingsView: View {
             "Open the picker with your selection. Cloud providers can receive the text and edits."
           )
         Toggle("Show kaomoji", isOn: $settings.showKaomoji)
-          .help("Show text faces like (ツ) when browsing and searching.")
+          .help(kaomojiHelp)
         Picker("Default skin tone", selection: $settings.defaultSkinTone) {
           ForEach(DefaultSkinTone.allCases) { tone in
             Text(tone.hand).tag(tone).accessibilityLabel(tone.label)

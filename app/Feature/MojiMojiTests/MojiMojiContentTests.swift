@@ -237,6 +237,7 @@ import Testing
         ["favorites", "recent"] + search.catalog.sections.map(\.id)
         + ["kaomoji:favorites", "kaomoji:recent"] + catalog.sections.map(\.id)
       #expect(browse.sections.map(\.id) == ids)
+      #expect(browse.categories.last?.symbolName == catalog.dictionary.catalogSymbol)
       #expect(browse.sections.prefix(2).flatMap(\.items).map(\.selection) == [emoji, emoji])
       let layout = browse.navigationLayout
       let favorite = try #require(layout.firstKaomoji)
@@ -258,8 +259,9 @@ import Testing
     }
   }
 
-  @Test func hidingKaomojiRemovesTheShortcutAndFacesButPreservesSavedItems() throws {
+  @Test func disablingKaomojiRemovesTheShortcutAndFacesButPreservesSavedItems() throws {
     let search = try installedSearch()
+    let disabled = try EmojiSearchStore(dictionary: Self.english.get(), showKaomoji: false)
     try withStore { store in
       let face = EmojiSelection(kaomoji: "ಠ_ಠ")
       let emoji = EmojiSelection(emoji: "🐙")
@@ -267,44 +269,57 @@ import Testing
         try #require(store.toggleFavorite(selection))
         store.record(selection)
       }
-      func content(_ query: String, showKaomoji: Bool) -> MojiMojiContent {
-        MojiMojiContent(
-          query: query, searchStore: search, usageStore: store, showKaomoji: showKaomoji)
-      }
       for query in ["", "shrug", "kaomoji", "ASCII smile", face.value] {
-        let visible = content(query, showKaomoji: true)
-        let hidden = content(query, showKaomoji: false)
+        let visible = MojiMojiContent(query: query, searchStore: search, usageStore: store)
+        let hidden = MojiMojiContent(query: query, searchStore: disabled, usageStore: store)
         #expect(visible.navigationLayout.firstKaomoji != nil)
         #expect(hidden.navigationLayout.firstKaomoji == nil)
         #expect(!hidden.categories.contains { $0.id == "kaomoji" })
         #expect(!hidden.sections.contains { $0.id.hasPrefix("kaomoji") })
-        #expect(
-          hidden.navigationLayout.items
-            == visible.navigationLayout.items.filter {
-              !$0.selection.isKaomoji
-            })
+        if query.isEmpty {
+          #expect(
+            hidden.navigationLayout.items
+              == visible.navigationLayout.items.filter { !$0.selection.isKaomoji })
+        }
       }
-      let restored = content("", showKaomoji: true)
+      let restored = MojiMojiContent(query: "", searchStore: search, usageStore: store)
       #expect(restored.navigationLayout.firstKaomoji?.id == "favorites:\(face.id)")
       #expect(restored.source(for: "recent:\(face.id)") == .recents)
       #expect(restored.sections.prefix(2).flatMap(\.items).map(\.selection) == [emoji, emoji])
     }
   }
 
-  @Test func hidingKaomojiKeepsExplicitFaceQueriesOffline() throws {
-    let search = try installedSearch()
+  @Test func disabledKaomojiUsesOrdinaryDictionaryRankingAndProviderRouting() throws {
+    let dictionary = try Self.english.get()
+    let search = EmojiSearchStore(
+      dictionary: dictionary,
+      catalog: EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] }),
+      showKaomoji: false)
+    let providers = Set(EmojiSearchProvider.allCases)
     try withStore { store in
-      func hidden(_ query: String) -> MojiMojiContent {
-        MojiMojiContent(
-          query: query, searchStore: search, usageStore: store, showKaomoji: false,
-          enabledSearchProviders: [.openAI])
+      for query in [
+        "shrug", "kaomoji", "ASCII", "ASCII smile", "kaomoji: dog", "happy ascii dog",
+        "face palm ASCII", "🐶 ASCII", "スマイリー", "顔文字", "表情符号", "XD", ":)", "ಠ_ಠ", "🐶", "U+1F600",
+        ":-))", ":)))", ":’(", "¯_(ツ)_/¯", "ASCII CAN", "⌘", "U+2318"
+      ] {
+        let expected = dictionary.search(query, options: .init(limit: EmojiSearchStore.resultLimit))
+          .filter { match in
+            if match.isSymbol { return search.catalog.supportsSymbol(match.emoji) }
+            return match.group != "Component" && EmojiBrowserCatalog.supports(match.emoji)
+          }
+        let selections = expected.map {
+          $0.isSymbol ? EmojiSelection(symbol: $0.emoji) : EmojiSelection(emoji: $0.emoji)
+        }
+        let literal = expected.first?.kind == "emoji" || expected.first?.kind == "textSymbol"
+        let route = EmojiSearchRoute(enabled: providers, query: query)
+        let content = MojiMojiContent(
+          query: query, searchStore: search, usageStore: store,
+          enabledSearchProviders: route.providers)
+        let visible = content.navigationLayout.items.map(\.selection)
+        #expect(visible == selections, "\(query)")
+        #expect(content.providersToRequest == (literal ? [] : route.providers), "\(query)")
       }
-      for query in [#"¯\_(ツ)_/¯"#, "kaomoji", "ASCII smile", ":)"] {
-        let content = hidden(query)
-        #expect(content.providersToRequest.isEmpty)
-        #expect(content.navigationLayout.firstKaomoji == nil)
-      }
-      #expect(hidden("shrug").providersToRequest == [.openAI])
+      #expect(search.kaomoji == nil)
     }
   }
 
@@ -378,6 +393,117 @@ import Testing
       #expect(all.providersToRequest.isEmpty)
       #expect(all.sections.suffix(catalog.sections.count).map(\.id) == catalog.sections.map(\.id))
       #expect(all.navigationLayout.firstKaomoji?.selection.value == shrug)
+    }
+  }
+
+  @Test func faceFiltersKeepTheSubjectAndAvoidUnrelatedMultilingualEmoji() async throws {
+    let search = EmojiSearchStore(
+      catalog: EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] }))
+    search.prepare(preferred: ["en"])
+    let enabled = Set(EmojiSearchProvider.allCases)
+    try withStore { store in
+      let loading = MojiMojiContent(
+        query: "ASCII", searchStore: search, usageStore: store, enabledSearchProviders: enabled)
+      #expect(loading.providersToRequest.isEmpty)
+    }
+    for query in ["aşçı", "asci", "aşçılar"] {
+      await search.prepareResults(for: query)
+      #expect(search.results(for: query).matches.first?.emoji == "🧑‍🍳", "\(query)")
+    }
+    for query in [
+      "ASCII", "aScIi", "ＡＳＣＩＩ", "ASCİİ", "ASCII faces", "顔文字", "kaomoji",
+      "kaomoji ASCII", "text faces ASCII", "ASCII text face", "ASCII ASCII", "kaomoji-ASCII"
+    ] {
+      await search.prepareResults(for: query)
+      try withStore { store in
+        let content = MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, enabledSearchProviders: enabled)
+        #expect(!content.isPreparing)
+        #expect(content.providersToRequest.isEmpty)
+        let layout = content.navigationLayout
+        #expect(layout.firstItem?.selection.isKaomoji == true, "\(query)")
+        #expect(layout.items.allSatisfy { $0.selection.isKaomoji }, "\(query)")
+      }
+    }
+    for (query, subject) in [
+      ("ASCII dog", "dog"), ("🐶 ASCII", "🐶"), ("ASCII :)", ":)"), ("XD kaomoji", "XD"),
+      ("kaomoji ASCII dog", "dog"), ("dog ASCII kaomoji", "dog"), ("ASCII :) kaomoji", ":)"),
+      ("caritas para copiar y pegar perro", "perro"), ("ASCII-dog", "dog"),
+      ("happy ascii dog", "happy dog"), ("kaomoji: dog", "dog"), ("kaomoji: :dog:", ":dog:"),
+      ("bear emoticon face", "bear face"), ("kaomoji: :)", ":)"), ("kaomoji: 🐶", "🐶"),
+      ("kaomoji: face palm", "face palm"), ("kaomoji:🐶", "🐶"), ("ASCII-🐶", "🐶"),
+      ("kaomoji:(⌐■_■)", "(⌐■_■)"), ("kaomoji:dog:", ":dog:")
+    ] {
+      await search.prepareResults(for: query)
+      let expected = try #require(search.results(for: subject).matches.first?.emoji)
+      try withStore { store in
+        let content = MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, enabledSearchProviders: enabled)
+        #expect(!content.isPreparing)
+        #expect(content.providersToRequest.isEmpty)
+        let layout = content.navigationLayout
+        #expect(layout.firstItem?.selection.value == expected, "\(query)")
+        #expect(layout.firstKaomoji != nil, "\(query)")
+        #expect(!layout.items.contains { ["🔪", "🧑‍🍳"].contains($0.selection.value) })
+      }
+    }
+    await search.prepareResults(for: "kaomoji horny")
+    #expect(!search.results(for: "kaomoji horny").matches.contains { $0.kind == "sensitive" })
+  }
+
+  @Test func catalogFiltersPreserveOverlappingEmojiPhrases() async throws {
+    let search = EmojiSearchStore(
+      catalog: EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] }))
+    search.prepare(preferred: ["en"])
+    for (query, expected) in [
+      ("ASCII smiley face", "😀"), ("text smiley face", "😀"), ("Japanese smiley face", "😀"),
+      ("ASCII face palm", "🤦"), ("text face palm", "🤦"), ("kaomoji face palm", "🤦"),
+      ("face palm ASCII", "🤦"), ("kaomoji face in clouds", "😶‍🌫️"), ("ASCII face in clouds", "😶‍🌫️"),
+      ("kaomoji face in hands", "🤦"), ("kaomoji face down", "😔"), ("face down kaomoji", "😔"),
+      ("kaomoji ?", "❓"), ("ASCII !", "❗"), ("kaomoji: 3", "3️⃣"),
+      ("kaomoji : 3", "3️⃣"), ("kaomoji : ?", "❓"), ("classic smiley ASCII", "😀"),
+      ("ASCII face without mouth", "😶"), ("face without mouth ASCII", "😶"),
+      ("ASCII face with tongue", "😛"), ("kaomoji face with thermometer", "🤒"),
+      ("ASCII face with hearts", "🥰"), ("ASCII face palm kaomoji", "🤦")
+    ] {
+      await search.prepareResults(for: query)
+      #expect(search.results(for: query).matches.first?.emoji == expected, "\(query)")
+    }
+  }
+
+  @Test func catalogAliasesKeepExactLocalizedEmojiWhenKaomojiAreEnabled() async throws {
+    let search = EmojiSearchStore(
+      catalog: EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] }))
+    search.prepare(preferred: ["en"])
+    for (query, expected) in [
+      ("スマイリー", "☺️"), ("すまいりー", "☺️"), ("emoticono", "☺️"), ("émoticône", "😂"),
+      ("klasyczna buźka", "☺️"), ("表情符号", "🥲"), ("gumawa ng text face", "🔣"),
+      ("emoticones y emociones", "🥹"), ("행성 이모티콘", "🪐"), ("表情符號", "🥲"),
+      ("ASCII emoticones y emociones", "🥹"), ("gumawa ng text face kaomoji", "🔣"),
+      ("世界表情符号日", "📅"), ("kaomoji: 世界表情符號日", "📅"), ("kaomoji: 😔", "😔")
+    ] {
+      await search.prepareResults(for: query)
+      try withStore { store in
+        let content = MojiMojiContent(
+          query: query, searchStore: search, usageStore: store,
+          enabledSearchProviders: Set(EmojiSearchProvider.allCases))
+        #expect(!content.isPreparing, "\(query)")
+        #expect(content.providersToRequest.isEmpty, "\(query)")
+        #expect(
+          content.navigationLayout.firstItem?.selection == EmojiSelection(emoji: expected),
+          "\(query)")
+      }
+    }
+  }
+
+  @Test func kaomojiFiltersPreserveExactSymbolQueries() throws {
+    let search = try installedSearch()
+    try withStore { usage in
+      for (query, symbol) in [("ASCII CAN", "␘"), ("ASCII US", "␟"), ("ASCII ESC", "␛")] {
+        let result = MojiMojiContent(query: query, searchStore: search, usageStore: usage)
+        let visible = result.navigationLayout.items.map(\.selection)
+        #expect(visible == [EmojiSelection(symbol: symbol)], "\(query)")
+      }
     }
   }
 

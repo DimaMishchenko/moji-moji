@@ -16,20 +16,19 @@ struct MojiMojiNavigationState: Equatable, Sendable {
   mutating func update(for content: MojiMojiContent, newQuery: Bool, navigating: Bool) {
     let layout = content.navigationLayout
     if newQuery || navigating { waitingForLocalResult = false }
-    let keepsSelection = !newQuery && (navigating || preservesTarget)
-    if keepsSelection {
+    if !newQuery && (navigating || preservesTarget) {
       clampSelection(in: layout)
+      preservesTarget = selectedItemID != nil
     } else {
-      selectItemID(defaultItem(in: layout)?.id)
+      let item = defaultItem(in: layout)
+      selectItemID(item?.id, preserve: !content.isPreparing && item?.selection.isKaomoji == false)
     }
-    preservesTarget =
-      selectedItemID != nil
-      && (keepsSelection || !content.isPreparing)
   }
 
-  mutating func selectItemID(_ selectedItemID: String?) {
+  mutating func selectItemID(_ selectedItemID: String?, preserve: Bool = true) {
     self.selectedItemID = selectedItemID
     horizontalPosition = nil
+    preservesTarget = preserve && selectedItemID != nil
   }
 
   mutating func resetSelection(in layout: MojiMojiNavigationLayout) {
@@ -44,7 +43,14 @@ struct MojiMojiNavigationState: Equatable, Sendable {
   }
 
   mutating func clampSelection(in layout: MojiMojiNavigationLayout) {
-    guard layout.position(of: selectedItemID) == nil else { return }
+    if let current = layout.position(of: selectedItemID) {
+      if let horizontalPosition,
+        layout.rows[current.row].item(nearest: horizontalPosition).id != selectedItemID
+      {
+        self.horizontalPosition = nil
+      }
+      return
+    }
     if let selectedItemID,
       let section = ["favorites", "recent"]
         .first(where: {
@@ -82,6 +88,7 @@ struct MojiMojiNavigationState: Equatable, Sendable {
       next = layout.rows[index].item(nearest: position)
     }
     selectedItemID = next.id
+    preservesTarget = true
     return true
   }
 
@@ -118,12 +125,13 @@ struct MojiMojiNavigationLayout: Equatable, Sendable {
   struct Row: Identifiable, Equatable, Sendable {
     let id: RowID
     let items: ArraySlice<MojiMojiItem>
-    let columnCount: Int
+    let columns: [ClosedRange<CGFloat>]
 
     var isKaomoji: Bool { items.first?.selection.isKaomoji == true }
 
     func center(of column: Int) -> CGFloat {
-      (CGFloat(column) + 0.5) / CGFloat(columnCount)
+      let slot = columns[column]
+      return (slot.lowerBound + slot.upperBound) / 2
     }
 
     func item(at column: Int) -> MojiMojiItem {
@@ -131,8 +139,8 @@ struct MojiMojiNavigationLayout: Equatable, Sendable {
     }
 
     func item(nearest position: CGFloat) -> MojiMojiItem {
-      let column = Int(ceil(position * CGFloat(columnCount))) - 1
-      return item(at: min(max(column, 0), items.count - 1))
+      let column = columns.firstIndex { position <= $0.upperBound } ?? items.count - 1
+      return item(at: min(column, items.count - 1))
     }
   }
 
@@ -150,25 +158,22 @@ struct MojiMojiNavigationLayout: Equatable, Sendable {
     var rows: [Row] = []
     var ranges: [String: Range<Int>] = [:]
     var positions: [String: Position] = [:]
+    let emojiColumns = (0..<max(0, columnCount))
+      .map { column in
+        (CGFloat(column) / CGFloat(columnCount))...(CGFloat(column + 1) / CGFloat(columnCount))
+      }
     positions.reserveCapacity(sections.reduce(0) { $0 + $1.items.count })
     var firstLocal: MojiMojiItem?
     for section in sections where columnCount > 0 && !section.items.isEmpty {
       let items = section.items
       if section.cloudProvider == nil, firstLocal == nil { firstLocal = items.first }
       let firstRow = rows.count
-      let isKaomoji = items[0].selection.isKaomoji
       var start = 0
       while start < items.endIndex {
-        let columns: Int
-        if isKaomoji {
-          let pair = start + 1 < items.endIndex && !items[start].isWide && !items[start + 1].isWide
-          columns = pair ? 2 : 1
-        } else {
-          columns = columnCount
-        }
-        let end = min(start + columns, items.endIndex)
         let id = RowID(section: section.id, index: rows.count - firstRow)
-        let row = Row(id: id, items: items[start..<end], columnCount: columns)
+        let columns = section.kaomojiRows.isEmpty ? emojiColumns : section.kaomojiRows[id.index]
+        let end = min(start + columns.count, items.endIndex)
+        let row = Row(id: id, items: items[start..<end], columns: columns)
         for (column, item) in row.items.enumerated() {
           positions[item.id] = Position(row: rows.count, column: column)
         }

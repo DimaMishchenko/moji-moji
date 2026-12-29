@@ -12,9 +12,10 @@
 ## Kaomoji
 
 - `KaomojiDictionary(locale:)` and `loadKaomoji(locale)` use one multilingual pack. Keep emoji search and emoticon shortcuts independent.
-- Edit `data/kaomoji/faces.tsv` in display priority order. Columns are exact text, meaning IDs separated with `|` (primary first), browse placement (`face`, `all` for opening classics or `ascii`), width (`pair` or `wide`), source and visual aliases. Preserve intentional spaces, combining marks and character widths. Check rendering at the picker’s 18-point font size.
-- In `concepts.tsv` use the ID, section, English label, related base emoji, keywords, phrases and slang. In `sections.tsv` use the section ID, title and optional aliases. Match the combined row order in every `locales/<locale>.tsv` with ID, localized label and optional aliases.
-- In `frames.tsv` use a language code, introductory phrases and ending phrases. Only include wording that can be removed without changing the intended emotion. Exact meanings take precedence.
+- Edit `data/kaomoji/faces.tsv` in display priority order. Columns are exact text, meaning IDs separated with `|` (primary first), browse placement (`face`, `all` for opening classics or `ascii`), width (`pair` or `wide`), source and visual aliases. Preserve intentional spaces, combining marks and character widths. Check rendering at the picker’s font size defined by `EmojiPickerMetrics.kaomojiFontSize`.
+- In `concepts.tsv` use the ID, section, English label, related base emoji, keywords, phrases and slang. The optional final column lists related emoji whose exact-only colloquial terms apply to this meaning.
+- In `sections.tsv` use the section ID, title and optional aliases. The opening row ends with the picker symbol taken from a face in that section. Match the combined row order in every `locales/<locale>.tsv` with ID, localized label and optional aliases. The compiler checks catalog aliases against exact emoji and text symbol phrases across languages.
+- In `frames.tsv` use a language code, introductory phrases, ending phrases and optional filler words. Only include wording that can be removed without changing the intended emotion. Exact meanings take precedence.
 - Keep each source pinned and credited. The face selection is curated by hand. Refreshing upstream sources verifies the input files and licenses without replacing editorial decisions. Rebuild both packs after changes.
 
 ## Refreshing sources

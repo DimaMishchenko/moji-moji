@@ -2,7 +2,7 @@ import Foundation
 
 private let codepointSyntax = regex(
   #"^(?:U\+)?[0-9A-F]{4,6}(?:[ -](?:U\+)?[0-9A-F]{4,6})*$"#, .caseInsensitive)
-private let codeSyntax = regex(
+let shortcodeSyntax = regex(
   #"^:([a-z0-9_+-]+(?: [a-z0-9_+-]+)*)(:)?(?:(?:[🏻-🏿]{1,2})|:skin[-_]tone[-_]([2-6]):)?$"#,
   .caseInsensitive)
 private let codeWords = regex("^:[a-z]+(?:_[a-z]+)*$")
@@ -53,7 +53,7 @@ extension SearchIndex {
   }
 
   private func shortcode(_ raw: String, _ options: EmojiSearchOptions) -> [EmojiSearchResult] {
-    guard let parsed = codeSyntax.firstMatch(in: raw, range: raw.fullRange) else { return [] }
+    guard let parsed = shortcodeSyntax.firstMatch(in: raw, range: raw.fullRange) else { return [] }
     let input = raw as NSString
     let body = input.substring(with: parsed.range(at: 1)).lowercased()
       .replacingOccurrences(of: " ", with: "_")

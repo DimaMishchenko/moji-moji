@@ -2,7 +2,7 @@ import { contrast } from "./contrast.mjs"
 import { lowerBound, posting, tokenize, retrieve, fuse } from "./retrieval.mjs"
 import { matchFlagDesign, pigments } from "./flags.mjs"
 import { symbolEntries, withSymbols } from "./symbols.mjs"
-import { continuous, correctionCost, exactInput, unspaced, fold, hanForm, localeTag, normalize, notation, numberForms, phraseForms, spelling, unwrap, variations } from "./language.mjs"
+import { continuous, correctionCost, exactInput, unspaced, fold, hanForm, localeTag, normalize, notation, numberForms, phraseForms, shortcodeSyntax, spelling, unwrap, variations } from "./language.mjs"
 
 export { normalize }
 
@@ -1394,7 +1394,7 @@ export class EmojiDictionary {
   }
 
   shortcode(raw, prefix, tone, maxVersion, limit) {
-    const parsed = /^:([a-z0-9_+-]+(?: [a-z0-9_+-]+)*)(:)?(?:(?:[🏻-🏿]{1,2})|:skin[-_]tone[-_]([2-6]):)?$/iu.exec(raw)
+    const parsed = shortcodeSyntax.exec(raw)
     if (!parsed) return []
     const body = parsed[1].toLowerCase().replaceAll(" ", "_")
     const stem = ":" + (body.startsWith("-") ? body : body.replaceAll("-", "_"))

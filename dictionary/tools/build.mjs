@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
@@ -7,7 +7,8 @@ import { catalog, editorialKinds, glyphs, inheritance, languages, locales, readE
 import { wordIndex } from "./relevance.mjs"
 import { textSymbols } from "./symbols.mjs"
 import { notices } from "./bundle.mjs"
-import { kaomojiPack } from "./kaomoji.mjs"
+import { kaomojiPack, overlappingSearchTerms } from "./kaomoji.mjs"
+import { loadPack } from "./load.mjs"
 import { family as familyKey, normalized, profiles } from "./family.mjs"
 import { flagDesign, flagPatterns, languageFields } from "./design.mjs"
 import { packFormat, points } from "../src/dictionary.mjs"
@@ -720,13 +721,22 @@ function build() {
   const stage = mkdtempSync(join(out, ".compile-"))
   try {
     writeFileSync(join(stage, "NOTICES.txt"), notices())
-    for (const locale of selected) {
-      const { pack, descriptions } = byLanguage(locale)
-      const bytes = write(stage, locale, pack)
-      write(stage, locale + ".entries", descriptions)
-      console.log(locale, pack.entries.length, "names,", pack.exact.keys.length, "keys,", Math.round(bytes / 1024), "KiB")
+    function* emojiPacks() {
+      for (const locale of languages) {
+        if (!selected.includes(locale)) {
+          const cached = existsSync(join(out, locale + ".json.gz"))
+          yield cached ? loadPack(locale) : byLanguage(locale).pack
+          continue
+        }
+        const { pack, descriptions } = byLanguage(locale)
+        const bytes = write(stage, locale, pack)
+        write(stage, locale + ".entries", descriptions)
+        console.log(locale, pack.entries.length, "names,", pack.exact.keys.length, "keys,", Math.round(bytes / 1024), "KiB")
+        yield pack
+      }
     }
     const kaomoji = kaomojiPack(locale => phrasings(locale, spelling))
+    kaomoji.sharedTerms = overlappingSearchTerms(kaomoji.markers, emojiPacks())
     write(stage, "kaomoji", kaomoji)
     console.log(kaomoji.faces.length, "kaomoji,", kaomoji.index.keys.length, "lookup keys")
     for (const name of readdirSync(stage)) renameSync(join(stage, name), join(out, name))

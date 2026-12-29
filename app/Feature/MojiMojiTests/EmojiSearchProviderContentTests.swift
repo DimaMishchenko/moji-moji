@@ -1,6 +1,7 @@
 import AppKit
 import EmojiDictionary
 import Foundation
+import Synchronization
 import Testing
 
 @testable import MojiMoji
@@ -49,7 +50,7 @@ import Testing
 
   @Test func cloudExclusivityRequiresAllLocalLanguagesToLoadSuccessfully() async throws {
     let store = EmojiSearchStore(catalog: catalog())
-    store.prepare(preferred: ["fr-CA"])
+    store.prepare(preferred: ["fr-CA"], showKaomoji: false)
     await store.waitUntilPrepared()
     func snapshot(_ usage: EmojiUsageStore) -> MojiMojiContent {
       MojiMojiContent(
@@ -67,10 +68,86 @@ import Testing
     try check(exclusive: nil)
     await store.prepareResults(for: "coff")
     try check(exclusive: false)
-    store.prepare(preferred: ["invalid"])
+    store.prepare(preferred: ["invalid"], showKaomoji: false)
     await store.waitUntilPrepared()
     #expect(store.loadError != nil)
     try check(exclusive: nil)
+  }
+
+  @Test func missingKaomojiKeepsQueriesLocalUntilRetryOrExplicitDisable() async throws {
+    let available = Mutex(false)
+    let search = EmojiSearchStore(catalog: catalog()) { locale in
+      guard available.withLock({ $0 }) else { throw CocoaError(.fileReadCorruptFile) }
+      return try await KaomojiCatalog.load(locale)
+    }
+    search.prepare(preferred: ["en"])
+    await search.waitUntilPrepared()
+    let providers = Set(EmojiSearchProvider.allCases)
+    func check(_ queries: [String], localOnly: Bool) async throws {
+      for query in queries {
+        await search.prepareResults(for: query)
+        try withStore { usage in
+          let content = MojiMojiContent(
+            query: query, searchStore: search, usageStore: usage, enabledSearchProviders: providers,
+            providerResults: [result(.openAI, ["🪁"])])
+          #expect(!content.isPreparing)
+          #expect(content.providersToRequest == (localOnly ? [] : providers), "\(query)")
+          #expect(content.sections.contains { $0.cloudProvider != nil } == !localOnly, "\(query)")
+        }
+      }
+    }
+    let faces = ["ASCII dog", "kaomoji shrug", #"¯\_(ツ)_/¯"#]
+    #expect(search.kaomojiLoadFailed)
+    #expect(search.results(for: "dog").matches.first?.emoji == "🐕")
+    try await check(faces + ["dog"], localOnly: true)
+    search.prepare(preferred: ["en"], showKaomoji: false)
+    #expect(!search.kaomojiLoadFailed)
+    try await check(faces + ["dog"], localOnly: false)
+    search.prepare(preferred: ["en"])
+    await search.waitUntilPrepared()
+    #expect(search.kaomojiLoadFailed)
+    available.withLock { $0 = true }
+    search.reload()
+    await search.waitUntilPrepared()
+    #expect(!search.kaomojiLoadFailed)
+    #expect(search.kaomoji != nil)
+    try await check(faces, localOnly: true)
+    try await check(["dog"], localOnly: false)
+  }
+
+  @Test func missingEmojiDictionaryKeepsUnclassifiedShortcutsLocal() async throws {
+    let search = EmojiSearchStore(catalog: catalog()) { _ in try await KaomojiCatalog.load("en") }
+    search.prepare(preferred: ["invalid"])
+    await search.waitUntilPrepared()
+    #expect(search.loadError != nil && search.dictionary == nil)
+    #expect(search.kaomoji != nil && !search.kaomojiLoadFailed)
+    try withStore { usage in
+      func snapshot(_ query: String) -> MojiMojiContent {
+        MojiMojiContent(
+          query: query, searchStore: search, usageStore: usage, enabledSearchProviders: [.openAI])
+      }
+      #expect(snapshot(":-))").providersToRequest.isEmpty)
+      #expect(snapshot("kaomoji shrug").navigationLayout.firstKaomoji != nil)
+    }
+    search.prepare(preferred: ["en"])
+    await search.waitUntilPrepared()
+    #expect(search.loadError == nil && search.dictionary != nil)
+    #expect(search.results(for: ":-))").matches.first?.kind == "emoticon")
+  }
+
+  @Test func emojiDictionaryEmoticonsStayLocalEvenWithoutAnExactFace() throws {
+    let search = try searchStore()
+    try withStore { usage in
+      for query in [":-))", ":)))", ":’(", "¯_(ツ)_/¯"] {
+        #expect(search.results(for: query).matches.first?.kind == "emoticon")
+        let content = MojiMojiContent(
+          query: query, searchStore: search, usageStore: usage, enabledSearchProviders: [.openAI],
+          providerResults: [result(.openAI, ["🪁"])])
+        #expect(content.providersToRequest.isEmpty, "\(query)")
+        #expect(content.sections.allSatisfy { $0.cloudProvider == nil })
+        #expect(content.navigationLayout.firstLocalItem != nil)
+      }
+    }
   }
 
   @Test func offlineSearchIncludesOnlyEligibleSavedItemsAndSymbols() throws {
@@ -148,16 +225,16 @@ import Testing
       let search = try searchStore()
       @MainActor func snapshot(
         _ providers: Set<EmojiSearchProvider> = [], responses: [EmojiSearchProviderResult] = [],
-        revision: UInt = 1, preparing: Bool = false, showKaomoji: Bool = true
+        preparing: Bool = false
       ) -> MojiMojiContent {
         let key = MojiMojiContent.Cache.Key(
-          query: "coffee", page: 0, indexRevision: revision, preparing: preparing,
-          libraryRevision: usage.revision, showKaomoji: showKaomoji,
+          query: "coffee", page: 0, indexRevision: search.revision, preparing: preparing,
+          libraryRevision: usage.revision,
           providers: providers, responses: responses)
         return cache.snapshot(for: key) {
           MojiMojiContent(
             query: key.query, searchStore: search, usageStore: usage,
-            showKaomoji: key.showKaomoji, enabledSearchProviders: providers,
+            enabledSearchProviders: providers,
             providerResults: responses)
         }
       }
@@ -171,10 +248,6 @@ import Testing
       #expect(answered !== waiting)
       #expect(answered.sections.first?.items.first?.selection.value == "🍵")
       #expect(snapshot([.openAI], responses: responses) === answered)
-      let hidden = snapshot([.openAI], responses: responses, showKaomoji: false)
-      #expect(hidden.sections.map(\.title) == [EmojiSearchProvider.openAI.sourceName, "Emoji"])
-      #expect(hidden.navigationLayout.firstKaomoji == nil)
-      #expect(snapshot([.openAI], responses: responses).navigationLayout.firstKaomoji != nil)
       let disabled = snapshot()
       #expect(disabled.navigationLayout == initial.navigationLayout)
       let sticker = try importImage(into: usage, title: "Coffee sticker")
@@ -183,10 +256,15 @@ import Testing
       #expect(updated !== disabled)
       let loading = snapshot(preparing: true)
       #expect(loading !== updated)
-      let reindexed = snapshot(revision: 2, preparing: true)
-      #expect(reindexed !== loading)
+      let visible = snapshot([.openAI], responses: responses)
+      #expect(visible.navigationLayout.firstKaomoji != nil)
+      search.prepare(preferred: try #require(search.dictionary).languages, showKaomoji: false)
+      let hidden = snapshot([.openAI], responses: responses)
+      #expect(hidden !== visible)
+      #expect(hidden.sections.map(\.title) == [EmojiSearchProvider.openAI.sourceName, "Emoji"])
+      #expect(hidden.navigationLayout.firstKaomoji == nil)
       cache.clear()
-      #expect(snapshot(revision: 2, preparing: true) !== reindexed)
+      #expect(snapshot([.openAI], responses: responses) !== hidden)
     }
   }
 
@@ -367,6 +445,39 @@ import Testing
       #expect(navigation.selectedItemID == local)
       navigation.update(for: complete, newQuery: true, navigating: false)
       #expect(navigation.selectedItemID == local)
+    }
+  }
+
+  @Test func lateEmojiReplacesOnlyAnAutomaticallySelectedFace() throws {
+    try withStore { usage in
+      let store = try searchStore()
+      func snapshot(_ results: [EmojiSearchProviderResult]) -> MojiMojiContent {
+        MojiMojiContent(
+          query: "glomp", searchStore: store, usageStore: usage,
+          enabledSearchProviders: [.openAI, .anthropic], providerResults: results)
+      }
+      let waiting = snapshot([])
+      let answer = result(.anthropic, ["🤗"])
+      let ready = snapshot([answer])
+      let both = snapshot([answer, result(.openAI, ["🫂"])])
+      let face = try #require(waiting.navigationLayout.firstKaomoji)
+      var automatic = MojiMojiNavigationState()
+      automatic.update(for: waiting, newQuery: true, navigating: false)
+      #expect(automatic.selectedItemID == face.id)
+      var explicit = automatic
+      explicit.resetSelection(in: waiting.navigationLayout)
+      var moved = explicit
+      let didMove = moved.move(.right, in: waiting.navigationLayout)
+      #expect(didMove)
+      let second = try #require(moved.resolvedSelection(in: waiting.navigationLayout))
+      for content in [ready, both] {
+        automatic.update(for: content, newQuery: false, navigating: false)
+        explicit.update(for: content, newQuery: false, navigating: true)
+        moved.update(for: content, newQuery: false, navigating: false)
+        #expect(automatic.submit(in: content, navigating: false)?.value == "🤗")
+        #expect(explicit.submit(in: content, navigating: true) == face.selection)
+        #expect(moved.submit(in: content, navigating: false) == second)
+      }
     }
   }
 

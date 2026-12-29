@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum EmojiPickerMetrics {
+nonisolated enum EmojiPickerMetrics {
   static let contentWidth: CGFloat = 320
   static let topBarHeight: CGFloat = 49.5
   static let scrollHeight: CGFloat = 386.5
@@ -15,15 +15,17 @@ enum EmojiPickerMetrics {
   static let columnCount = 6
   static let emojiCellSize: CGFloat = 40
   static let emojiFontSize: CGFloat = 32
-  static let kaomojiFontSize: CGFloat = 18
-  static let kaomojiCellHeight: CGFloat = 36
-  static let kaomojiSpacing: CGFloat = 6
+  static let kaomojiFontSize: CGFloat = 16
+  static let kaomojiCellHeight: CGFloat = 32
+  static let kaomojiMinimumWidth: CGFloat = 44
+  static let kaomojiSpacing: CGFloat = 4
   static let kaomojiCornerRadius: CGFloat = 10
-  static let kaomojiTextInset: CGFloat = 7
+  static let kaomojiTextInset: CGFloat = 6
   static let categoryButtonSize: CGFloat = 24
   static let categorySymbolSize: CGFloat = 14
   static let searchFontSize: CGFloat = 13
   static let gridHorizontalInset: CGFloat = 8
+  static let gridWidth = contentWidth - 2 * gridHorizontalInset
   static let rowSpacing: CGFloat = 4
   static let sectionSpacing: CGFloat = 14
   static let selectionSize = CGSize(width: 56, height: 42)
@@ -59,13 +61,13 @@ extension MojiMojiNavigationLayout.Row {
     for column: Int, in bounds: CGRect, inset: CGFloat, rightToLeft: Bool, selected: Bool
   ) -> CGRect {
     let width = bounds.width - 2 * inset
-    let x =
-      bounds.minX + inset + width * center(of: rightToLeft ? columnCount - 1 - column : column)
+    let center = center(of: column)
+    let x = bounds.minX + inset + width * (rightToLeft ? 1 - center : center)
     let size: CGSize
     if isKaomoji {
-      size = CGSize(
-        width: max(0, width / CGFloat(columnCount) - EmojiPickerMetrics.kaomojiSpacing),
-        height: height)
+      let slot = columns[column]
+      let slotWidth = width * slot.upperBound - width * slot.lowerBound
+      size = CGSize(width: max(0, slotWidth - EmojiPickerMetrics.kaomojiSpacing), height: height)
     } else if selected {
       size = EmojiPickerMetrics.selectionSize
     } else {

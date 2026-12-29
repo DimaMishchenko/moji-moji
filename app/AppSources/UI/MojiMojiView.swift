@@ -153,7 +153,10 @@ struct MojiMojiView: View {
       retriedResources = true
       searchStore.reload()
     }
-    .task(id: LocalInput(query: query, preparing: searchStore.isPreparing)) {
+    .task(
+      id: LocalInput(
+        query: query, preparing: searchStore.isPreparing, hasKaomoji: searchStore.kaomoji != nil)
+    ) {
       await searchStore.prepareResults(for: query)
     }
     .task(id: canOffer ? searchRevision : nil) {
@@ -180,7 +183,7 @@ struct MojiMojiView: View {
       navigation.update(for: content, newQuery: false, navigating: gridNavigationActive)
       PickerPerformance.mark("ResultsPublished")
       if let selection = navigation.takePendingSelection(in: content), !isComposing,
-        !needsReload
+        searchStore.loadError == nil
       {
         PickerPerformance.mark("Submit")
         onSelectEmoji(selection, .other)
@@ -341,13 +344,18 @@ struct MojiMojiView: View {
     }
   }
 
-  private var needsReload: Bool { searchStore.loadError != nil }
+  private var needsReload: Bool { searchStore.loadError != nil || searchStore.kaomojiLoadFailed }
 
   private func hints(for feedback: PickerSearchFeedback, hasMatches: Bool) -> [PickerHint] {
     if usageStore.failedDeletion != nil { return [.retryDeletion] }
     if showsIntelligenceSetup { return [.genmoji] }
-    if needsReload && retriedResources && !hasMatches && !searchStore.isPreparing {
-      return [.reload]
+    if retriedResources && !searchStore.isPreparing {
+      if searchStore.loadError != nil && (!hasMatches || searchStore.dictionary == nil) {
+        return [.reload(localized("Couldn’t load emoji"))]
+      }
+      if searchStore.kaomojiLoadFailed {
+        return [.reload(localized("Couldn’t load kaomoji"))]
+      }
     }
     guard onOpenSettings != nil else { return [] }
     let repairs = feedback.repairs.filter { settings.pickerHints.isVisible($0) }
@@ -534,14 +542,13 @@ struct MojiMojiView: View {
     let key = MojiMojiContent.Cache.Key(
       query: query, page: 0,
       indexRevision: searchStore.revision, preparing: searchStore.isPreparing,
-      libraryRevision: usageStore.revision, showKaomoji: settings.showKaomoji,
+      libraryRevision: usageStore.revision,
       providers: eligibleProviders,
       responses: providerResults)
     return contentCache.snapshot(for: key) {
       MojiMojiContent(
         query: query, searchStore: searchStore, usageStore: usageStore,
         allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone,
-        showKaomoji: key.showKaomoji,
         enabledSearchProviders: key.providers, providerResults: key.responses)
     }
   }
@@ -564,6 +571,7 @@ struct MojiMojiView: View {
   private struct LocalInput: Equatable {
     let query: String
     let preparing: Bool
+    let hasKaomoji: Bool
   }
 
   private struct SearchInput: Hashable {

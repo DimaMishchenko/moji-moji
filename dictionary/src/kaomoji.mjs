@@ -1,7 +1,9 @@
-import { continuous, correctionCost, exactInput, fold, phraseForms, spelling, unwrap, variations } from "./language.mjs"
+import { continuous, correctionCost, exactInput, fold, normalize, phraseForms, shortcodeSyntax, spelling, unwrap, variations } from "./language.mjs"
 import { lowerBound, posting } from "./retrieval.mjs"
 
-const skeleton = value => value.normalize("NFKC").toLowerCase().replace(/[\s\uFE0E\uFE0F]/gu, "")
+const tokenPattern = new RegExp(String.raw`(?:[a-zA-Z]\.)+[a-zA-Z]\.?(?![\p{L}\p{M}\p{N}])|(?:(?!${continuous.source})[\p{L}\p{M}\p{N}'’ʼ‘\u0060])+|[^\p{White_Space}\uFEFF\u200B]`, "gu")
+const trimmed = value => value.replace(/^[\p{White_Space}\uFEFF\u200B]+|[\p{White_Space}\uFEFF\u200B]+$/gu, "")
+const skeleton = value => value.normalize("NFKC").toLowerCase().replace(/[\p{White_Space}\uFE0E\uFE0F]/gu, "")
 const emojiKey = value => ":" + value.replace(/[\uFE0E\uFE0F]/gu, "")
 
 function prefer(scores, id, score) {
@@ -28,15 +30,24 @@ export class KaomojiDictionary {
       return { stop: new Set(stop), frames, rules }
     })
     this.keys = keys
+    this.catalogSymbol = pack.catalogSymbol
     this.index = index
+    this.markers = new Map(Object.entries(pack.markers))
+    const markerNames = Object.keys(pack.markers)
+    this.markerLength = Math.max(...markerNames.map(name => name.length))
+    this.markerStarts = new Set(markerNames.map(name => name[0]))
+    this.sharedTerms = new Set(pack.sharedTerms)
     this.restricted = new Set(pack.restricted)
     this.all = keys.indexOf("@all")
     this.ascii = keys.indexOf("@ascii")
+    this.meaningNames = new Set()
     this.corrections = new Map()
     for (let id = 0; id < keys.length; id++) {
       if (id > this.all && id !== this.ascii) continue
       for (const word of [names[id], labels.en[id], keys[id]]) {
-        const name = fold(spelling(word))
+        const term = spelling(word)
+        if (id < this.all) this.meaningNames.add(term)
+        const name = fold(term)
         if (name.length >= 5 && name.length <= 32) this.corrections.set(name, id)
       }
     }
@@ -130,28 +141,125 @@ export class KaomojiDictionary {
     return scores
   }
 
-  scope(raw, term) {
-    const result = { raw, term, ascii: false, explicit: false }
-    const whole = posting(this.index, term)
-    const catalog = whole?.some((target, i) => i % 3 === 0 && (target === this.all || target === this.ascii))
-    const parts = raw.split(/\s+/u)
-    const words = parts.length > 1 ? parts.map(spelling) : []
-    for (let n = Math.min(4, parts.length - 1); n > 0; n--) {
-      for (const start of [true, false]) {
-        const marker = start ? words.slice(0, n) : words.slice(-n)
-        if (marker.includes("")) continue
-        const row = posting(this.index, marker.join(" "))
-        if (!row) continue
-        const ascii = row.some((target, i) => i % 3 === 0 && target === this.ascii)
-        if (!ascii && !row.some((target, i) => i % 3 === 0 && target === this.all)) continue
-        const payload = (start ? parts.slice(n) : parts.slice(0, -n)).join(" ")
-        const word = spelling(payload)
-        if (catalog && word) continue
-        return { raw: payload, term: word, ascii, explicit: true }
+  unscopedQuery(query) {
+    if (typeof query !== "string" || query.length > 512) return ""
+    const raw = trimmed(query)
+    const written = spelling(raw)
+    const { subject, term } = this.scope(raw, written)
+    if ((!subject || term) && this.sharedTerms.has(fold(written))) return raw
+    return subject
+  }
+
+  catalogMarkers(parts) {
+    const n = parts.length
+    const coverage = new Uint16Array(n + 1)
+    const markers = new Map()
+    for (let i = n - 1; i >= 0; i--) {
+      coverage[i] = coverage[i + 1]
+      if (!this.markerStarts.has(parts[i].word[0])) continue
+      let key = ""
+      for (let j = i; j < n && parts[j].word; j++) {
+        if (j > i && parts[j - 1].end < parts[j].start) key += " "
+        key += parts[j].word
+        if (key.length > this.markerLength) break
+        const id = this.markers.get(key)
+        const covered = j + 1 - i + coverage[j + 1]
+        if (id !== undefined && covered >= coverage[i]) {
+          markers.set(i, { end: j + 1, id })
+          coverage[i] = covered
+        }
       }
     }
-    const payload = raw.replace(/^(?:顔文字|颜文字|顏文字)(?=.)|(?<=.)(?:顔文字|颜文字|顏文字)$/u, "")
-    return payload !== raw ? { ...result, raw: payload, term: spelling(payload), explicit: true } : result
+    return markers
+  }
+
+  scope(raw, written) {
+    const plain = { subject: raw, term: written, ascii: false, explicit: false }
+    if (!written || this.exact.has(raw)) return plain
+    const parts = Array.from(raw.matchAll(tokenPattern), match => ({
+      start: match.index, end: match.index + match[0].length, word: fold(spelling(match[0])), text: match[0]
+    })).filter((part, i, all) =>
+      !(all[i - 1]?.end === part.start && all[i + 1]?.start === part.end &&
+        all[i - 1].word && all[i + 1].word && /^\p{Pd}$/u.test(part.text)))
+    const slice = (a, b) => raw.slice(parts[a].start, parts[b - 1].end)
+    const n = parts.length
+    const markers = this.catalogMarkers(parts)
+    if (!markers.size) {
+      const id = this.markers.get(fold(written))
+      return id === undefined ? plain : { subject: "", term: "", ascii: id === this.ascii, explicit: true }
+    }
+    const separated = (a, b) => parts[Math.min(a, b)].end < parts[Math.max(a, b)].start
+    const subjectRange = (start, end) => {
+      const literal = slice(start, end)
+      if (this.exact.has(literal)) return [start, end]
+      const resemblesFace = this.alternate.has(skeleton(literal))
+      const delimiter = (i, j, marker) => {
+        if (!parts[marker] || !/^\p{P}$/u.test(parts[i].text) || /\p{Emoji}/u.test(parts[i].text)) return false
+        const attached = !separated(i, marker)
+        if (end === start + 1) return attached || !this.sharedTerms.has(literal)
+        if (!resemblesFace) return attached || separated(i, j)
+        if (!separated(i, j)) return false
+        const subject = i === start ? slice(j, end) : slice(start, i)
+        return attached || this.sharedTerms.has(subject)
+      }
+      const left = delimiter(start, start + 1, start - 1) ? start + 1 : start
+      const right = delimiter(end - 1, end - 2, end) ? end - 1 : end
+      if (left >= right) return [end, end]
+      if (shortcodeSyntax.exec(literal)?.[2] && !this.exact.has(slice(left, right))) return [start, end]
+      return [left, right]
+    }
+    const ranges = []
+    const firstWord = parts.findIndex(part => part.word)
+    const lastWord = parts.findLastIndex(part => part.word)
+    let ascii = false
+    for (let i = 0; i < n;) {
+      const marker = markers.get(i)
+      if (marker) {
+        ascii ||= marker.id === this.ascii &&
+          (i === firstWord || marker.end === lastWord + 1 || !posting(this.index, written))
+        i = marker.end
+      } else {
+        const start = i
+        while (i < n && !markers.has(i)) i++
+        const [left, right] = subjectRange(start, i)
+        if (left < right) ranges.push([left, right])
+      }
+    }
+    if (ranges.length === 0) return { subject: "", term: "", ascii, explicit: true }
+    let left = ranges[0][0]
+    let right = ranges.at(-1)[1]
+    const initialTerm = spelling(slice(left, right))
+    const hasNamedSubject = this.meaningNames.has(initialTerm)
+    const canRestore = (start, end) => {
+      if (!parts[start].word || !parts[end - 1].word) return false
+      const phrase = spelling(slice(start, end))
+      if (this.meaningNames.has(phrase)) return true
+      if (this.sharedTerms.has(fold(phrase))) {
+        if (!hasNamedSubject) return true
+        const completePrefix = start === 0 || this.markers.has(normalize(slice(0, start)))
+        return completePrefix && (end === n || markers.has(end))
+      }
+      if (!posting(this.index, phrase)) return false
+      for (let i = start; i < end; i++) {
+        const marker = markers.get(i)
+        if (!marker) continue
+        const leavesFilter = marker.end > end && markers.has(end)
+        if (!leavesFilter || this.markers.has(normalize(slice(i, end)))) return false
+        if (this.sharedTerms.has(fold(initialTerm))) return false
+        const title = this.sections[marker.id - this.all].title
+        if (hasNamedSubject && normalize(slice(i, marker.end)) === normalize(title)) return false
+      }
+      return true
+    }
+    for (let i = 0; i < left; i++) {
+      if (canRestore(i, right)) { left = i; break }
+    }
+    for (let i = n; i > right; i--) {
+      if (canRestore(left, i)) { right = i; break }
+    }
+    const subject = ranges.length === 1 || canRestore(left, right) ? slice(left, right)
+      : ranges.map(([a, b]) => slice(a, b)).join(" ")
+    return { subject, term: spelling(subject), ascii, explicit: true }
   }
 
   rephrased(term, prefix, inherited) {
@@ -211,14 +319,22 @@ export class KaomojiDictionary {
     return scores ?? new Map()
   }
 
+  catalog(ascii) {
+    const entries = ascii ? this.sections.at(-1).entries : this.sections.flatMap(section => section.entries)
+    return { entries, isCatalog: !ascii, isExplicit: true }
+  }
+
   search(query, { prefix = true, includeSensitive = true } = {}) {
     const empty = { entries: [], isCatalog: false, isExplicit: false }
-    if (typeof query !== "string" || query.length > 512 || !query.trim()) return empty
-    const raw = query.trim().normalize("NFC")
+    if (typeof query !== "string" || query.length > 512) return empty
+    const raw = trimmed(query).normalize("NFC")
+    if (!raw) return empty
     const written = spelling(raw)
-    const { raw: payload, term, ascii, explicit } = this.scope(raw, written)
+    const { subject, term, ascii, explicit } = this.scope(raw, written)
+    if (!subject) return this.catalog(ascii)
+    const payload = subject
     const allowed = face => !ascii || /^[\x00-\x7f]+$/.test(face.text)
-    const word = !explicit && payload === term && posting(this.index, term)
+    const word = payload.toLowerCase() === term && posting(this.index, term)
     const literal = this.exact.get(payload) ?? (word ? undefined : this.alternate.get(skeleton(payload)))
     if (literal !== undefined) {
       const entry = this.entries[literal]
@@ -228,7 +344,8 @@ export class KaomojiDictionary {
       return { ...empty, entries, isExplicit: true }
     }
     const emoji = emojiKey(payload)
-    let direct = posting(this.index, emoji) ? emoji : explicit && !term ? term : written
+    const text = explicit && (!term || this.meaningNames.has(term)) ? term : written
+    let direct = posting(this.index, emoji) ? emoji : text
     if (this.restricted.has(fold(term))) {
       const strict = includeSensitive && !explicit && exactInput(raw, written)
       if (!strict) return { ...empty, isExplicit: explicit }
@@ -236,17 +353,23 @@ export class KaomojiDictionary {
     }
     let targets = this.targets(direct, prefix && !explicit)
     if (!targets.size && direct.startsWith("!")) return empty
-    if (explicit && !targets.size) targets = this.targets(term, prefix)
-    if (!targets.size && prefix) targets = this.corrected(term)
-    if (targets.has(this.all)) {
-      if (ascii) return { ...empty, entries: this.sections.at(-1).entries, isExplicit: true }
-      return { entries: this.sections.flatMap(section => section.entries), isCatalog: true, isExplicit: true }
+    if (explicit && !targets.size) {
+      if (this.sharedTerms.has(fold(written))) return { ...empty, isExplicit: true }
+      targets = this.targets(term, prefix)
     }
+    if (!targets.size && prefix) targets = this.corrected(term)
+    if (targets.has(this.all)) return this.catalog(ascii)
     let scores = this.expand(targets)
     const inherited = targets.size > 0 && Math.max(...targets.values()) < 75
     if (term && (!scores.size || inherited)) {
       const phrase = this.rephrased(term, prefix, inherited)
       if (phrase.size) scores = phrase
+    }
+    if (explicit && term) {
+      const alias = this.keys[ascii ? this.ascii : this.all] + " " + term
+      if (posting(this.index, alias)) {
+        for (const [id, score] of this.expand(this.targets(alias, false))) prefer(scores, id, score)
+      }
     }
     if (!scores.size && payload.length >= 2 && /[^\p{L}\p{M}\p{N}\s]/u.test(payload)) {
       const entries = this.entries.filter(face => allowed(face) && face.text.includes(payload))

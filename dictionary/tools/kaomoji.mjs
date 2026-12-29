@@ -1,5 +1,5 @@
 import { catalog, languages, locales, rows, split, terms, validateBase } from "./entries.mjs"
-import { exactInput, fold, normalize, spelling } from "../src/language.mjs"
+import { continuous, exactInput, fold, hanForm, normalize, spelling } from "../src/language.mjs"
 
 const families = new Set(["MojiMoji", "Kaomojiya", "Kaomojikan", "Mozc", "Kaomojidict", "Emoticon"])
 const languagesWithScripts = [...languages, "zh-Hant"]
@@ -11,10 +11,13 @@ function phrasing(rules) {
   const extra = new Map(rows("kaomoji/frames.tsv").map(([locale, ...frames]) => [locale, frames]))
   if (extra.size !== languages.length) throw new Error("Incomplete kaomoji phrase frames")
   return Object.fromEntries(rows("language/frames.tsv").map(([locale, ...frames]) => {
-    const stop = spelling(fillers.get(locale)).split(" ")
-    if (locale === "en") stop.push("little", "lil", "small", "tiny", "big", "face", "faces")
     const additions = extra.get(locale)
-    if (additions?.length !== 2) throw new Error("Invalid kaomoji phrase frames for " + locale)
+    if (!additions || additions.length < 2 || additions.length > 3) throw new Error("Invalid kaomoji phrase frames for " + locale)
+    const stop = spelling(fillers.get(locale)).split(" ")
+    for (const word of terms(additions[2], "kaomoji/frames.tsv " + locale).map(spelling)) {
+      if (!word || word.includes(" ")) throw new Error("Invalid filler " + word)
+      stop.push(word)
+    }
     const carriers = frames.map((list, i) => {
       const phrases = [...split(list), ...terms(additions[i], "kaomoji/frames.tsv " + locale)]
       return [...new Set(phrases.map(spelling))].sort((a, b) => b.length - a.length)
@@ -37,6 +40,7 @@ function validateFace(text, seen, where) {
 export function kaomojiPack(rules) {
   const concepts = rows("kaomoji/concepts.tsv")
   const sections = rows("kaomoji/sections.tsv")
+  const catalogSymbol = sections[0].length === 4 ? sections[0].pop() : undefined
   const keys = [...concepts, ...sections].map(row => row[0])
   const ids = new Map(keys.map((key, index) => [key, index]))
   if (ids.size !== keys.length || sections[0][0] !== "@all" || sections.at(-1)[0] !== "@ascii") {
@@ -48,13 +52,26 @@ export function kaomojiPack(rules) {
   const colloquial = languagesWithScripts.map(tag => rows("colloquial/" + tag.split("-")[0] + ".tsv"))
   const restricted = new Set(colloquial.flatMap(table => table.flatMap(([, words]) => split(words).map(normalize))))
   const lexicon = new Map()
+  const markers = new Map()
   const byEmoji = new Map()
+  const colloquialByEmoji = new Map()
   function post(key, id, locale, score) {
     if (!key) return
     let matches = lexicon.get(key)
     if (!matches) lexicon.set(key, matches = new Map())
     const target = id * 256 + locale
     if (!matches.has(target) || matches.get(target) < score) matches.set(target, score)
+  }
+
+  function faceAliasKey(key) {
+    const words = key.split(" ")
+    for (let i = 1; i < words.length; i++) {
+      const prefix = markers.get(fold(words.slice(0, -i).join(" ")))
+      if (prefix !== undefined) return keys[prefix] + " " + words.slice(-i).join(" ")
+      const suffix = markers.get(fold(words.slice(i).join(" ")))
+      if (suffix !== undefined) return keys[suffix] + " " + words.slice(0, i).join(" ")
+    }
+    return key
   }
 
   function add(id, term, locale, score) {
@@ -68,9 +85,10 @@ export function kaomojiPack(rules) {
     } else if (!key || /\p{Emoji_Presentation}/u.test(term)) {
       post(":" + term.replaceAll("\ufe0f", ""), id, locale, score)
     } else {
-      post(key, id, locale, score)
-      const basic = fold(key)
-      if (basic !== key && basic.length >= 3) {
+      const alias = id < keys.length ? key : faceAliasKey(key)
+      post(alias, id, locale, score)
+      const basic = fold(alias)
+      if (basic !== alias && basic.length >= 3) {
         const scoped = /^[a-z]{3,4}$/.test(basic)
         post(scoped ? "~" + languagesWithScripts[locale] + ":" + basic : basic, id, locale, score - 6)
       }
@@ -91,12 +109,22 @@ export function kaomojiPack(rules) {
       }
       const section = key.startsWith("@")
       add(id, name, localeID, section ? 78 : 110)
-      for (const term of terms(aliases, where)) add(id, term, localeID, section ? 77 : 96)
+      const alternatives = terms(aliases, where)
+      for (const term of alternatives) add(id, term, localeID, section ? 77 : 96)
+      if (key === "@all" || key === "@ascii") {
+        for (const term of [name, ...alternatives]) {
+          const marker = normalize(term)
+          if (!marker || markers.has(marker) && markers.get(marker) !== id) {
+            throw new Error(where + " Invalid catalog alias " + term)
+          }
+          markers.set(marker, id)
+        }
+      }
       return name
     })
   }
   for (const [id, row] of concepts.entries()) {
-    const [key, section, , emoji, keywords, phrases, slang, ...rest] = row
+    const [key, section, , emoji, keywords, phrases, slang, exactSources, ...rest] = row
     if (!ids.has("@" + section) || !keywords || rest.length) throw new Error("Invalid concept " + key)
     add(id, key, english, 108)
     for (const term of terms(keywords, key)) add(id, term, english, 98)
@@ -109,14 +137,17 @@ export function kaomojiPack(rules) {
       if (!byEmoji.has(glyph)) byEmoji.set(glyph, [])
       byEmoji.get(glyph).push(id)
     }
+    for (const glyph of terms(exactSources, key)) {
+      if (!byEmoji.get(glyph)?.includes(id)) throw new Error("Unrelated colloquial source for " + key)
+      if (!colloquialByEmoji.has(glyph)) colloquialByEmoji.set(glyph, [])
+      colloquialByEmoji.get(glyph).push(id)
+    }
   }
 
-  const reactions = new Set(["🤫", "🤬", "😡", "😤", "🤢", "😱", "😰", "🙄", "🤦", "😂", "🤣", "😭", "😬"])
   for (const [localeID, table] of colloquial.entries()) {
     for (const [emoji, words] of table) {
-      if (!reactions.has(emoji)) continue
-      for (const term of split(words)) {
-        for (const id of byEmoji.get(emoji) ?? []) add(id, term, localeID, 88)
+      for (const id of colloquialByEmoji.get(emoji) ?? []) {
+        for (const term of split(words)) add(id, term, localeID, 88)
       }
     }
   }
@@ -159,6 +190,9 @@ export function kaomojiPack(rules) {
     return { text, meanings, section: ids.get("@" + section), wide: span === "wide" }
   })
   const used = new Set(faces.flatMap(face => [face.meanings[0], face.section]))
+  if (!catalogSymbol || !faces.some(face => face.section === ids.get("@all") && face.text.includes(catalogSymbol))) {
+    throw new Error("Missing catalog symbol in the opening kaomoji")
+  }
   for (const [id, key] of keys.entries()) {
     if (!used.has(id)) throw new Error("Unused kaomoji meaning or section " + key)
   }
@@ -168,6 +202,51 @@ export function kaomojiPack(rules) {
     ([target, score]) => [target >> 8, target & 255, score]).flat())
   return {
     keys, labels, phrasing: phrasing(rules), restricted: [...restricted].sort(),
+    catalogSymbol, markers: Object.fromEntries(markers),
     faces, index: { keys: words, values }
   }
+}
+
+export function overlappingSearchTerms(markers, dictionaries) {
+  const names = Object.keys(markers)
+  const starts = new Set()
+  const ends = new Set()
+  for (const name of names) {
+    for (let i = name.indexOf(" "); i >= 0; i = name.indexOf(" ", i + 1)) {
+      starts.add(name.slice(i + 1))
+      ends.add(name.slice(0, i))
+    }
+  }
+  const terms = new Set()
+  const boundary = `(?<=${continuous.source})|(?=${continuous.source})`
+  for (const { exact, han, symbols, keycaps, textSymbols } of dictionaries) {
+    for (const key of Object.keys(keycaps)) terms.add(key)
+    for (const symbol of Object.keys(symbols)) {
+      if (/^\p{P}+$/u.test(symbol)) terms.add(symbol)
+    }
+    const forms = names.map(name => hanForm(name, han))
+    const variants = forms.map((form, i) => [form, names[i]]).filter(([form, name]) => form !== name)
+    const marker = new RegExp(`(?:^| |${boundary})(?:${forms.join("|")})(?:$| |${boundary})`, "u")
+    for (const key of textSymbols.index.keys) {
+      if (!marker.test(key)) continue
+      const term = fold(key)
+      if (!Object.hasOwn(markers, term)) terms.add(term)
+    }
+    for (const key of exact.keys) {
+      if (marker.test(key)) {
+        terms.add(key)
+        for (const [form, name] of variants) {
+          if (key.includes(form)) terms.add(key.replaceAll(form, name))
+        }
+        continue
+      }
+      for (let i = key.indexOf(" "); i >= 0; i = key.indexOf(" ", i + 1)) {
+        if (starts.has(key.slice(0, i)) || ends.has(key.slice(i + 1))) {
+          terms.add(key)
+          break
+        }
+      }
+    }
+  }
+  return [...terms].sort()
 }

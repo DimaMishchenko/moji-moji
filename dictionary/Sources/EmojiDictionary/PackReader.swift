@@ -148,6 +148,10 @@ private final class PackReader {
     return result
   }
 
+  private func checkCancellation(atRow row: Int) throws {
+    if row.isMultiple(of: 4096) { try Task.checkCancellation() }
+  }
+
   private func keys() throws -> [String] {
     let number = try count()
     let terms = try slice(integer())
@@ -159,6 +163,7 @@ private final class PackReader {
     keys.reserveCapacity(number)
     var start = terms.startIndex
     while start < terms.endIndex {
+      try checkCancellation(atRow: keys.count)
       let end = terms[start...].firstIndex(of: 0) ?? terms.endIndex
       guard start < end, keys.count < number else { throw CocoaError(.fileReadCorruptFile) }
       keys.append(try utf8(terms[start..<end]))
@@ -177,7 +182,8 @@ private final class PackReader {
     var offsets: [UInt32] = [0]
     offsets.reserveCapacity(keys.count + 1)
     var size = 0
-    for _ in keys {
+    for row in keys.indices {
+      try checkCancellation(atRow: row)
       let rowSize = try short()
       size += rowSize
       guard rowSize > 0, size <= (bytes.count - offset) / 4 else {
@@ -188,6 +194,7 @@ private final class PackReader {
     var identifiers: [UInt16] = []
     identifiers.reserveCapacity(size)
     for row in keys.indices {
+      try checkCancellation(atRow: row)
       var id = 0
       for _ in offsets[row]..<offsets[row + 1] {
         let value = try short()
@@ -196,6 +203,7 @@ private final class PackReader {
         identifiers.append(UInt16(value))
       }
     }
+    try Task.checkCancellation()
     let fields = Array(try slice(size))
     if let exactKinds, fields.contains(where: { Int($0) >= exactKinds }) {
       throw CocoaError(.fileReadCorruptFile)
@@ -263,9 +271,14 @@ private struct Catalog: Sendable {
 
 extension KaomojiPack {
   static func load() throws -> Self {
+    try Task.checkCancellation()
     let reader = try PackReader("kaomoji")
+    try Task.checkCancellation()
     let keys = try reader.texts()
     let restricted = Set(try reader.texts())
+    let catalogSymbol = try reader.text()
+    let markers = try reader.map(reader.text, reader.short)
+    let sharedTerms = Set(try reader.texts())
     let languages = try reader.list {
       try Language(
         locale: reader.text(), names: reader.texts(), stop: Set(reader.texts()),
@@ -274,6 +287,8 @@ extension KaomojiPack {
     guard try reader.catalogID == Catalog.shared.get().id,
       Set(keys).count == keys.count, let all = keys.firstIndex(of: "@all"),
       keys.last == "@ascii", keys[all...].allSatisfy({ $0.hasPrefix("@") }),
+      !catalogSymbol.isEmpty, !markers.isEmpty,
+      markers.values.allSatisfy({ $0 == all || $0 == keys.count - 1 }),
       languages.allSatisfy({ $0.names.count == keys.count && $0.frames.count == 2 }),
       let english = languages.firstIndex(where: { $0.locale == "en" })
     else { throw CocoaError(.fileReadCorruptFile) }
@@ -287,11 +302,16 @@ extension KaomojiPack {
       else { throw CocoaError(.fileReadCorruptFile) }
       return Face(text: text, meanings: meanings, section: section, wide: span == 1)
     }
+    try Task.checkCancellation()
     let index = try reader.index(
       documents: faces.count, exactKinds: languages.count, targets: keys.count + faces.count)
     try reader.finish()
     return Self(
-      keys: keys, restricted: restricted, languages: languages, faces: faces, index: index,
+      keys: keys, restricted: restricted, catalogSymbol: catalogSymbol, markers: markers,
+      markerLength: markers.keys.map { $0.utf16.count }.max() ?? 0,
+      markerStarts: Set(markers.keys.compactMap { $0.unicodeScalars.first }),
+      sharedTerms: sharedTerms,
+      languages: languages, faces: faces, index: index,
       all: all, english: english)
   }
 }

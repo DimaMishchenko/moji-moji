@@ -34,7 +34,7 @@ extension NSRegularExpression {
 }
 
 private let unspacedScripts = regex(#"[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]"#)
-private let continuousScripts = regex(
+let continuousScripts = regex(
   #"[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Thai}]"#
 )
 

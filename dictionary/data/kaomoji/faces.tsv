@@ -8,7 +8,7 @@
 (≧▽≦)	delighted|happy|laugh	face	pair	MojiMoji	squinting smile|eyes squeezed shut|so excited|yay face|laughing out loud|ばくしょう|わらう|beaming squint|eyes squeezed with joy|うれしい|大喜び
 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧	magic|sparkle|throw	face	pair	MojiMoji	throwing sparkles|sparkle hands|sprinkle magic|magic dust|throwing glitter|sparkles everywhere|magic kaomoji|sparkly eyes|giving sparkles|glitter magic|まほう|きらきら
 (ᗒᗨᗕ)	laugh	face	pair	MojiMoji	squeezed eyes|wide laughing mouth
-\(^o^)/	cheer|excited|celebrate|happy	face	pair	MojiMoji	hands in the air|hooray face|happy arms up|banzai|ばんざい|やったー|arms up banzai|banzai face|owata|it's all over|おわた|人生オワタ
+\(^o^)/	cheer|excited|celebrate|happy|congrats	face	pair	MojiMoji	hands in the air|hooray face|happy arms up|banzai|ばんざい|やったー|arms up banzai|banzai face|owata|it's all over|おわた|人生オワタ
 (^o^)	laugh|happy	face	pair	MojiMoji	laughing smiley|open mouth smile|happy o|わらう|えがお|laughing with raised eyes|わーい|にこっ
 (^_^)	smile|happy	face	pair	MojiMoji	caret face|smiling eyes|happy eyes|classic smile|simple smile|にこにこ|えがお|happy caret eyes|classic happy face|にこっ
 ＼(^▽^)／	excited|cheer	face	pair	MojiMoji	arms up smile|cheery grin|banzai
@@ -72,7 +72,7 @@ o_O	confused|skeptical	face	pair	MojiMoji	one eye bigger|small eye big eye|raise
 (°o°)	wow|amazed	face	pair	MojiMoji	o mouth|surprised mouth|mouth open|little gasp|びっくり
 +_+	dizzy	face	pair	MojiMoji	plus eyes|plus signs|seeing stars
 (・_・ヾ	confused	face	pair	MojiMoji	scratching head|head scratch|scratching my head
-O_O	wow|stare	face	pair	MojiMoji	big o eyes|wide eyes|eyes wide open
+O_O	wow|stare|amazed	face	pair	MojiMoji	big o eyes|wide eyes|eyes wide open
 (°ロ°)	shock|wow	face	pair	MojiMoji	square mouth|surprised face
 (^_−)☆	wink	face	pair	MojiMoji	star wink|winking star|wink with star|starry wink|wink sparkle
 (^_-)	wink|smile	face	pair	MojiMoji	one eye closed|simple wink|winking one eye|half closed eye smile|うぃんく|ウインク
@@ -128,7 +128,7 @@ o/	wave	face	pair	MojiMoji	one hand up|little wave|stick man waving|waving perso
 ┬─┬ ︵ /(.□. \）	restore	face	wide	MojiMoji	table flips you|reverse table flip|flipped by table|table revenge
 (ノಠ益ಠ)ノ彡┻━┻	flip|rage|throw|glare	face	wide	MojiMoji	rage flip|angry flips table|throw table|raging table flip|throw the table|angry table|flips table angrily|furious table flip|ちゃぶ台返し|いかり
 (/>_<)/ ~ |__|	flip|rage|throw	face	pair	MojiMoji	ascii table flip|flipped ascii table|ascii desk flip|upside down table in plain text
-:)	smile	ascii	pair	MojiMoji	classic smiley|colon smile|happy emoticon|sideways smile|smiley face|friendly sideways smile|colon parenthesis|すまいる|よこおき
+:)	smile|happy	ascii	pair	MojiMoji	classic smiley|colon smile|happy emoticon|sideways smile|smiley face|friendly sideways smile|colon parenthesis|すまいる|よこおき
 ;)	wink	ascii	pair	MojiMoji	classic wink|semicolon wink|winky face|sideways wink|semicolon smile|よこおき|うぃんく|ういんく
 XD	laugh	ascii	pair	MojiMoji	xd face|x eyes laugh|laughing sideways
 :P	tongue	ascii	pair	MojiMoji	tongue face|raspberry|classic tongue
@@ -176,7 +176,7 @@ _(:D」∠)_	rofl|laugh	face	pair	MojiMoji	rolling on floor|lying down laughing|
 ((┌|o^▽^o|┘))♪	dance|happy	face	wide	MojiMoji	happy dance|dancing to music|wobbly dance
 （＾▽＾；）	nervous-laugh|sweat|excited|nervous	face	pair	MojiMoji	laugh sweat|laugh with sweat|awkward laugh|sweat smile|forced laugh|nervous but excited|excited and nervous|excited but nervous|nervous and excited|excited sweat
 (￣▽￣;)ゞ	nervous-laugh|embarrassed	face	pair	MojiMoji	awkward smile scratching head|oops laugh|my bad haha
-(^_^;)	sweat|nervous-laugh|awkward	face	pair	MojiMoji	sweatdrop|anime sweat|sweating smile|nervous smile|sweat smiley|semicolon sweat|classic sweat smile|sheepish smile|あせ|ぎくっ|ぽりぽり
+(^_^;)	sweat|nervous-laugh|awkward|relieved	face	pair	MojiMoji	sweatdrop|anime sweat|sweating smile|nervous smile|sweat smiley|semicolon sweat|classic sweat smile|sheepish smile|あせ|ぎくっ|ぽりぽり
 (；´∀｀)	relieved|nervous-laugh|sweat|awkward|embarrassed	face	pair	MojiMoji	smiling with sweat drop|phew close one|laugh of relief|embarrassed grin|もじもじ|てれてれ|sheepish laugh|embarrassed smile with sweat|苦笑い|あせ
 (ಥ⌣ಥ)	moved	face	pair	MojiMoji	happy teary eyes|tears of happiness|beautiful tears
 (つ﹏<。)	teary	face	pair	MojiMoji	wiping tears|wiping eye|single tear|sniffle
@@ -619,7 +619,7 @@ O:-)	angel|innocent	ascii	pair	MojiMoji	halo|angel smiley|classic angel
 0:)	innocent|angel	ascii	pair	MojiMoji	angel halo|innocent face|halo smile
 >:)	evil|mischievous	ascii	pair	MojiMoji	devil smile|evil smile|devil face|mischievous smiley
 >:-)	evil	ascii	pair	MojiMoji	devil with nose|evil smirk|wicked grin
->:(	angry	ascii	pair	MojiMoji	mad emoticon|angry smiley|ascii angry|angry eyebrows
+>:(	angry|grumpy	ascii	pair	MojiMoji	mad emoticon|angry smiley|ascii angry|angry eyebrows
 >.<	hurt|frustrated	face	pair	MojiMoji	squint face|scrunched up|scrunch
 >_<	frustrated	face	pair	MojiMoji	scrunched face|frustrated face|squinting
 :/	skeptical	ascii	pair	MojiMoji	slash|slanted mouth|not sure face|unsure face|colon slash
@@ -637,17 +637,17 @@ O:-)	angel|innocent	ascii	pair	MojiMoji	halo|angel smiley|classic angel
 :X	shh	ascii	pair	MojiMoji	mouth shut|sealed lips|x lips
 :-X	shh	ascii	pair	MojiMoji	zipped mouth|my lips are sealed
 :?	confused	ascii	pair	MojiMoji	question emoticon|question mark smiley
-:$	blush	ascii	pair	MojiMoji	blushing emoticon|shy emoticon|embarrassed text
+:$	blush|shy	ascii	pair	MojiMoji	blushing emoticon|shy emoticon|embarrassed text
 :-$	embarrassed	ascii	pair	MojiMoji	embarrassed smiley|blushing smiley
 :S	confused	ascii	pair	MojiMoji	confused smiley|squiggly mouth|uneasy smile
 D:	shock	ascii	pair	MojiMoji	horrified smiley|reversed smiley|sad d|d colon
-DX	terrified	ascii	pair	MojiMoji	shocked xd|screaming sideways|upset face
+DX	terrified|disgust|shout	ascii	pair	MojiMoji	shocked xd|screaming sideways|upset face
 ;D	wink|grin	ascii	pair	MojiMoji	wink grin|winking grin|wink with big smile
 <(_ _)>	bow|sorry	face	pair	MojiMoji	ascii bow|hands down bow|polite apology
 ^o^	happy	face	pair	MojiMoji	happy open mouth|cheery smile
 ^-^	smile	ascii	pair	MojiMoji	cute ascii smile|little happy
 ^^	smile	ascii	pair	MojiMoji	double caret|two carets|smiling eyes
-^^;	sweat|nervous-laugh|awkward	face	pair	MojiMoji	sweat drop smile|sweat eyes|sweating smile|sheepish eyes|nervous carets|ぽりぽり|あせ
+^^;	sweat|nervous-laugh|awkward|relieved	face	pair	MojiMoji	sweat drop smile|sweat eyes|sweating smile|sheepish eyes|nervous carets|ぽりぽり|あせ
 ^_^;	nervous-laugh|sweat	face	pair	MojiMoji	anime sweatdrop|awkward smiley|nervous face
 *-*	starstruck	face	pair	MojiMoji	star eyes|ascii star eyes|sparkly eyes
 *_*	starstruck	face	pair	MojiMoji	stars in my eyes|asterisk eyes|star eyes face
@@ -3240,7 +3240,7 @@ w(ﾟдﾟ)w	wow|amazed	face	pair	Kaomojikan	hands to cheeks|がーん|びっく
 ┐(´〜｀)┌	shrug|confused	face	pair	Kaomojikan	beats me|やれやれ
 ｵﾜﾀ＼(^o^)／	give-up|cheer	face	pair	Kaomojikan	ironic surrender|owata|おわた|ぜつぼう
 ( °_°)	blank|speechless	face	pair	Kaomojikan	stunned silence|ぽかーん
-( O_O )	blank|stare|wow	face	pair	Kaomojikan	big round eyes|ぱちくり
+( O_O )	blank|stare|wow|amazed	face	pair	Kaomojikan	big round eyes|ぱちくり
 ( ╹ -╹)	blank|stare	face	pair	Kaomojikan	quiet stare|きょとん
 (ー_ー)	bored|meh|tired	face	pair	Kaomojikan	flat expression|うとうと|ねむい
 (・ω・`)…	sad|disappointed	face	pair	Kaomojikan	trailing off|しょんぼり
@@ -3875,8 +3875,8 @@ T__T	sob|cry	face	pair	MojiMoji	wide t tears|t eyes with two underscores|long cr
 ;__;	sob|cry	ascii	pair	MojiMoji	long semicolon tears|wide semicolon cry|two semicolons with a long mouth
 ToT	sob|cry	face	pair	MojiMoji	crying t eyes with open mouth|t o t crying|t eyes with a round mouth
 :'3	pleading	ascii	pair	MojiMoji	teary cat mouth|little tear with a three|sideways pleading cat face
->:|	angry	ascii	pair	MojiMoji	angry straight face|flat mouth with angry brows|angry colon bar
->:-|	angry	ascii	pair	MojiMoji	angry straight face with nose|angry bar mouth with dash
+>:|	angry|grumpy|glare	ascii	pair	MojiMoji	angry straight face|flat mouth with angry brows|angry colon bar
+>:-|	angry|grumpy|glare	ascii	pair	MojiMoji	angry straight face with nose|angry bar mouth with dash
 >=(	rage|angry	ascii	pair	MojiMoji	furious equals frown|angry eyebrows with equals eyes
 >:[	rage|angry	ascii	pair	MojiMoji	angry bracket frown|angry square mouth
 :Z	sleep	ascii	pair	MojiMoji	z mouth|colon z face|sideways sleepy z

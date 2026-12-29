@@ -41,9 +41,13 @@ struct KaomojiPack: Sendable {
     let wide: Bool
   }
 
-  static let shared = Result { try load() }
   let keys: [String]
   let restricted: Set<String>
+  let catalogSymbol: String
+  let markers: [String: Int]
+  let markerLength: Int
+  let markerStarts: Set<Unicode.Scalar>
+  let sharedTerms: Set<String>
   let languages: [Language]
   let faces: [Face]
   let index: PostingIndex
@@ -54,20 +58,28 @@ struct KaomojiPack: Sendable {
 
 public struct KaomojiDictionary: Sendable {
   public let locale: String
+  public var catalogSymbol: String { pack.catalogSymbol }
   public let entries: [KaomojiEntry]
   public let sections: [KaomojiSection]
+  private static let separators = CharacterSet.whitespacesAndNewlines.union(
+    CharacterSet(charactersIn: "\u{FEFF}\u{200B}"))
+  private static let tokenPattern = regex(
+    #"(?:[a-zA-Z]\.)+[a-zA-Z]\.?(?![\p{L}\p{M}\p{N}])|(?:(?!\#(continuousScripts.pattern))[\p{L}\p{M}\p{N}'’ʼ‘\u0060])+|[^\p{White_Space}\uFEFF\u200B]"#
+  )
   private let pack: KaomojiPack
   private let primary: Int
+  private let meaningNames: Set<String>
   private let corrections: [[UInt16]: Int]
   private let exact: [String: Int]
   private let alternate: [String: Int]
   private let groups: [[Int]]
 
   public init(locale: String = "en") throws {
-    let language = Locale.Language(identifier: locale)
+    let language = Locale(identifier: locale).language
     let code = language.languageCode?.identifier
     let tag = code == "zh" && language.script?.identifier == "Hant" ? "zh-Hant" : code
-    let pack = try KaomojiPack.shared.get()
+    let pack = try KaomojiPack.load()
+    try Task.checkCancellation()
     guard let primary = pack.languages.firstIndex(where: { $0.locale == tag }) else {
       throw EmojiDictionaryError.unsupportedLocale(locale)
     }
@@ -75,13 +87,17 @@ public struct KaomojiDictionary: Sendable {
     self.primary = primary
     self.locale = pack.languages[primary].locale
     let names = pack.languages[primary].names
+    var meaningNames = Set<String>()
     var corrections: [[UInt16]: Int] = [:]
     for id in 0...pack.ascii where id <= pack.all || id == pack.ascii {
       for word in [names[id], pack.languages[pack.english].names[id], pack.keys[id]] {
-        let name = normalized(word)
+        let term = spelling(word)
+        if id < pack.all { meaningNames.insert(term) }
+        let name = fold(term)
         if (5...32).contains(name.utf16.count) { corrections[Array(name.utf16)] = id }
       }
     }
+    self.meaningNames = meaningNames
     self.corrections = corrections
     var exact = [String: Int](minimumCapacity: pack.faces.count)
     var alternate = [String: Int](minimumCapacity: pack.faces.count)
@@ -89,6 +105,7 @@ public struct KaomojiDictionary: Sendable {
     var entries: [KaomojiEntry] = []
     entries.reserveCapacity(pack.faces.count)
     for (id, face) in pack.faces.enumerated() {
+      if id.isMultiple(of: 256) { try Task.checkCancellation() }
       guard exact.updateValue(id, forKey: face.text) == nil else {
         throw EmojiDictionaryError.invalidData("kaomoji")
       }
@@ -117,6 +134,17 @@ public struct KaomojiDictionary: Sendable {
     exact[text].map { entries[$0] }
   }
 
+  public func unscopedQuery(_ query: String) -> String {
+    guard query.utf16.count <= 512 else { return "" }
+    let raw = query.trimmingCharacters(in: Self.separators)
+    let written = spelling(raw)
+    let scope = scope(raw, written: written)
+    if (scope.subject.isEmpty || !scope.term.isEmpty), pack.sharedTerms.contains(fold(written)) {
+      return raw
+    }
+    return scope.subject
+  }
+
   private static func skeleton(_ value: String) -> String {
     let scalars = value.precomposedStringWithCompatibilityMapping.lowercased().unicodeScalars
     return String(
@@ -133,16 +161,17 @@ public struct KaomojiDictionary: Sendable {
     _ query: String, prefix: Bool = true, includeSensitive: Bool = true
   ) -> KaomojiSearchResults {
     guard query.utf16.count <= 512 else { return KaomojiSearchResults() }
-    let raw = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let raw = query.trimmingCharacters(in: Self.separators)
       .precomposedStringWithCanonicalMapping
     guard !raw.isEmpty else { return KaomojiSearchResults() }
     let written = spelling(raw)
     let scope = scope(raw, written: written)
-    let payload = scope.raw
+    let payload = scope.subject
+    guard !payload.isEmpty else { return catalog(ascii: scope.ascii) }
     func allowed(_ face: KaomojiEntry) -> Bool {
       !scope.ascii || face.text.utf8.allSatisfy { $0 < 128 }
     }
-    let word = !scope.explicit && payload == scope.term && pack.index.contains(scope.term)
+    let word = payload.lowercased() == scope.term && pack.index.contains(scope.term)
     if let id = exact[payload] ?? (word ? nil : alternate[Self.skeleton(payload)]) {
       let related = groups[pack.faces[id].meanings[0]]
       let candidates = [id] + related.filter { $0 != id }
@@ -150,7 +179,9 @@ public struct KaomojiDictionary: Sendable {
         entries: candidates.map { entries[$0] }.filter(allowed), isExplicit: true)
     }
     let emoji = Self.emojiKey(payload)
-    let text = scope.explicit && scope.term.isEmpty ? scope.term : written
+    let text =
+      scope.explicit && (scope.term.isEmpty || meaningNames.contains(scope.term))
+      ? scope.term : written
     var direct = pack.index.contains(emoji) ? emoji : text
     if pack.restricted.contains(fold(scope.term)) {
       let compatible = raw.precomposedStringWithCompatibilityMapping
@@ -161,20 +192,23 @@ public struct KaomojiDictionary: Sendable {
     }
     var matched = targets(direct, prefix: prefix && !scope.explicit)
     if matched.isEmpty && direct.hasPrefix("!") { return KaomojiSearchResults() }
-    if scope.explicit && matched.isEmpty { matched = targets(scope.term, prefix: prefix) }
-    if matched.isEmpty && prefix { matched = corrected(scope.term) }
-    if matched[pack.all] != nil {
-      if scope.ascii {
-        return KaomojiSearchResults(entries: sections.last?.entries ?? [], isExplicit: true)
-      }
-      return KaomojiSearchResults(
-        entries: sections.flatMap(\.entries), isCatalog: true, isExplicit: true)
+    if scope.explicit && matched.isEmpty {
+      if pack.sharedTerms.contains(fold(written)) { return KaomojiSearchResults(isExplicit: true) }
+      matched = targets(scope.term, prefix: prefix)
     }
+    if matched.isEmpty && prefix { matched = corrected(scope.term) }
+    if matched[pack.all] != nil { return catalog(ascii: scope.ascii) }
     var scores = expand(matched)
     let inherited = !matched.isEmpty && matched.values.allSatisfy { $0 < 75 }
     if !scope.term.isEmpty, scores.isEmpty || inherited {
       let phrase = rephrased(scope.term, prefix: prefix, inherited: inherited)
       if !phrase.isEmpty { scores = phrase }
+    }
+    if scope.explicit && !scope.term.isEmpty {
+      let alias = pack.keys[scope.ascii ? pack.ascii : pack.all] + " " + scope.term
+      if pack.index.contains(alias) {
+        scores.merge(expand(targets(alias, prefix: false)), uniquingKeysWith: max)
+      }
     }
     if scores.isEmpty, payload.utf16.count >= 2,
       payload.unicodeScalars.contains(where: {
@@ -283,46 +317,173 @@ private extension KaomojiDictionary {
     return scores
   }
 
+  func catalog(ascii: Bool) -> KaomojiSearchResults {
+    let entries = ascii ? sections.last?.entries ?? [] : sections.flatMap(\.entries)
+    return KaomojiSearchResults(entries: entries, isCatalog: !ascii, isExplicit: true)
+  }
+
+  struct QueryToken {
+    let range: NSRange
+    let word: String
+    let scalar: Unicode.Scalar?
+
+    var isPunctuation: Bool {
+      guard let scalar else { return false }
+      return CharacterSet.punctuationCharacters.contains(scalar) && !scalar.properties.isEmoji
+    }
+
+    func separated(from other: QueryToken) -> Bool {
+      range.upperBound < other.range.lowerBound || other.range.upperBound < range.lowerBound
+    }
+
+    init(_ text: NSString, _ range: NSRange) {
+      self.range = range
+      let value = text.substring(with: range)
+      word = normalized(value)
+      let scalars = value.unicodeScalars
+      scalar = scalars.count == 1 ? scalars.first : nil
+    }
+  }
+
+  func tokens(in text: NSString) -> [QueryToken] {
+    let matches = Self.tokenPattern.matches(
+      in: text as String, range: NSRange(location: 0, length: text.length))
+    let tokens = matches.map { QueryToken(text, $0.range) }
+    return tokens.indices.compactMap { i in
+      let token = tokens[i]
+      if token.scalar?.properties.generalCategory == .dashPunctuation, i > 0, i + 1 < tokens.count,
+        tokens[i - 1].range.upperBound == token.range.lowerBound,
+        token.range.upperBound == tokens[i + 1].range.lowerBound,
+        !tokens[i - 1].word.isEmpty, !tokens[i + 1].word.isEmpty
+      {
+        return nil
+      }
+      return token
+    }
+  }
+
+  func catalogMarkers(in parts: [QueryToken]) -> [Int: (end: Int, id: Int)] {
+    var coverage = [Int](repeating: 0, count: parts.count + 1)
+    var markers: [Int: (end: Int, id: Int)] = [:]
+    for i in parts.indices.reversed() {
+      coverage[i] = coverage[i + 1]
+      guard let first = parts[i].word.unicodeScalars.first, pack.markerStarts.contains(first) else {
+        continue
+      }
+      var key = ""
+      for j in i..<parts.count {
+        guard !parts[j].word.isEmpty else { break }
+        if j > i && parts[j - 1].range.upperBound < parts[j].range.lowerBound { key += " " }
+        key += parts[j].word
+        if key.utf16.count > pack.markerLength { break }
+        guard let id = pack.markers[key] else { continue }
+        let covered = j + 1 - i + coverage[j + 1]
+        if covered >= coverage[i] {
+          markers[i] = (j + 1, id)
+          coverage[i] = covered
+        }
+      }
+    }
+    return markers
+  }
+
   func scope(
     _ raw: String, written: String
-  ) -> (
-    raw: String, term: String, ascii: Bool, explicit: Bool
-  ) {
-    let index = pack.index
-    let catalog =
-      index.range(of: written)?
-      .contains {
-        let id = Int(index.identifiers[$0])
-        return id == pack.all || id == pack.ascii
-      } == true
-    let parts = raw.unicodeScalars.split { $0.properties.isWhitespace }.map(String.init)
-    let words = parts.count > 1 ? parts.map(spelling) : []
-    for length in stride(from: min(4, parts.count - 1), through: 1, by: -1) {
-      for start in [true, false] {
-        let marker = start ? words.prefix(length) : words.suffix(length)
-        guard !marker.contains(""), let row = index.range(of: marker.joined(separator: " "))
-        else { continue }
-        let ascii = row.contains { Int(index.identifiers[$0]) == pack.ascii }
-        guard ascii || row.contains(where: { Int(index.identifiers[$0]) == pack.all })
-        else { continue }
-        let rest = start ? parts.dropFirst(length) : parts.dropLast(length)
-        let payload = rest.joined(separator: " ")
-        let word = spelling(payload)
-        if catalog && !word.isEmpty { continue }
-        return (payload, word, ascii, true)
+  ) -> (subject: String, term: String, ascii: Bool, explicit: Bool) {
+    let plain = (raw, written, false, false)
+    guard !written.isEmpty, exact[raw] == nil else { return plain }
+    let text = raw as NSString
+    let parts = tokens(in: text)
+    let markers = catalogMarkers(in: parts)
+    guard !markers.isEmpty else {
+      guard let id = pack.markers[fold(written)] else { return plain }
+      return ("", "", id == pack.ascii, true)
+    }
+    func slice(_ start: Int, _ end: Int) -> String {
+      text.substring(with: NSRange(parts[start].range.lowerBound..<parts[end - 1].range.upperBound))
+    }
+    func subjectRange(_ start: Int, _ end: Int) -> Range<Int> {
+      let literal = slice(start, end)
+      guard exact[literal] == nil else { return start..<end }
+      let resemblesFace = alternate[Self.skeleton(literal)] != nil
+      func delimiter(_ i: Int, toward j: Int, beside marker: Int) -> Bool {
+        guard parts.indices.contains(marker), parts[i].isPunctuation else { return false }
+        let attached = !parts[i].separated(from: parts[marker])
+        if end == start + 1 { return attached || !pack.sharedTerms.contains(literal) }
+        let separated = parts[i].separated(from: parts[j])
+        guard resemblesFace else { return attached || separated }
+        guard separated else { return false }
+        let subject = i == start ? slice(j, end) : slice(start, i)
+        return attached || pack.sharedTerms.contains(subject)
+      }
+      let left = delimiter(start, toward: start + 1, beside: start - 1) ? start + 1 : start
+      let right = delimiter(end - 1, toward: end - 2, beside: end) ? end - 1 : end
+      guard left < right else { return end..<end }
+      if let code = shortcodeSyntax.firstMatch(in: literal, range: literal.fullRange),
+        code.range(at: 2).location != NSNotFound, exact[slice(left, right)] == nil
+      {
+        return start..<end
+      }
+      return left..<right
+    }
+    var ranges: [Range<Int>] = []
+    let firstWord = parts.firstIndex { !$0.word.isEmpty }
+    let lastWord = parts.lastIndex { !$0.word.isEmpty }
+    var ascii = false
+    var i = 0
+    while i < parts.count {
+      if let marker = markers[i] {
+        if marker.id == pack.ascii,
+          i == firstWord || marker.end - 1 == lastWord || !pack.index.contains(written)
+        {
+          ascii = true
+        }
+        i = marker.end
+      } else {
+        let start = i
+        while i < parts.count && markers[i] == nil { i += 1 }
+        let range = subjectRange(start, i)
+        if !range.isEmpty { ranges.append(range) }
       }
     }
-    for marker in ["顔文字", "颜文字", "顏文字"] where raw.count > marker.count {
-      if raw.hasPrefix(marker) {
-        let payload = String(raw.dropFirst(marker.count))
-        return (payload, spelling(payload), false, true)
-      }
-      if raw.hasSuffix(marker) {
-        let payload = String(raw.dropLast(marker.count))
-        return (payload, spelling(payload), false, true)
-      }
+    guard var left = ranges.first?.lowerBound, var right = ranges.last?.upperBound else {
+      return ("", "", ascii, true)
     }
-    return (raw, written, false, false)
+    let initialTerm = spelling(slice(left, right))
+    let hasNamedSubject = meaningNames.contains(initialTerm)
+    func canRestore(_ start: Int, _ end: Int) -> Bool {
+      guard !parts[start].word.isEmpty, !parts[end - 1].word.isEmpty else { return false }
+      let phrase = spelling(slice(start, end))
+      if meaningNames.contains(phrase) { return true }
+      if pack.sharedTerms.contains(fold(phrase)) {
+        guard hasNamedSubject else { return true }
+        let completePrefix = start == 0 || pack.markers[normalized(slice(0, start))] != nil
+        return completePrefix && (end == parts.count || markers[end] != nil)
+      }
+      guard pack.index.contains(phrase) else { return false }
+      for i in start..<end {
+        guard let marker = markers[i] else { continue }
+        let leavesFilter = marker.end > end && markers[end] != nil
+        guard leavesFilter, pack.markers[normalized(slice(i, end))] == nil else { return false }
+        if pack.sharedTerms.contains(fold(initialTerm)) { return false }
+        let title = pack.languages[primary].names[marker.id]
+        if hasNamedSubject, normalized(slice(i, marker.end)) == normalized(title) { return false }
+      }
+      return true
+    }
+    for i in 0..<left where canRestore(i, right) {
+      left = i
+      break
+    }
+    for i in stride(from: parts.count, to: right, by: -1) where canRestore(left, i) {
+      right = i
+      break
+    }
+    let payload =
+      ranges.count == 1 || canRestore(left, right)
+      ? slice(left, right)
+      : ranges.map { slice($0.lowerBound, $0.upperBound) }.joined(separator: " ")
+    return (payload, spelling(payload), ascii, true)
   }
 
   func rephrased(_ term: String, prefix: Bool, inherited: Bool) -> Scores {

@@ -26,7 +26,7 @@ struct AppLanguageTests {
     for (region, code, king) in [
       ("tl-PH", "fil", "Puting hari sa ahedres"), ("fr-CA", "fr", "Roi blanc aux échecs"),
       ("ar-EG", "ar", "ملك الشطرنج الأبيض"), ("zh-TW", "zh-Hant", "西洋棋白王"),
-      ("zh-CN", "zh-Hans", "国际象棋白王")
+      ("zh-CN", "zh-Hans", "国际象棋白王"), ("in-ID", "id", "Raja catur putih")
     ] {
       let locale = AppLanguage.resolve(nil, system: [region])
       let labels = try strings(for: code)

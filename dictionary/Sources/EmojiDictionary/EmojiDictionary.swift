@@ -45,6 +45,8 @@ public struct EmojiDictionary: Sendable {
         do {
           pack = try SearchPack.load(locale: language)
           packs[language] = pack
+        } catch is CancellationError {
+          throw CancellationError()
         } catch CocoaError.fileReadNoSuchFile {
           throw EmojiDictionaryError.unsupportedLocale(requested)
         } catch {

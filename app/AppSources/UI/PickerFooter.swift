@@ -8,7 +8,7 @@ enum PickerHint: Hashable {
   case reviewConnections([PickerRepair])
   case genmoji
   case retryDeletion
-  case reload
+  case reload(String)
 
   static func connectionHints(_ repairs: [PickerRepair]) -> [Self] {
     if repairs.count > 2 { return [.reviewConnections(repairs)] }
@@ -51,10 +51,8 @@ enum PickerHint: Hashable {
       )
     case .retryDeletion:
       return (localized("Couldn’t remove item"), "trash", .error, localized("Retry"))
-    case .reload:
-      return (
-        localized("Couldn’t load emoji"), "exclamationmark.triangle", .error, localized("Retry")
-      )
+    case .reload(let message):
+      return (message, "exclamationmark.triangle", .error, localized("Retry"))
     case .repair(let repair):
       let name = repair.provider == .chatGPT ? "ChatGPT" : repair.provider.sourceName
       switch repair.action {
