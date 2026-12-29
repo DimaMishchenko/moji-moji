@@ -1,0 +1,50 @@
+{
+  "title": "Mac বা MacBook-এ ইমোজি কিবোর্ড কীভাবে খুলবেন",
+  "subject": "Mac-এ ইমোজির কিবোর্ড শর্টকাট",
+  "description": "Mac বা MacBook-এ Control + Command + Space চেপে ইমোজি কিবোর্ড খুলুন। জেনে নিন কীভাবে গ্লোব কী দিয়ে পিকার খুলবেন আর কয়েকটা শব্দ লিখে ইমোজি খুঁজবেন।",
+  "intro": "যেখানে ইমোজি বসাতে চান, সেখানে ক্লিক করুন। **Control** আর **Command** চেপে ধরে **Space** চাপুন (⌃⌘Space)। `জন্মদিনের কেক` লিখুন। 🎂 বসাতে সেটিতে ক্লিক করুন।",
+  "opening": "চাইলে **Fn + E** চাপতে পারেন। বেশির ভাগ Mac অ্যাপে **Edit → Emoji & Symbols** বেছে নিলেও চলবে। Apple এই ইমোজি কিবোর্ডের নাম দিয়েছে **Character Viewer**।",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "MacBook-এ কোন কী কোথায়?",
+      "paragraphs": [
+        "স্পেস বারের ঠিক বাঁ দিকে দেখুন। **Command** কীতে ⌘ চিহ্ন আছে। আরও বাঁয়ে **Option** পেরোলেই পাবেন **Control** (⌃)। কোণে থাকা **Fn** কীতে গ্লোবের চিহ্নও থাকতে পারে। [Apple-এর কিবোর্ডের ছবিতে](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac) নিচের সারিটা দেখুন।"
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Notes-এ চেষ্টা করে দেখুন",
+      "paragraphs": [
+        "1. একটা নোট খুলে “শুভ জন্মদিন!” লিখুন আর একটা স্পেস দিন।\n2. **Control + Command + Space** চাপুন আর `জন্মদিনের কেক` লিখুন।\n3. 🎂 ইমোজিতে একবার ক্লিক করুন। সাইডবারসহ বড় উইন্ডো দেখলে ইমোজিতে ডাবল-ক্লিক করুন।",
+        "এখন নোটে “শুভ জন্মদিন! 🎂” দেখা যাওয়ার কথা। [Apple-এর পিকারের](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) ওপরের ডান দিকের বোতাম চেপে ছোট পিকার থেকে বড়টায় বা বড়টা থেকে ছোটটায় যেতে পারেন।"
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Fn + E চাপতেই শেষ শব্দটা বদলে গেল কেন?",
+      "paragraphs": [
+        "`কেক` লিখে **Fn + E** চাপলে আপনার Mac হয়তো 🎂 দেখাবে। Return চাপলে শব্দটার জায়গায় ইমোজি বসে যেতে পারে। দুটোই রাখতে চাইলে পরামর্শটা সরিয়ে দিন, “কেক” লেখার পর একটা স্পেস দিন আর **Control + Command + Space** চাপুন। তারপর 🎂 বেছে নিন।"
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "একটা কী চেপেই কি ইমোজি পিকার খুলতে পারি?",
+      "paragraphs": [
+        "হ্যাঁ। **System Settings → Keyboard** খুলুন। **Globe** বা **fn** কী চাপলে কী হবে, তা ঠিক করার মেনু থেকে **Show Emoji & Symbols** বেছে নিন।",
+        "ওই কী দিয়ে ভাষা বদলালে সেটিংস যেমন আছে তেমনই রাখুন আর [তিনটি কী একসঙ্গে চেপে পিকার খুলুন](https://support.apple.com/en-us/102650)। তাতে Spotlight খুললে বা কিছুই না খুললে [TextEdit-এ শর্টকাটটি ব্যবহার করে দেখুন](guide:2)।"
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "কোন ইমোজি চাই ঠিক বুঝতে পারছেন না?",
+      "paragraphs": [
+        "ধরুন, মায়ার জন্মদিনের আয়োজন করছেন। কেনাকাটার তালিকায় হয়তো উপহারের ইমোজি চাই, বেকারির অর্ডারে কেক আর আমন্ত্রণপত্রে কনফেটি।",
+        "**Moji Moji**-তে একই শর্টকাট চেপে ইংরেজিতে একবার `birthday surprise` লিখুন। পাশাপাশি দেখতে পাবেন 🎁, 🎂 আর 🎉। এমনকি ভুল করে `brithday` লিখলেও কেকই আসবে প্রথমে।",
+        "[![Moji Moji-তে “birthday surprise” খুঁজলে 🎁, 🎂 আর 🎉 দেখা যায়। Return চাপলে “মায়ার উপহারটা নিয়ে আসতে হবে” লেখার শেষে উপহারের ইমোজি বসে।](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![মায়ার কেক অর্ডার করার রিমাইন্ডারে “brithday” বানানটা ভুল লিখলেও Moji Moji প্রথমেই 🎂 দেখায়।](examples/brithday.webp \"brithday\")",
+        "Moji Moji হলো [Mac-এর জন্য বিনামূল্যের ওপেন সোর্স ইমোজি পিকার](https://github.com/DimaMishchenko/moji-moji)। অফলাইনে [বর্ণনা দিয়ে ইমোজি খুঁজতে পারেন](guide:4) আর প্রথম ফলাফলটি বেছে নিতে **Return** চাপতে পারেন। **Edit → Emoji & Symbols** বেছে নিলে এখনও Apple-এর পিকারই খুলবে।",
+        "[বিনামূল্যে Moji Moji ডাউনলোড করুন](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [কী ধরনের Mac লাগবে?](../../#faq-6)"
+      ]
+    }
+  ]
+}

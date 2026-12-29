@@ -76,6 +76,15 @@
   "shortcutHint": "Gib einen Suchbegriff ein, wähle ein Emoji und drück die Eingabetaste.",
   "close": "Schließen",
   "help": "Hilfe",
+  "guide": {
+    "play": "Demo starten",
+    "pause": "Demo anhalten",
+    "resume": "Demo fortsetzen",
+    "hint": "Wähle ein Emoji aus, um es zu kopieren.",
+    "copy": "{emoji} kopieren",
+    "copied": "{emoji} kopiert",
+    "select": "{emoji} ausgewählt. Wähle im Menü „Bearbeiten“ die Option „Kopieren“."
+  },
   "related": "Weiterlesen",
   "home": "Startseite",
   "pick": "Emoji auswählen",

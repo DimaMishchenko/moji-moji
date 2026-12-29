@@ -1,0 +1,50 @@
+{
+  "title": "Mac이나 MacBook에서 이모지 키보드 여는 방법",
+  "subject": "Mac에서 이모지를 입력하는 키보드 단축키",
+  "description": "Mac이나 MacBook에서 Control-Command-스페이스 바로 이모지 키보드를 열어 보세요. 지구본 키로 여는 방법과 문구로 이모지를 찾는 요령도 알려 드려요.",
+  "intro": "이모지를 넣을 곳을 클릭하고 **Control** 키와 **Command** 키를 누른 채 **스페이스 바**를 한 번 누르세요(⌃⌘스페이스 바). `생일 케이크`를 입력하고 🎂를 클릭하면 그 자리에 들어가요.",
+  "opening": "대부분의 Mac 앱에서는 **Fn-E**를 누르거나 **편집 → 이모지 및 기호**를 선택해도 돼요. Apple에서는 이모지 키보드를 **문자 뷰어**라고 불러요.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "MacBook에서는 이 키들이 어디 있나요?",
+      "paragraphs": [
+        "스페이스 바 바로 왼쪽을 보세요. ⌘ 표시가 있는 키가 **Command**예요. 왼쪽으로 **Option** 키를 하나 건너뛰면 **Control** 키(⌃)가 있어요. 왼쪽 아래 모서리의 **Fn** 키에는 지구본이 그려져 있기도 해요. [Apple 키보드 그림](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)에서 맨 아래 줄을 확인해 보세요."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "메모 앱에서 해 보기",
+      "paragraphs": [
+        "1. 메모를 열고 ‘생일 축하해!’라고 쓴 다음 한 칸 띄우세요.\n2. **Control-Command-스페이스 바**를 누르고 `생일 케이크`를 입력하세요.\n3. 🎂를 한 번 클릭하세요. 사이드바가 있는 큰 윈도우가 열렸다면 이모지를 이중 클릭하세요.",
+        "메모에 ‘생일 축하해! 🎂’라고 나오면 성공이에요. [Apple 이모지 선택기](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) 오른쪽 상단의 버튼으로 두 가지 보기 방식을 전환할 수 있어요."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Fn-E를 눌렀더니 왜 마지막 단어가 바뀌었나요?",
+      "paragraphs": [
+        "`케이크`를 입력하고 **Fn-E**를 누르면 Mac에서 🎂를 제안할 수 있어요. 이때 Return 키를 누르면 단어가 이모지로 바뀔 수 있어요. 둘 다 남기려면 제안을 닫고 ‘케이크’ 뒤에 한 칸 띄운 다음 **Control-Command-스페이스 바**를 누르세요. 이제 🎂를 고르면 돼요."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "키 하나로 이모지 선택기를 열 수 있나요?",
+      "paragraphs": [
+        "네. **시스템 설정 → 키보드**를 여세요. **지구본** 키 또는 **fn** 키를 눌렀을 때의 동작을 정하는 메뉴에서 **이모지 및 기호 보기**를 선택하세요.",
+        "이 키로 언어를 전환한다면 설정은 그대로 두고 [키 세 개를 누르는 단축키](https://support.apple.com/en-us/102650)를 쓰세요. Spotlight가 열리거나 아무 반응이 없다면 [텍스트 편집기에서 단축키를 시험해 보세요](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "어떤 이모지를 쓸지 아직 못 정했다면요?",
+      "paragraphs": [
+        "마야의 생일을 준비한다고 해 볼게요. 쇼핑 목록에는 선물, 빵집에 보낼 주문서에는 케이크, 초대장에는 폭죽이 잘 어울리겠죠.",
+        "**Moji Moji**에서는 같은 단축키를 누르고 영어로 `birthday surprise`를 한 번만 입력해 보세요. 🎁, 🎂, 🎉가 나란히 나와요. `brithday`라고 잘못 입력해도 케이크가 맨 먼저 나와요.",
+        "[![Moji Moji에서 ‘birthday surprise’를 검색하면 🎁, 🎂, 🎉가 나와요. Return 키를 누르면 ‘마야 선물 찾아오기’ 뒤에 선물 이모지가 들어가요.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![‘brithday’라고 잘못 입력해도 Moji Moji에서 ‘마야 생일 케이크 주문하기’ 미리 알림에 넣을 🎂가 맨 먼저 나와요.](examples/brithday.webp \"brithday\")",
+        "Moji Moji는 [Mac용 무료 오픈 소스 이모지 선택기](https://github.com/DimaMishchenko/moji-moji)예요. 오프라인에서도 [이모지를 말로 설명해 찾을 수 있어요](guide:4). **Return** 키를 누르면 첫 번째 결과가 들어가요. **편집 → 이모지 및 기호**를 선택하면 Apple 이모지 선택기도 계속 쓸 수 있어요.",
+        "[Moji Moji 무료 다운로드](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Mac 시스템 요구 사항](../../#faq-6)"
+      ]
+    }
+  ]
+}

@@ -40,6 +40,11 @@ test("all locale sources match the product and have three offline matches for ea
     const { strings: t, sample, articles, faceExamples, inputExamples, searches } = localize(lang)
     assert.deepEqual(Object.keys(t).sort(), shape, lang)
     assert.ok(Object.values(t).every(Boolean), lang)
+    assert.deepEqual(Object.keys(t.guide).sort(), ["copied", "copy", "hint", "pause", "play", "resume", "select"])
+    for (const [key, label] of Object.entries(t.guide)) {
+      assert.ok(label.trim(), lang + " " + key)
+      if (["copy", "copied", "select"].includes(key)) assert.match(label, /\{emoji\}/, lang)
+    }
     assert.equal(t.hero.length, 2)
     assert.equal(t.questions.length, 9, lang)
     assert.ok(t.questions.every(pair => pair.length === 2 && pair.every(Boolean)), lang)
@@ -61,7 +66,7 @@ test("all locale sources match the product and have three offline matches for ea
     for (const post of articles) {
       assert.ok(post.title && post.intro && post.description && post.sections.length, post.slug)
       assert.ok(post.sections.every(s => /^[a-z][a-z0-9-]*$/.test(s.id) && s.heading && s.paragraphs.length && s.paragraphs.every(Boolean)))
-      assert.ok(["keys", "launch"].includes(post.cover))
+      assert.ok(["keys", "launch", "share"].includes(post.cover))
     }
   }
 })
@@ -105,11 +110,11 @@ test("Cloudflare Web Analytics runs once per public page on the production HTTPS
 test("all published pages, language links, anchors, structured data and feeds agree", async t => {
   const browser = await engines.chromium.launch()
   t.after(() => browser.close())
-  const page = await browser.newPage()
+  const parser = await browser.newPage()
   const html = files.filter(path => path.endsWith("index.html"))
   const xml = files.filter(path => path.endsWith(".xml"))
   const routes = html.map(path => path.slice(0, -"index.html".length))
-  const pages = await page.evaluate(documents => {
+  const pages = await parser.evaluate(documents => {
     return documents.map(text => {
       const doc = new DOMParser().parseFromString(text, "text/html")
       const attr = (selector, attribute) => doc.querySelector(selector)?.getAttribute(attribute)
@@ -153,6 +158,11 @@ test("all published pages, language links, anchors, structured data and feeds ag
         evidence: all("#comparison tbody tr").map(row => [...row.cells].map(cell => cell.textContent)),
         extras: all(".story section a, .story .method, .story-links, .story .version").length,
         cta: all("a.download").map(link => link.getAttribute("href")),
+        inGuide: all(".story.guide a.download").length,
+        guideText: doc.querySelector(".story.guide")?.textContent,
+        clipButtons: all(".guide-clip a").map(link => [link.textContent.trim(), link.dataset.pause, link.dataset.resume]),
+        clipboard: all(".copy-table").map(table => [table.dataset.copy, table.dataset.copied, table.dataset.hint, table.dataset.select]),
+        examples: all(".guide-examples img, .guide-clip a").map(el => el.getAttribute("src") || el.getAttribute("href")),
         articleTitle: doc.querySelector("main h1")?.textContent,
         dependencies: all('script[src], link[rel="stylesheet"], img').map(el => el.getAttribute("src") || el.getAttribute("href")),
         providers: all(".providers li").map(item => item.textContent.trim()),
@@ -161,13 +171,15 @@ test("all published pages, language links, anchors, structured data and feeds ag
     })
   }, html.map(read))
   const index = new Map(routes.map((route, i) => [absolute(route), pages[i]]))
+  const guideMedia = new Set()
   for (const [url, page] of index) {
     const { title, lang, canonical, description, schema, og } = page
     assert.ok(!page.leftovers && description && title.includes("Moji Moji"), url)
     assert.equal(page.headings.length, 1, url)
     assert.equal(page.articleTitle, page.headings[0], url)
     assert.ok(page.dependencies.every(link => new URL(link, url).href.startsWith(base.href)), url)
-    assert.deepEqual(page.cta, Array(url === absolute(folder(lang)) ? 2 : 1).fill(download), url)
+    const downloads = url === absolute(folder(lang)) ? 2 : 1
+    assert.deepEqual(page.cta, Array(downloads).fill(download), url)
     assert.deepEqual(page.navigation, ["compare", "shortcut", "ai", "languages", "features", "faq"])
     assert.equal(new Set(page.ids).size, page.ids.length)
     assert.equal(page.dir, lang === "ar" ? "rtl" : "ltr")
@@ -178,15 +190,23 @@ test("all published pages, language links, anchors, structured data and feeds ag
     assert.equal(schema.url, url)
     assert.equal(schema.inLanguage, lang)
     assert.equal(schema.description, description)
-    const { strings, searches, inputExamples, faceExamples } = localize(lang)
+    const { strings, searches, inputExamples, faceExamples, articles } = localize(lang)
     const document = documents.find(doc => url === absolute(doc.path))
     assert.deepEqual(page.documents.map(([id, link, ...labels]) => [id, new URL(link, url).href, ...labels]),
       documents.map(doc => [doc.id, absolute(doc.path), "en", strings[doc.label]]), url)
     assert.equal(page.close, strings.close)
     const image = og["og:image"]
     assert.ok(image.startsWith(base.href))
-    const png = readFileSync(new URL(image.slice(base.href.length), build))
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630])
+    const thumbnail = readFileSync(new URL(image.slice(base.href.length), build))
+    const type = image.endsWith(".jpg") ? "image/jpeg" : "image/png"
+    assert.equal(og["og:image:type"], type)
+    const dimensions = await parser.evaluate(async src => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      return [img.naturalWidth, img.naturalHeight]
+    }, "data:" + type + ";base64," + thumbnail.toString("base64"))
+    assert.deepEqual(dimensions, [1200, 630], url)
     assert.equal(new URL(page.feed, url).href, absolute(folder(lang) + "blog/feed.xml"))
     if (url === absolute(folder(lang))) {
       assert.equal(schema.mainEntity["@type"], "SoftwareApplication")
@@ -241,7 +261,25 @@ test("all published pages, language links, anchors, structured data and feeds ag
       assert.equal(story.datePublished, page.date)
       assert.equal(og["article:published_time"], page.date)
       assert.deepEqual(page.author, [story.author.name, story.author.url, story.author.name])
-      assert.equal(story.about["@id"], absolute(folder(lang) + "#app"))
+      const article = articles.find(item => url === absolute(folder(lang) + item.path))
+      assert.equal(article.date, page.date)
+      if (article.card) assert.equal(image, url + "share.jpg")
+      if (article.subject) {
+        assert.equal(page.inGuide, 1, url)
+        assert.doesNotMatch(page.guideText, /\*\*|\]\(|!\[|\bguide:\d+|\u2014/, url)
+        assert.deepEqual(article.translations, locales, url)
+        const { play, pause, resume, copy, copied, hint, select } = strings.guide
+        for (const labels of page.clipButtons) assert.deepEqual(labels, [play, pause, resume], url)
+        assert.equal(Boolean(page.clipboard.length), Boolean(article.copy), url)
+        for (const labels of page.clipboard) assert.deepEqual(labels, [copy, copied, hint, select], url)
+        assert.ok(!page.ids.includes("requirements"), url)
+        for (const file of page.examples) {
+          assert.match(file, /^examples\/[a-z0-9-]+\.(webp|mp4)$/, url)
+          guideMedia.add(folder(lang) + article.path + file)
+        }
+      }
+      assert.ok(Date.parse(article.date) <= Date.now())
+      assert.deepEqual(story.about, article.subject ? { "@type": "Thing", name: article.subject } : { "@id": absolute(folder(lang) + "#app") })
       assert.equal(story.isPartOf["@id"], absolute(folder(lang) + "blog/#blog"))
       assert.equal(story.mainEntityOfPage["@id"], schema["@id"])
       assert.equal(schema.breadcrumb.itemListElement.at(-1).item, url)
@@ -254,7 +292,6 @@ test("all published pages, language links, anchors, structured data and feeds ag
     } else {
       assert.equal(schema["@type"], "CollectionPage")
       assert.equal(schema.mainEntity["@type"], "Blog")
-      const { articles } = localize(lang)
       assert.deepEqual(page.articleLinks.map(([a, ...copy]) => [new URL(a, url).href, ...copy]),
         articles.map(post => [absolute(folder(lang) + post.path), post.title, post.description]), url)
       assert.deepEqual(schema.mainEntity.blogPost, page.articleLinks.map(([href]) =>
@@ -289,7 +326,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
   assert.equal(reachable.size, index.size)
   assert.equal(xml.length, locales.length + 1)
   for (const file of xml) {
-    const info = await page.evaluate(text => {
+    const info = await parser.evaluate(text => {
       const doc = new DOMParser().parseFromString(text, "application/xml")
       if (doc.querySelector("parsererror")) throw new Error(doc.documentElement.textContent)
       return {
@@ -306,7 +343,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
         const post = index.get(id)
         assert.equal(post.articleTitle, title, file)
         assert.equal(post.description, summary, file)
-        assert.equal(published, post.date + "T00:00:00Z", file)
+        assert.equal(published, post.date, file)
       }
       const directory = info.self.slice(0, -"feed.xml".length)
       assert.deepEqual(info.urls.sort(), [...index.keys()].filter(u => u.startsWith(directory) && u !== directory).sort())
@@ -321,7 +358,9 @@ test("all published pages, language links, anchors, structured data and feeds ag
   }
   assert.match(read("notices.txt"), /GitHub Octicons\s+MIT License/)
   assert.ok(!files.some(path => /emoji\.webp|stickers\.webp|wordmark\.js|^directions\//.test(path)))
-  assert.ok(!files.some(path => /\.(mp4|webm)$|studio\/(turn|typing|comparison|pickers|selection|tones|laptop|small|ribbon)/.test(path)))
+  const examples = files.filter(path => path.includes("/examples/") || /\.(mp4|webm)$/.test(path))
+  assert.deepEqual(examples.sort(), [...guideMedia].sort())
+  assert.ok(!files.some(path => /studio\/(turn|typing|comparison|pickers|selection|tones|laptop|small|ribbon)/.test(path)))
   assert.ok(!files.some(path => /^(dictionary\/|search-worker\.js|picker\.js)|\.bin$/.test(path)))
   const media = [["icon.webp", 35000], ["categories.webp", 20000], ["genmoji.png", 3000]]
   for (const [file, maximum] of media) {

@@ -1,4 +1,5 @@
 import { absolute, attr, download, folder, hreflang, json, locales, repo } from "./site.mjs"
+import { articleExamples } from "./examples.mjs"
 
 const site = { "@type": "WebSite", "@id": absolute("#site"), name: "Moji Moji", url: absolute("") }
 const publisher = {
@@ -8,15 +9,27 @@ const publisher = {
 
 const author = { "@type": "Organization", name: "Moji Moji", url: repo }
 
+function shareImage(post, lang) {
+  return post?.card ? absolute(folder(lang) + post.path + "share.jpg") : absolute(`assets/${post?.cover || "share"}.png`)
+}
+
 function posting(post, lang) {
   const url = absolute(folder(lang) + post.path)
+  const app = { "@id": absolute(folder(lang) + "#app") }
+  const video = post.subject ? articleExamples(post).filter(item => item.clip).map(item => ({
+    "@type": "VideoObject", name: post.title + " · " + item.label,
+    description: item.alt, thumbnailUrl: url + item.src,
+    uploadDate: post.date, contentUrl: url + item.clip, inLanguage: lang
+  })) : []
   return {
     "@type": "BlogPosting", "@id": url + "#post", url, headline: post.title,
     datePublished: post.date, inLanguage: lang, author, publisher,
-    description: post.description, image: absolute(`assets/${post.cover}.png`),
+    description: post.description, image: shareImage(post, lang),
     isAccessibleForFree: true, mainEntityOfPage: { "@id": url + "#page" },
     isPartOf: { "@id": absolute(folder(lang) + "blog/#blog") },
-    about: { "@id": absolute(folder(lang) + "#app") }
+    about: post.subject ? { "@type": "Thing", name: post.subject } : app,
+    mentions: post.subject ? app : undefined,
+    video: video.length ? video : undefined
   }
 }
 
@@ -68,7 +81,7 @@ export function head(page) {
   const heading = page.document?.title ?? post?.title ?? (path ? t.blogSearchTitle : t.title)
   const title = heading.includes("Moji Moji") ? heading : heading + " · Moji Moji"
   const description = page.document?.description ?? post?.description ?? (path ? t.blogDescription : t.description)
-  const image = absolute(`assets/${post?.cover || "share"}.png`)
+  const image = shareImage(post, lang)
   const ogLocale = new Intl.Locale(lang).maximize()
   const alternates = translations.map(code =>
     `<link rel="alternate" hreflang="${hreflang(code)}" href="${attr(absolute(folder(code) + path))}">`
@@ -89,7 +102,7 @@ export function head(page) {
   <meta property="og:description" content="${attr(description)}">
   <meta property="og:url" content="${attr(url)}">
   <meta property="og:image" content="${attr(image)}">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:type" content="${post?.card ? "image/jpeg" : "image/png"}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${attr(heading)}">
@@ -105,7 +118,7 @@ export function feed({ lang, strings: t, articles }) {
   <id>${attr(blog)}</id>
   <link rel="self" href="${attr(blog)}feed.xml"/>
   <link rel="alternate" href="${attr(blog)}"/>
-  <updated>${articles[0].date}T00:00:00Z</updated>
+  <updated>${articles[0].date}</updated>
   <author><name>${author.name}</name><uri>${author.url}</uri></author>
   ${articles.map(post => {
     const url = attr(absolute(folder(lang) + post.path))
@@ -113,8 +126,8 @@ export function feed({ lang, strings: t, articles }) {
     <title>${attr(post.title)}</title>
     <link href="${url}"/>
     <id>${url}</id>
-    <published>${post.date}T00:00:00Z</published>
-    <updated>${post.date}T00:00:00Z</updated>
+    <published>${post.date}</published>
+    <updated>${post.date}</updated>
     <summary>${attr(post.description)}</summary>
   </entry>`
   }).join("\n  ")}

@@ -1,0 +1,50 @@
+{
+  "title": "Cách mở bàn phím emoji trên Mac hoặc MacBook",
+  "subject": "Phím tắt mở bàn phím emoji trên Mac",
+  "description": "Mở bàn phím emoji trên Mac hoặc MacBook bằng Control + Command + Dấu cách. Tìm hiểu cách dùng phím Quả địa cầu và cách gõ cả cụm từ để tìm emoji.",
+  "intro": "Bấm vào chỗ bạn muốn chèn emoji, giữ **Control** và **Command**, rồi nhấn **Dấu cách** (⌃⌘Space). Gõ `bánh sinh nhật` rồi bấm vào 🎂 để chèn.",
+  "opening": "Trong hầu hết các ứng dụng trên Mac, bạn cũng có thể nhấn **Fn + E** hoặc chọn **Sửa → Biểu tượng & Ký hiệu**. Apple gọi bàn phím emoji là **Trình xem ký tự**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Các phím này nằm ở đâu trên MacBook?",
+      "paragraphs": [
+        "Nhìn ngay bên trái phím cách, bạn sẽ thấy phím **Command** có ký hiệu ⌘. Qua phím **Option** là phím **Control** (⌃). Phím **Fn** ở góc bàn phím có thể có hình quả địa cầu. Bạn có thể xem hàng phím dưới cùng trên [sơ đồ bàn phím của Apple](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Thử trong ứng dụng Ghi chú",
+      "paragraphs": [
+        "1. Mở một ghi chú, gõ “Chúc mừng sinh nhật!” rồi thêm một dấu cách.\n2. Nhấn **Control + Command + Dấu cách** rồi gõ `bánh sinh nhật`.\n3. Bấm vào 🎂 một lần. Nếu thấy cửa sổ lớn có thanh bên, hãy bấm hai lần vào emoji.",
+        "Giờ ghi chú sẽ có dòng “Chúc mừng sinh nhật! 🎂”. Nút ở góc trên bên phải [bộ chọn của Apple](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) giúp bạn chuyển qua lại giữa hai kiểu hiển thị."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Sao từ cuối cùng lại thay đổi khi tôi nhấn Fn + E?",
+      "paragraphs": [
+        "Khi bạn gõ `bánh` rồi nhấn **Fn + E**, máy Mac có thể gợi ý 🎂. Nếu bạn nhấn Return, emoji có thể thay thế từ vừa gõ. Để giữ cả hai, hãy đóng gợi ý, thêm một dấu cách sau “bánh” rồi nhấn **Control + Command + Dấu cách**. Sau đó chọn 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Có thể mở bộ chọn emoji chỉ bằng một phím không?",
+      "paragraphs": [
+        "Có. Mở **Cài đặt hệ thống → Bàn phím**. Trong menu chọn thao tác khi nhấn phím **Quả địa cầu** hoặc **fn**, hãy chọn **Hiển thị biểu tượng & ký hiệu**.",
+        "Nếu đang dùng phím đó để chuyển ngôn ngữ, bạn cứ giữ nguyên cài đặt và dùng [tổ hợp ba phím](https://support.apple.com/en-us/102650). Nếu nhấn tổ hợp phím mà Spotlight hiện ra hoặc không có gì xảy ra, hãy [thử phím tắt trong TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "Nếu chưa biết nên dùng emoji nào thì sao?",
+      "paragraphs": [
+        "Bạn đang chuẩn bị sinh nhật cho Maya. Có thể bạn muốn thêm hình hộp quà vào danh sách mua sắm, hình bánh kem vào đơn đặt bánh và hình pháo giấy vào thiệp mời.",
+        "Với **Moji Moji**, bạn chỉ cần nhấn tổ hợp phím quen thuộc rồi gõ cụm từ tiếng Anh `birthday surprise` một lần. Bạn sẽ thấy 🎁, 🎂 và 🎉 ngay cạnh nhau. Kể cả khi gõ nhầm thành `brithday`, chiếc bánh vẫn hiện ra đầu tiên.",
+        "[![Tìm “birthday surprise” trong Moji Moji sẽ thấy 🎁, 🎂 và 🎉. Nhấn Return để thêm hộp quà vào sau dòng “Đi lấy quà cho Maya”.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Dù bạn gõ nhầm thành “brithday”, Moji Moji vẫn xếp 🎂 đầu tiên cho lời nhắc “Đặt bánh cho Maya”.](examples/brithday.webp \"brithday\")",
+        "Moji Moji là [bộ chọn emoji miễn phí, mã nguồn mở cho Mac](https://github.com/DimaMishchenko/moji-moji). Bạn có thể [tìm theo mô tả](guide:4) khi không có mạng rồi nhấn **Return** để chọn kết quả đầu tiên. Lệnh **Sửa → Biểu tượng & Ký hiệu** vẫn mở bộ chọn của Apple.",
+        "[Tải Moji Moji miễn phí](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Yêu cầu đối với máy Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

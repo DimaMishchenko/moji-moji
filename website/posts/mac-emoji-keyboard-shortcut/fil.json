@@ -1,0 +1,50 @@
+{
+  "title": "Paano buksan ang emoji keyboard sa Mac o MacBook",
+  "subject": "Keyboard shortcut para sa emoji sa Mac",
+  "description": "Buksan ang emoji keyboard sa Mac o MacBook gamit ang Control + Command + Space. Alamin ang shortcut sa Globe key at maghanap ng emoji gamit ang isang parirala.",
+  "intro": "Mag-click kung saan mo gustong ilagay ang emoji. Habang nakapindot ang **Control** at **Command**, pindutin ang **Space** (⌃⌘Space). Subukang i-type ang pariralang Ingles na `birthday cake` at i-click ang 🎂 para ilagay ito.",
+  "opening": "Sa karamihan ng mga app sa Mac, puwede mo ring pindutin ang **Fn + E** o piliin ang **Edit → Emoji & Symbols**. **Character Viewer** ang tawag ng Apple sa emoji keyboard.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Nasaan ang mga key na ito sa MacBook?",
+      "paragraphs": [
+        "Tingnan ang key sa kaliwa mismo ng space bar. May ⌘ sa **Command**. Lampasan ang **Option** at makikita mo ang **Control** (⌃). Maaaring may simbolo ng globo ang **Fn** sa sulok. Makikita sa [diagram ng keyboard ng Apple](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac) ang mga key sa pinakailalim."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Subukan sa Notes",
+      "paragraphs": [
+        "1. Magbukas ng note, i-type ang “Maligayang kaarawan!” at maglagay ng espasyo.\n2. Pindutin ang **Control + Command + Space** at i-type ang `birthday cake`.\n3. I-click nang isang beses ang 🎂. Kung malaking window na may sidebar ang lumabas, i-double-click ang emoji.",
+        "Dapat “Maligayang kaarawan! 🎂” na ang nakasulat sa note mo. Gamitin ang button sa kanang itaas ng [picker ng Apple](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) para magpalipat-lipat sa dalawang layout."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Bakit pinalitan ng Fn + E ang huling salita ko?",
+      "paragraphs": [
+        "Kapag nag-type ka ng `cake` at pinindot mo ang **Fn + E**, baka imungkahi ng Mac mo ang 🎂. Puwedeng mapalitan ang salita kapag pinindot mo ang Return. Para pareho silang lumabas, isara ang mungkahi, maglagay ng espasyo pagkatapos ng “cake” at pindutin ang **Control + Command + Space**. Saka piliin ang 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Puwede bang magbukas ng emoji picker gamit ang iisang key?",
+      "paragraphs": [
+        "Oo. Buksan ang **System Settings → Keyboard**. Sa menu kung saan itinatakda ang gagawin ng **Globe** o **fn** key, piliin ang **Show Emoji & Symbols**.",
+        "Kung gamit mo ang key na iyon sa pagpapalit ng wika, panatilihin ang setting mo at gamitin ang [shortcut na may tatlong key](https://support.apple.com/en-us/102650). Kung Spotlight ang bumukas o walang nangyari, [subukan ang shortcut sa TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "Paano kung hindi ko pa alam kung aling emoji ang gusto ko?",
+      "paragraphs": [
+        "Halimbawa, naghahanda ka para sa kaarawan ni Maya. Baka gusto mo ng regalo para sa listahan ng bibilhin, cake para sa order sa panaderya at confetti para sa imbitasyon.",
+        "Sa **Moji Moji**, gamitin ang parehong shortcut at isang beses lang i-type ang pariralang Ingles na `birthday surprise`. Magkakatabi mong makikita ang 🎁, 🎂 at 🎉. Kahit `brithday` ang mai-type mo, regalo pa rin ang unang lalabas.",
+        "[![Kapag hinanap ang “birthday surprise” sa Moji Moji, lalabas ang 🎁, 🎂 at 🎉. Pagpindot sa Return, madaragdag ang regalo sa “Kunin ang regalo para kay Maya”.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Kahit may typo sa “brithday”, 🎁 ang unang resulta ng Moji Moji para sa paalalang “Kunin ang regalo para kay Maya”.](examples/brithday.webp \"brithday\")",
+        "Ang Moji Moji ay isang [libre at open source na emoji picker para sa Mac](https://github.com/DimaMishchenko/moji-moji). Puwede kang [maghanap gamit ang paglalarawan](guide:4) kahit offline at pindutin ang **Return** para piliin ang unang resulta. Nabubuksan pa rin ng **Edit → Emoji & Symbols** ang picker ng Apple.",
+        "[I-download nang libre ang Moji Moji](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Mga kailangan sa Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

@@ -76,6 +76,15 @@
   "shortcutHint": "Nhập một cụm từ, chọn emoji rồi nhấn Return.",
   "close": "Đóng",
   "help": "Trợ giúp",
+  "guide": {
+    "play": "Xem thử",
+    "pause": "Tạm dừng",
+    "resume": "Xem tiếp",
+    "hint": "Chọn một emoji để sao chép.",
+    "copy": "Sao chép {emoji}",
+    "copied": "Đã sao chép {emoji}",
+    "select": "Đã chọn {emoji}. Chọn “Sao chép” trong menu “Sửa”."
+  },
   "related": "Đọc tiếp",
   "home": "Trang chủ",
   "pick": "Chọn emoji",

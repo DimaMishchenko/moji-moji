@@ -1,0 +1,50 @@
+{
+  "title": "How to open the emoji keyboard on a Mac or MacBook",
+  "subject": "Mac emoji keyboard shortcut",
+  "description": "Open the emoji keyboard on a Mac or MacBook with Control + Command + Space. Learn the Globe key shortcut and find emoji by typing a phrase.",
+  "intro": "Click where you want the emoji, hold **Control** and **Command**, then tap **Space** (⌃⌘Space). Type `birthday cake` and click 🎂 to insert it.",
+  "opening": "You can also press **Fn + E** or choose **Edit → Emoji & Symbols** in most Mac apps. Apple calls the emoji keyboard the **Character Viewer**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Where are the keys on a MacBook?",
+      "paragraphs": [
+        "Look just left of the space bar. **Command** has a ⌘ on it. Skip over **Option** and you’ll find **Control** (⌃). The **Fn** key in the corner may have a globe on it. [Apple’s keyboard diagram](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac) shows the bottom row."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Try it in Notes",
+      "paragraphs": [
+        "1. Open a note, type “Happy birthday!” and add a space.\n2. Press **Control + Command + Space** and type `birthday cake`.\n3. Click 🎂 once. If you see a large window with a sidebar, double-click it.",
+        "Your note should read “Happy birthday! 🎂”. The button at the top right of [Apple’s picker](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) switches between the two layouts."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Why did Fn + E change my last word?",
+      "paragraphs": [
+        "If you type `cake` and press **Fn + E**, your Mac may suggest 🎂. Pressing Return can replace the word. To keep both, dismiss the suggestion, add a space after “cake” and use **Control + Command + Space**. Then choose 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Can I open the emoji picker with one key?",
+      "paragraphs": [
+        "Yes. Open **System Settings → Keyboard**. Find the menu for pressing the **Globe** or **fn** key and choose **Show Emoji & Symbols**.",
+        "If you use that key to switch languages, keep your setting and use the [three-key shortcut](https://support.apple.com/en-us/102650). If the keys open Spotlight or nothing at all, [try the shortcut in TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "What if I don’t know which emoji I want?",
+      "paragraphs": [
+        "You’re planning Maya’s birthday. You might want a gift for the shopping list, a cake for the bakery order and confetti for the invitation.",
+        "With **Moji Moji**, use the same shortcut and type `birthday surprise` once. You’ll see 🎁, 🎂 and 🎉 side by side. Even the typo `brithday` brings up the cake first.",
+        "[![Searching for “birthday surprise” in Moji Moji brings up 🎁, 🎂 and 🎉. Return adds the present to “Pick up Maya’s gift”.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![With “brithday” misspelled, Moji Moji puts 🎂 first for the reminder “Order Maya’s cake”.](examples/brithday.webp \"brithday\")",
+        "Moji Moji is a [free, open-source Mac picker](https://github.com/DimaMishchenko/moji-moji). You can [search by description](guide:4) offline and press **Return** to take the first match. **Edit → Emoji & Symbols** still opens Apple’s picker.",
+        "[Download Moji Moji free](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Mac requirements](../../#faq-6)"
+      ]
+    }
+  ]
+}

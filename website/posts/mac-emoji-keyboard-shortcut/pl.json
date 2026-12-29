@@ -1,0 +1,50 @@
+{
+  "title": "Jak otworzyć klawiaturę emoji na Macu lub MacBooku",
+  "subject": "Skrót klawiszowy do emoji na Macu",
+  "description": "Otwórz klawiaturę emoji na Macu lub MacBooku skrótem Control + Command + Spacja. Poznaj też skrót z klawiszem globusa i wyszukaj emoji po frazie.",
+  "intro": "Kliknij w miejscu, w którym chcesz wstawić emoji, przytrzymaj **Control** i **Command**, a następnie naciśnij **spację** (⌃⌘Spacja). Wpisz `tort urodzinowy` i kliknij 🎂, żeby wstawić tort.",
+  "opening": "Możesz też nacisnąć **Fn + E** albo w większości aplikacji na Macu wybrać **Edycja → Emoji i symbole**. Klawiatura emoji nosi w systemie Apple nazwę **Podgląd znaków**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Gdzie są te klawisze na MacBooku?",
+      "paragraphs": [
+        "Spójrz tuż na lewo od spacji. Na klawiszu **Command** jest symbol ⌘. Pomiń **Option**, a znajdziesz **Control** (⌃). Na klawiszu **Fn** w rogu może być symbol globusa. Dolny rząd klawiszy widać na [schemacie klawiatury Apple](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Wypróbuj skrót w Notatkach",
+      "paragraphs": [
+        "1. Otwórz notatkę, napisz „Wszystkiego najlepszego!” i dodaj spację.\n2. Naciśnij **Control + Command + Spacja** i wpisz `tort urodzinowy`.\n3. Kliknij 🎂 raz. Jeśli widzisz duże okno z paskiem bocznym, kliknij tort dwukrotnie.",
+        "W notatce powinno teraz być „Wszystkiego najlepszego! 🎂”. Między dwoma widokami przełączysz się przyciskiem w prawym górnym rogu [panelu Apple](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac)."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Dlaczego po naciśnięciu Fn + E zmieniło się ostatnie słowo?",
+      "paragraphs": [
+        "Gdy wpiszesz `tort` i naciśniesz **Fn + E**, Mac może zaproponować 🎂. Po naciśnięciu Return emoji może zastąpić słowo. Żeby zachować jedno i drugie, zamknij podpowiedź, dodaj spację po „tort” i naciśnij **Control + Command + Spacja**. Potem wybierz 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Czy mogę otwierać panel emoji jednym klawiszem?",
+      "paragraphs": [
+        "Tak. Otwórz **Ustawienia systemowe → Klawiatura**. W menu określającym efekt naciśnięcia klawisza **globusa** lub **fn** wybierz **Wyświetlenie emoji i symboli**.",
+        "Jeśli tym klawiszem zmieniasz język, zostaw obecne ustawienie i używaj [skrótu z trzema klawiszami](https://support.apple.com/en-us/102650). Jeśli otwiera się Spotlight lub nie dzieje się nic, [wypróbuj skrót w aplikacji TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "A jeśli jeszcze nie wiem, które emoji wybrać?",
+      "paragraphs": [
+        "Planujesz urodziny Mai. Na liście zakupów przyda się prezent, w zamówieniu do cukierni tort, a w zaproszeniu konfetti.",
+        "W **Moji Moji** użyj tego samego skrótu. Wystarczy raz wpisać angielską frazę `birthday surprise`, a zobaczysz obok siebie 🎁, 🎂 i 🎉. Nawet przy literówce `brithday` tort jest na pierwszym miejscu.",
+        "[![Po wpisaniu „birthday surprise” w Moji Moji pojawiają się 🎁, 🎂 i 🎉. Naciśnięcie Return dodaje prezent do tekstu „Odebrać prezent dla Mai”.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Przy przypomnieniu „Zamówić tort dla Mai” Moji Moji podpowiada najpierw 🎂, nawet po wpisaniu „brithday” z literówką.](examples/brithday.webp \"brithday\")",
+        "Moji Moji to [bezpłatny panel emoji na Maca z otwartym kodem źródłowym](https://github.com/DimaMishchenko/moji-moji). Możesz [szukać po opisie](guide:4) bez internetu i nacisnąć **Return**, żeby wstawić pierwszy wynik. Polecenie **Edycja → Emoji i symbole** nadal otwiera panel Apple.",
+        "[Pobierz Moji Moji za darmo](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Wymagania dla Maca](../../#faq-6)"
+      ]
+    }
+  ]
+}

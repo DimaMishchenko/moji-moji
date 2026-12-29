@@ -1,0 +1,50 @@
+{
+  "title": "Cómo abrir el teclado de emojis en un Mac o MacBook",
+  "subject": "Atajo de teclado para emojis en el Mac",
+  "description": "Abre el teclado de emojis del Mac o MacBook con Control + Comando + Espacio. Descubre el atajo de la tecla del globo terráqueo y busca emojis con una frase.",
+  "intro": "Haz clic donde quieras poner el emoji, mantén pulsadas las teclas **Control** y **Comando** y pulsa **Espacio** (⌃⌘Espacio). Escribe `tarta de cumpleaños` y haz clic en 🎂 para insertarlo.",
+  "opening": "También puedes pulsar **Fn + E** o elegir **Edición → Emojis y símbolos** en la mayoría de las apps del Mac. Apple llama **visor de caracteres** al teclado de emojis.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "¿Dónde están esas teclas en un MacBook?",
+      "paragraphs": [
+        "Mira justo a la izquierda de la barra espaciadora. La tecla **Comando** lleva el símbolo ⌘. Pasada la tecla **Opción**, encontrarás **Control** (⌃). La tecla **Fn** de la esquina puede llevar un globo terráqueo. En el [diagrama del teclado de Apple](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac) puedes ver la fila inferior."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Pruébalo en Notas",
+      "paragraphs": [
+        "1. Abre una nota, escribe «¡Feliz cumpleaños!» y añade un espacio.\n2. Pulsa **Control + Comando + Espacio** y escribe `tarta de cumpleaños`.\n3. Haz clic una vez en 🎂. Si ves una ventana grande con una barra lateral, haz doble clic en el emoji.",
+        "En la nota debería aparecer «¡Feliz cumpleaños! 🎂». El botón de arriba a la derecha del [selector de Apple](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) permite cambiar de una vista a otra."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "¿Por qué ha cambiado la última palabra al pulsar Fn + E?",
+      "paragraphs": [
+        "Si escribes `tarta` y pulsas **Fn + E**, el Mac puede sugerirte 🎂. Al pulsar Retorno, el emoji puede sustituir a la palabra. Para conservar ambos, descarta la sugerencia, añade un espacio después de «tarta» y pulsa **Control + Comando + Espacio**. Después, elige 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "¿Puedo abrir el selector de emojis con una sola tecla?",
+      "paragraphs": [
+        "Sí. Abre **Ajustes del Sistema → Teclado**. Busca el menú que indica qué ocurre al pulsar la tecla del **globo terráqueo** o **fn** y elige **Mostrar emojis y símbolos**.",
+        "Si usas esa tecla para cambiar de idioma, deja el ajuste como está y usa el [atajo de tres teclas](https://support.apple.com/en-us/102650). Si se abre Spotlight o no se abre nada, [prueba el atajo en TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "¿Y si no sé qué emoji quiero?",
+      "paragraphs": [
+        "Estás organizando el cumpleaños de Maya. Puede que quieras un regalo para la lista de la compra, una tarta para el pedido a la pastelería y confeti para la invitación.",
+        "Con **Moji Moji**, usa el mismo atajo y escribe una sola vez `birthday surprise` en inglés. Verás 🎁, 🎂 y 🎉 juntos. Incluso con la errata `brithday`, la tarta sale en primer lugar.",
+        "[![Al buscar «birthday surprise» en Moji Moji aparecen 🎁, 🎂 y 🎉. Al pulsar Retorno, el regalo se añade a «Recoger el regalo de Maya».](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Incluso con la errata «brithday», Moji Moji muestra 🎂 en primer lugar para el recordatorio «Encargar la tarta de Maya».](examples/brithday.webp \"brithday\")",
+        "Moji Moji es un [selector de emojis gratuito y de código abierto para Mac](https://github.com/DimaMishchenko/moji-moji). Puedes [buscar por descripción](guide:4) sin conexión y pulsar **Retorno** para elegir el primer resultado. Con **Edición → Emojis y símbolos** sigues teniendo acceso al selector de Apple.",
+        "[Descargar Moji Moji gratis](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Requisitos para Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

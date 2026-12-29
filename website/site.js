@@ -1,3 +1,9 @@
+import { enableEmojiCopy } from "./emoji-copy.js"
+import { enableGuideClips } from "./guide-clips.js"
+
+enableEmojiCopy(document)
+enableGuideClips(document)
+
 const topMenus = [...document.querySelectorAll(".tools details")]
 const masthead = document.querySelector(".masthead")
 

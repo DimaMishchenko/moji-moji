@@ -1,6 +1,8 @@
+import MarkdownIt from "markdown-it"
 import { attr, download, folder, hreflang, languages, repo } from "./site.mjs"
 import { icon } from "./icons.mjs"
 import { picker } from "./panels.mjs"
+import { examples } from "./examples.mjs"
 import { documents } from "./documents.mjs"
 
 export function downloadActions(t) {
@@ -54,7 +56,11 @@ export function keyboard(label) {
   </div>`
 }
 
-function artwork(cover, { strings: t, coverResults }) {
+function artwork({ cover, illustration, path }, { strings: t, coverResults, hub, imageURL, post }) {
+  if (illustration) {
+    const src = imageURL ? imageURL("cover.webp") : hub + path + "cover.webp"
+    return `<img class="cover illustration" width="1200" height="630" src="${attr(src)}" alt=""${post ? "" : ' loading="lazy"'}>`
+  }
   const keys = cover === "keys"
   return `<div class="cover ${keys ? "keyboard" : "picker-cover"}" dir="ltr" aria-hidden="true">
     <div class="tracks"></div>
@@ -66,7 +72,7 @@ function artwork(cover, { strings: t, coverResults }) {
 
 function postCard(post, page) {
   return `<a class="post-card" href="${page.hub}${post.path}">
-    ${artwork(post.cover, page)}
+    ${artwork(post, page)}
     <div class="post-summary">
       <time datetime="${post.date}">${attr(post.formattedDate)}</time>
       <h2>${attr(post.title)} ${icon("arrow", 24)}</h2>
@@ -96,40 +102,111 @@ function comparisonTable({ strings: t, searches }) {
   </table>`
 }
 
+const markdown = new MarkdownIt().disable(["image", "heading", "lheading", "fence", "code", "hr"])
+
+markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
+  const link = tokens[index]
+  if (link.attrGet("href") !== download) return renderer.renderToken(tokens, index, options)
+  link.attrSet("class", "download")
+  return renderer.renderToken(tokens, index, options) + icon("download")
+}
+
+function guideExamples(images, name, { imageURL = file => file, strings: { guide } }, leading = false) {
+  const choices = images.map(({ alt, src, label, clip }, index) => {
+    const id = attr(name + "-" + index)
+    const priority = leading && index === 0 ? "high" : "low"
+    const image = `<img id="${id}-image" width="960" height="624" src="${attr(imageURL(src))}" alt="${attr(alt)}" fetchpriority="${priority}">`
+    const video = clip && imageURL(clip)
+    const file = video?.startsWith("data:") ? ` download="${attr(clip.split("/").at(-1))}"` : ""
+    const frame = video ? `<div class="guide-clip">${image}
+      <a href="${attr(video)}"${file} aria-label="${attr(guide.play)} · ${attr(label)}"
+        data-pause="${attr(guide.pause)}" data-resume="${attr(guide.resume)}">${icon("play", 15)} ${attr(guide.play)}</a></div>` : image
+    if (images.length === 1) return frame
+    return `<input class="sr-only" type="radio" name="${attr(name)}" id="${id}" aria-describedby="${id}-image"${index ? "" : " checked"}>
+      <label for="${id}" dir="auto">${attr(label)}</label>${frame}`
+  })
+  return `<figure class="guide-examples" aria-label="Moji Moji">${choices.join("")}</figure>`
+}
+
+function guideLinks(text, { articles, hub, root }) {
+  return text.replace(/\[([^\[\]]+)\]\(guide:(\d+)\)/g, (_, label, id) => {
+    const target = articles.find(item => item.id === Number(id))
+    return target ? "[" + label + "](" + hub + target.path + ")" : label
+  }).replace(/\]\(\.\.\/\.\.\/(help|privacy|terms|licenses)\/\)/g, "](" + root + "$1/)")
+}
+
+function guideText(text, id, page) {
+  const tokens = markdown.parse(guideLinks(text, page), {})
+  let column = 0
+  for (const token of tokens) {
+    if (token.type === "table_open") {
+      token.attrSet("aria-labelledby", id + "-title")
+      if (page.post.copy) {
+        token.attrSet("class", "copy-table")
+        for (const key of ["hint", "copy", "copied", "select"]) token.attrSet("data-" + key, page.strings.guide[key])
+      }
+    }
+    if (token.type === "th_open") token.attrSet("scope", "col")
+    if (token.type === "tr_open") column = 0
+    if (token.type === "td_open" && ++column === 1) {
+      token.tag = "th"
+      token.attrSet("scope", "row")
+    }
+    if (token.type === "td_close" && column === 1) token.tag = "th"
+  }
+  return markdown.renderer.render(tokens, markdown.options, {})
+}
+
+function guideSection(paragraphs, id, page) {
+  return paragraphs.map((text, index) => {
+    const images = examples(text)
+    return images.length ? guideExamples(images, id + "-example-" + index, page) : guideText(text, id, page)
+  }).join("")
+}
+
 export function article(page) {
   const { strings: t, hub, articles, post } = page
-  const next = articles.find(item => item.slug !== post.slug)
-  return `<article class="story section">
+  const inline = text => post.subject ? markdown.renderInline(guideLinks(text, page)) : attr(text)
+  const summary = '<p class="summary">' + inline(post.intro) + '</p>'
+  const related = post.related.map(id => articles.find(item => item.id === id && item !== post)).filter(Boolean)
+  if (!related.length) {
+    const next = articles.find(item => item.slug !== post.slug)
+    if (next) related.push(next)
+  }
+  return `<article class="story section${post.subject ? " guide" : ""}">
     <header class="story-heading">
       <div>
         <a class="text-link back" href="${hub}blog/">${icon("arrow", 17)} ${attr(t.blog)}</a>
         <h1>${attr(post.title)}</h1>
+        ${post.subject ? summary : ""}
         <div class="byline">
           <a rel="author" href="${repo}" dir="ltr">Moji Moji</a>
-          <time datetime="${post.date}">${attr(post.formattedDate)}</time>
+          ${post.date ? `<time datetime="${post.date}">${attr(post.formattedDate)}</time>` : `<span>Draft ${post.id}</span>`}
         </div>
       </div>
-      ${artwork(post.cover, page)}
+      ${post.showcase ? guideExamples(examples(post.showcase), post.slug + "-showcase", page, true) : artwork(post, page)}
     </header>
-    <p class="summary">${attr(post.intro)}</p>
-    ${post.opening ? `<p>${attr(post.opening)}</p>` : ""}
+    ${post.subject ? "" : summary}
+    ${post.opening ? `<p>${inline(post.opening)}</p>` : ""}
     ${post.sections.map(({ id, heading, paragraphs, demo }) => `<section id="${attr(id)}">
       <h2 id="${attr(id)}-title">${attr(heading)}</h2>
-      ${paragraphs.map(text => `<p>${attr(text)}</p>`).join("")}
+      ${post.subject ? guideSection(paragraphs, id, page) : paragraphs.map(text => `<p>${attr(text)}</p>`).join("")}
       ${demo === "comparison" ? comparisonTable(page) : ""}
     </section>`).join("")}
-    ${next ? `<aside><h2>${attr(t.related)}</h2><a href="${hub}${next.path}">${attr(next.title)} ${icon("arrow")}</a></aside>` : ""}
+    ${related.length ? `<aside><h2>${attr(t.related)}</h2>${related.map(item =>
+      `<a href="${hub}${item.path}">${attr(item.title)} ${icon("arrow")}</a>`).join("")}</aside>` : ""}
   </article>`
 }
 
-function footer({ strings: t, root, hub, lang }) {
-  return `<footer id="get">
-    <div class="end">
+function footer({ strings: t, root, hub, lang, post, path }) {
+  const pitch = post?.subject ? "" : `<div class="end">
       <a class="wordmark" href="${hub}#main" dir="ltr"><img width="74" height="74" alt="" loading="lazy" src="${root}assets/studio/icon.webp">Moji Moji</a>
       <p>${attr(t.hero.join(["ja", "zh-Hans", "zh-Hant", "th"].includes(lang) ? "" : " "))}</p>
       <div class="closing-actions">${downloadActions(t)}</div>
-      <bdi id="requirements" dir="ltr">Apple silicon · macOS 26+</bdi>
-    </div>
+      <bdi id="requirements" dir="ltr"${path?.startsWith("blog/") ? ' class="sr-only"' : ""}>Apple silicon · macOS 26+</bdi>
+    </div>`
+  return `<footer id="get">
+    ${pitch}
     <div class="foot">
       <a dir="ltr" href="${hub}">© 2026 Moji Moji</a>
       <a href="${hub}blog/">${attr(t.blog)}</a>

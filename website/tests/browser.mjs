@@ -7,8 +7,8 @@ export const engines = { chromium, webkit, firefox }
 export const build = new URL("../build/", import.meta.url)
 const types = {
   ".js": "application/javascript", ".mjs": "application/javascript", ".css": "text/css",
-  ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif",
-  ".html": "text/html; charset=utf-8", ".xml": "application/xml"
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
+  ".mp4": "video/mp4", ".html": "text/html; charset=utf-8", ".xml": "application/xml"
 }
 
 export async function visit(browser, options = {}, prefix = address) {
@@ -17,6 +17,7 @@ export async function visit(browser, options = {}, prefix = address) {
   const requests = []
   await context.route("**/*", async route => {
     const url = route.request().url()
+    if (url.startsWith("blob:" + new URL(prefix).origin + "/")) return route.continue()
     requests.push(url)
     if (!url.startsWith(prefix)) {
       errors.push("External request to " + url)

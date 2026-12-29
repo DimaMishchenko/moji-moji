@@ -1,0 +1,50 @@
+{
+  "title": "MacやMacBookで絵文字キーボードを開くには",
+  "subject": "Macで絵文字を入力するキーボードショートカット",
+  "description": "MacやMacBookでControl＋Command＋スペースキーを押すと、絵文字キーボードが開きます。地球儀キーで開く方法や、フレーズで絵文字を探すコツもご紹介します。",
+  "intro": "絵文字を入れたい場所をクリックし、**Control**キーと**Command**キーを押しながら**スペース**キーを押します（⌃⌘スペース）。`バースデーケーキ`と入力し、🎂をクリックすると挿入できます。",
+  "opening": "ほとんどのMacアプリでは、**Fn＋E**キーを押すか、「**編集 → 絵文字と記号**」を選んでも開きます。Appleでは、この絵文字キーボードを「**文字ビューア**」と呼んでいます。",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "MacBookで使うキーはどこにある？",
+      "paragraphs": [
+        "スペースキーのすぐ左にある、⌘のマークが付いたキーが**Command**です。その左隣が**Option**キー、さらに左が**Control**キー（⌃）です。左下隅の**Fn**キーには地球儀のマークが付いていることもあります。[Appleのキーボードの図](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)で一番下の列を見てみましょう。"
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "「メモ」で試してみよう",
+      "paragraphs": [
+        "1. メモを開き、「誕生日おめでとう！」と入力して、最後にスペースを入れます。\n2. **Control＋Command＋スペース**キーを押し、`バースデーケーキ`と入力します。\n3. 🎂を1回クリックします。サイドバー付きの大きなウインドウが開いている場合は、ダブルクリックします。",
+        "メモに「誕生日おめでとう！ 🎂」と表示されれば成功です。[Appleの絵文字ピッカー](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac)の右上にあるボタンで、2つの表示形式を切り替えられます。"
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Fn＋Eキーで直前の単語が変わったのはなぜ？",
+      "paragraphs": [
+        "`ケーキ`と入力して**Fn＋E**キーを押すと、Macが🎂を提案することがあります。ここでReturnキーを押すと、単語が絵文字に置き換わることがあります。両方残したいときは、候補を閉じて「ケーキ」の後にスペースを入れ、**Control＋Command＋スペース**キーを押してから🎂を選びます。"
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "キー1つで絵文字ピッカーを開ける？",
+      "paragraphs": [
+        "はい。「**システム設定 → キーボード**」を開きます。**地球儀**キーまたは**fn**キーを押したときの動作を選ぶメニューで、「**絵文字と記号を表示**」を選んでください。",
+        "そのキーで言語を切り替えているなら、設定はそのままで[3つのキーを使うショートカット](https://support.apple.com/en-us/102650)が便利です。Spotlightが開いたり、何も起きなかったりするときは、[テキストエディットでショートカットを試してみてください](guide:2)。"
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "どの絵文字にするか迷ったら？",
+      "paragraphs": [
+        "たとえば、マヤの誕生日をお祝いする準備中。買い物リストにはプレゼント、ケーキ屋さんへの注文にはケーキ、招待状にはクラッカーを添えたくなるかもしれません。",
+        "**Moji Moji**なら、同じショートカットで開いて、英語で`birthday surprise`と一度入力するだけ。🎁、🎂、🎉が並びます。`brithday`と打ち間違えても、最初にケーキが出てきます。",
+        "[![Moji Mojiで「birthday surprise」と検索すると、🎁、🎂、🎉が表示されます。Returnキーを押すと「マヤのプレゼントを受け取る」の後にプレゼントの絵文字が入ります。](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![「brithday」と打ち間違えても、Moji Mojiでは「マヤのケーキを注文する」というリマインダーに使える🎂が最初に出てきます。](examples/brithday.webp \"brithday\")",
+        "Moji Mojiは[無料でオープンソースのMac用絵文字ピッカー](https://github.com/DimaMishchenko/moji-moji)です。オフラインでも[言葉で説明して絵文字を探せます](guide:4)。最初の候補を選ぶには**Return**キーを押します。「**編集 → 絵文字と記号**」からは、引き続きAppleの絵文字ピッカーを開けます。",
+        "[Moji Mojiを無料でダウンロード](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Macのシステム要件](../../#faq-6)"
+      ]
+    }
+  ]
+}

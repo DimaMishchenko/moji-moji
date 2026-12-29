@@ -1,0 +1,50 @@
+{
+  "title": "So öffnest du die Emoji-Tastatur auf dem Mac oder MacBook",
+  "subject": "Tastaturkurzbefehl für Emojis auf dem Mac",
+  "description": "Öffne die Emoji-Tastatur auf dem Mac oder MacBook mit Control + Befehl + Leertaste. Entdecke die Globus-Taste und such mit ein paar Wörtern nach Emojis.",
+  "intro": "Klick an die Stelle, an der du das Emoji einfügen möchtest. Halte **Control** und **Befehl** gedrückt und tipp kurz auf die **Leertaste** (⌃⌘Leertaste). Gib `Geburtstagskuchen` ein und klick zum Einfügen auf 🎂.",
+  "opening": "In den meisten Mac-Apps kannst du auch **Fn + E** drücken oder **Bearbeiten → Emoji & Symbole** wählen. Apple nennt die Emoji-Tastatur **Zeichenübersicht**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Wo finde ich die Tasten auf dem MacBook?",
+      "paragraphs": [
+        "Direkt links neben der Leertaste liegt die **Befehlstaste** mit dem Symbol ⌘. Überspring die **Option-Taste**, dann kommst du zu **Control** (⌃). Auf der **Fn**-Taste in der Ecke ist manchmal ein Globus abgebildet. Die unterste Tastenreihe siehst du auf [Apples Abbildung der Tastatur](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Probier’s in „Notizen“ aus",
+      "paragraphs": [
+        "1. Öffne eine Notiz, tipp „Alles Gute zum Geburtstag!“ und füge ein Leerzeichen ein.\n2. Drück **Control + Befehl + Leertaste** und gib `Geburtstagskuchen` ein.\n3. Klick einmal auf 🎂. Siehst du ein großes Fenster mit Seitenleiste? Dann klick doppelt auf das Emoji.",
+        "In deiner Notiz sollte jetzt „Alles Gute zum Geburtstag! 🎂“ stehen. Mit der Taste oben rechts in [Apples Emoji-Picker](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) wechselst du zwischen den beiden Ansichten."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Warum hat Fn + E mein letztes Wort geändert?",
+      "paragraphs": [
+        "Tippst du `Kuchen` und drückst **Fn + E**, schlägt dein Mac vielleicht 🎂 vor. Drückst du jetzt die Eingabetaste, kann das Emoji das Wort ersetzen. Möchtest du beides behalten, schließ den Vorschlag, füge nach „Kuchen“ ein Leerzeichen ein und drück **Control + Befehl + Leertaste**. Wähle dann 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Kann ich den Emoji-Picker mit einer einzigen Taste öffnen?",
+      "paragraphs": [
+        "Ja. Öffne **Systemeinstellungen → Tastatur**. Wähle im Menü für die **Globus**- oder **fn**-Taste die Option **Emojis & Symbole anzeigen**.",
+        "Wenn du mit dieser Taste die Sprache wechselst, behalte die Einstellung bei und nutze den [Kurzbefehl mit drei Tasten](https://support.apple.com/en-us/102650). Öffnet sich stattdessen Spotlight oder passiert gar nichts, [teste den Kurzbefehl in TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "Was, wenn ich noch gar nicht weiß, welches Emoji ich möchte?",
+      "paragraphs": [
+        "Du planst Mayas Geburtstag. Für den Einkaufszettel passt vielleicht ein Geschenk, für die Bestellung in der Konditorei eine Torte und für die Einladung Konfetti.",
+        "Öffne **Moji Moji** mit demselben Kurzbefehl und gib einmal den englischen Ausdruck `birthday surprise` ein. Schon siehst du 🎁, 🎂 und 🎉 nebeneinander. Selbst mit dem Tippfehler `brithday` steht die Torte ganz oben.",
+        "[![Moji Moji findet zu „birthday surprise“ die Emojis 🎁, 🎂 und 🎉. Die Eingabetaste fügt das Geschenk hinter „Mayas Geschenk abholen“ ein.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Trotz des Tippfehlers „brithday“ zeigt Moji Moji für die Erinnerung „Mayas Torte bestellen“ zuerst 🎂 an.](examples/brithday.webp \"brithday\")",
+        "Moji Moji ist ein [kostenloser, quelloffener Emoji-Picker für den Mac](https://github.com/DimaMishchenko/moji-moji). Du kannst offline [nach einer Beschreibung suchen](guide:4) und mit der **Eingabetaste** den ersten Treffer übernehmen. Über **Bearbeiten → Emoji & Symbole** öffnest du weiterhin Apples Picker.",
+        "[Moji Moji kostenlos laden](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Systemvoraussetzungen für den Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

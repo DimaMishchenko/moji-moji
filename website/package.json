@@ -9,6 +9,8 @@
     "build": "npm --prefix ../dictionary run build && node scripts/build.mjs",
     "render": "node scripts/build.mjs",
     "preview": "npm run build && node scripts/preview.mjs",
+    "review": "node scripts/review.mjs",
+    "stage": "node scripts/stage.mjs",
     "cards": "node scripts/cards.mjs && node scripts/build.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:all": "BROWSERS=chromium,webkit,firefox npm test"

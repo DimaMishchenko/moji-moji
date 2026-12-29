@@ -76,6 +76,15 @@
   "shortcutHint": "Napiš pár slov, vyber emoji a stiskni Return.",
   "close": "Zavřít",
   "help": "Nápověda",
+  "guide": {
+    "play": "Přehrát ukázku",
+    "pause": "Pozastavit ukázku",
+    "resume": "Pokračovat v ukázce",
+    "hint": "Výběrem emoji ho zkopírujete.",
+    "copy": "Kopírovat {emoji}",
+    "copied": "Zkopírováno {emoji}",
+    "select": "Vybráno {emoji}. V nabídce Úpravy zvolte Kopírovat."
+  },
   "related": "Čtěte dál",
   "home": "Úvod",
   "pick": "Vybrat emoji",

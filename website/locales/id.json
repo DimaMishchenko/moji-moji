@@ -76,6 +76,15 @@
   "shortcutHint": "Ketik frasa, pilih emoji, lalu tekan Return.",
   "close": "Tutup",
   "help": "Bantuan",
+  "guide": {
+    "play": "Putar demo",
+    "pause": "Jeda demo",
+    "resume": "Lanjutkan demo",
+    "hint": "Pilih emoji untuk menyalinnya.",
+    "copy": "Salin {emoji}",
+    "copied": "{emoji} disalin",
+    "select": "{emoji} dipilih. Pilih Salin dari menu Edit."
+  },
   "related": "Baca selanjutnya",
   "home": "Beranda",
   "pick": "Pilih emoji",

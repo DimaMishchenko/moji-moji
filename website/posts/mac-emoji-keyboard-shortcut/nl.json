@@ -1,0 +1,50 @@
+{
+  "title": "Zo open je het emojitoetsenbord op een Mac of MacBook",
+  "subject": "Toetscombinatie voor emoji’s op de Mac",
+  "description": "Open het emojitoetsenbord op je Mac of MacBook met Control + Command + Spatiebalk. Probeer ook de wereldboltoets en zoek met een paar woorden naar een emoji.",
+  "intro": "Klik op de plek waar je de emoji wilt hebben. Houd **Control** en **Command** ingedrukt en tik op de **spatiebalk** (⌃⌘Spatiebalk). Typ `verjaardagstaart` en klik op 🎂 om de taart in te voegen.",
+  "opening": "In de meeste Mac-apps kun je ook op **Fn + E** drukken of **Wijzig → Emoji’s en symbolen** kiezen. Apple noemt het emojitoetsenbord **Tekenweergave**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Waar zitten de toetsen op een MacBook?",
+      "paragraphs": [
+        "Direct links van de spatiebalk zit **Command**, de toets met ⌘. Sla **Option** over en je komt bij **Control** (⌃). Op de **Fn**-toets in de hoek staat soms een wereldbol. Op [de afbeelding van Apple](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac) zie je de onderste rij toetsen."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Probeer het in Notities",
+      "paragraphs": [
+        "1. Open een notitie, typ ‘Gefeliciteerd met je verjaardag!’ en voeg een spatie toe.\n2. Druk op **Control + Command + Spatiebalk** en typ `verjaardagstaart`.\n3. Klik één keer op 🎂. Zie je een groot venster met een navigatiekolom? Dubbelklik dan op de emoji.",
+        "In je notitie staat nu als het goed is ‘Gefeliciteerd met je verjaardag! 🎂’. Met de knop rechtsboven in [de kiezer van Apple](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) wissel je tussen de twee weergaven."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Waarom veranderde mijn laatste woord toen ik op Fn + E drukte?",
+      "paragraphs": [
+        "Typ je `taart` en druk je op **Fn + E**, dan stelt je Mac misschien 🎂 voor. Druk je op Return, dan kan de taart het woord vervangen. Wil je beide houden? Sluit de suggestie, zet een spatie achter ‘taart’ en druk op **Control + Command + Spatiebalk**. Kies daarna 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Kan ik de emojikiezer met één toets openen?",
+      "paragraphs": [
+        "Ja. Open **Systeeminstellingen → Toetsenbord**. Zoek het menu voor de **wereldboltoets** of de **fn**-toets en kies **Toon ‘Emoji’s en symbolen’**.",
+        "Gebruik je die toets om van taal te wisselen? Laat je instelling dan zo en gebruik de [combinatie van drie toetsen](https://support.apple.com/en-us/102650). Opent Spotlight of gebeurt er helemaal niets? [Test de toetscombinatie in Teksteditor](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "En als ik nog niet weet welke emoji ik wil?",
+      "paragraphs": [
+        "Je organiseert Maya’s verjaardagsfeest. Misschien wil je een cadeau op je boodschappenlijstje, een taart bij je bestelling voor de bakker en confetti op de uitnodiging.",
+        "Open **Moji Moji** met dezelfde toetscombinatie en typ één keer de Engelse zoekterm `birthday surprise`. Je ziet 🎁, 🎂 en 🎉 naast elkaar. Zelfs met de typfout `brithday` staat de taart bovenaan.",
+        "[![Bij ‘birthday surprise’ vindt Moji Moji 🎁, 🎂 en 🎉. Met Return voeg je het cadeau toe aan ‘Cadeau voor Maya ophalen’.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Ook met de typfout ‘brithday’ zet Moji Moji 🎂 bovenaan voor de herinnering ‘Taart voor Maya bestellen’.](examples/brithday.webp \"brithday\")",
+        "Moji Moji is een [gratis opensource-emojikiezer voor de Mac](https://github.com/DimaMishchenko/moji-moji). Je kunt offline [zoeken op een omschrijving](guide:4) en met **Return** het eerste resultaat kiezen. Met **Wijzig → Emoji’s en symbolen** open je nog steeds de kiezer van Apple.",
+        "[Download Moji Moji gratis](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Systeemvereisten voor de Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

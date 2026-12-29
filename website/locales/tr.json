@@ -76,6 +76,15 @@
   "shortcutHint": "Birkaç kelime yaz, bir emoji seç ve Return tuşuna bas.",
   "close": "Kapat",
   "help": "Yardım",
+  "guide": {
+    "play": "Demoyu oynat",
+    "pause": "Duraklat",
+    "resume": "Sürdür",
+    "hint": "Kopyalamak için bir emoji seçin.",
+    "copy": "“{emoji}” emojisini kopyala",
+    "copied": "“{emoji}” kopyalandı",
+    "select": "“{emoji}” seçildi. Düzen menüsünden Kopyala’yı seçin."
+  },
   "related": "Sıradaki yazı",
   "home": "Ana sayfa",
   "pick": "Bir emoji seçin",

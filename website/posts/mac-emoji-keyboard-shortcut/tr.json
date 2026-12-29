@@ -1,0 +1,50 @@
+{
+  "title": "Mac veya MacBook’ta emoji klavyesi nasıl açılır?",
+  "subject": "Mac’te emoji klavyesi kestirmesi",
+  "description": "Mac veya MacBook’ta Control + Command + Boşluk ile emoji klavyesini açın. Dünya tuşuyla kullanabileceğiniz kestirmeyi ve birkaç kelime yazarak emoji bulmayı öğrenin.",
+  "intro": "Emojiyi eklemek istediğiniz yere tıklayın. **Control** ve **Command** tuşlarını basılı tutup **Boşluk** tuşuna basın (⌃⌘Boşluk). `doğum günü pastası` yazın ve eklemek için 🎂 emojisine tıklayın.",
+  "opening": "Çoğu Mac uygulamasında **Fn + E** tuşlarına da basabilir veya **Düzen → Emoji ve Semboller**’i seçebilirsiniz. Apple, emoji klavyesine **Karakter Görüntüleyici** adını veriyor.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Bu tuşlar MacBook’ta nerede?",
+      "paragraphs": [
+        "Boşluk tuşunun hemen soluna bakın. **Command** tuşunun üzerinde ⌘ simgesi var. Sola doğru **Option** tuşunu geçince **Control** (⌃) tuşunu göreceksiniz. Köşedeki **Fn** tuşunda bir dünya simgesi olabilir. [Apple’ın klavye çiziminde](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac) alt sırayı görebilirsiniz."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Notlar’da deneyin",
+      "paragraphs": [
+        "1. Bir not açın, “İyi ki doğdun!” yazın ve bir boşluk bırakın.\n2. **Control + Command + Boşluk** tuşlarına basıp `doğum günü pastası` yazın.\n3. 🎂 emojisine bir kez tıklayın. Kenar çubuğu olan büyük bir pencere görüyorsanız emojiye çift tıklayın.",
+        "Notunuzda artık “İyi ki doğdun! 🎂” yazmalı. [Apple’ın seçicisinin](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) sağ üst köşesindeki düğmeyle iki görünüm arasında geçiş yapabilirsiniz."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Fn + E neden son yazdığım kelimeyi değiştirdi?",
+      "paragraphs": [
+        "`pasta` yazıp **Fn + E** tuşlarına basarsanız Mac’iniz 🎂 önerebilir. Return tuşuna bastığınızda emoji kelimenin yerini alabilir. İkisinin de kalması için öneriyi kapatın, “pasta” kelimesinden sonra bir boşluk bırakıp **Control + Command + Boşluk** tuşlarına basın. Ardından 🎂 emojisini seçin."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Emoji seçiciyi tek tuşla açabilir miyim?",
+      "paragraphs": [
+        "Evet. **Sistem Ayarları → Klavye** bölümünü açın. **Dünya** veya **fn** tuşuna bastığınızda ne olacağını belirleyen menüyü bulun ve **Emoji ve Semboller’i Göster** seçeneğini belirleyin.",
+        "O tuşu dil değiştirmek için kullanıyorsanız ayarınızı koruyun ve [üç tuşlu kestirmeyi](https://support.apple.com/en-us/102650) kullanın. Tuşlara bastığınızda Spotlight açılıyor ya da hiçbir şey olmuyorsa [kestirmeyi TextEdit’te deneyin](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "Hangi emojiyi istediğimi bilmiyorsam ne yapabilirim?",
+      "paragraphs": [
+        "Maya’nın doğum gününü planlıyorsunuz. Alışveriş listesine hediye, pastaneye vereceğiniz siparişe pasta, davetiyeye de konfeti eklemek isteyebilirsiniz.",
+        "Aynı kestirmeyle **Moji Moji**’yi açıp İngilizce `birthday surprise` yazın. Tek aramayla 🎁, 🎂 ve 🎉 yan yana çıkar. Yanlışlıkla `brithday` yazsanız bile ilk sırada pasta çıkar.",
+        "[![Moji Moji’de “birthday surprise” araması 🎁, 🎂 ve 🎉 emojilerini getiriyor. Return tuşuna basınca hediye “Maya’nın hediyesini al” satırına ekleniyor.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![“brithday” yanlış yazılmış olsa da Moji Moji, “Maya’nın pastasını sipariş et” anımsatıcısı için ilk sırada 🎂 gösteriyor.](examples/brithday.webp \"brithday\")",
+        "Moji Moji, [Mac için ücretsiz ve açık kaynaklı bir emoji seçici](https://github.com/DimaMishchenko/moji-moji). İnternete bağlanmadan [emojiyi tarif ederek arayabilir](guide:4) ve ilk sonucu seçmek için **Return** tuşuna basabilirsiniz. **Düzen → Emoji ve Semboller** yine Apple’ın seçicisini açar.",
+        "[Moji Moji’yi ücretsiz indir](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Mac gereksinimleri](../../#faq-6)"
+      ]
+    }
+  ]
+}

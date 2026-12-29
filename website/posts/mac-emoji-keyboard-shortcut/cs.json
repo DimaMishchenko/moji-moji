@@ -1,0 +1,50 @@
+{
+  "title": "Jak na Macu nebo MacBooku otevřít klávesnici s emoji",
+  "subject": "Klávesová zkratka pro emoji na Macu",
+  "description": "Klávesnici s emoji na Macu nebo MacBooku otevřete zkratkou Control + Command + mezerník. Zkuste i klávesu s glóbem a naučte se hledat emoji podle fráze.",
+  "intro": "Klikněte na místo, kam chcete vložit emoji, podržte **Control** a **Command** a stiskněte **mezerník** (⌃⌘mezerník). Napište `narozeninový dort` a kliknutím na 🎂 vložte dort.",
+  "opening": "Můžete taky stisknout **Fn + E** nebo ve většině aplikací na Macu zvolit **Úpravy → Emotikony a symboly**. Apple tuhle klávesnici nazývá **Prohlížeč znaků**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Kde ty klávesy na MacBooku najdu?",
+      "paragraphs": [
+        "Podívejte se hned vlevo od mezerníku. Na klávese **Command** je symbol ⌘. Přeskočte **Option** a dostanete se ke klávese **Control** (⌃). Na klávese **Fn** v rohu může být glóbus. Spodní řadu kláves uvidíte na [obrázku klávesnice od Applu](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Vyzkoušejte si to v Poznámkách",
+      "paragraphs": [
+        "1. Otevřete poznámku, napište „Všechno nejlepší!“ a přidejte mezeru.\n2. Stiskněte **Control + Command + mezerník** a napište `narozeninový dort`.\n3. Jednou klikněte na 🎂. Pokud vidíte velké okno s bočním panelem, klikněte na dort dvakrát.",
+        "V poznámce by teď mělo být „Všechno nejlepší! 🎂“. Mezi oběma zobrazeními přepnete tlačítkem vpravo nahoře ve [výběru emoji od Applu](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac)."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Proč se mi po stisknutí Fn + E změnilo poslední slovo?",
+      "paragraphs": [
+        "Když napíšete `dort` a stisknete **Fn + E**, Mac vám může nabídnout 🎂. Stisknutím klávesy Return se pak slovo může nahradit. Chcete-li zachovat obojí, návrh zavřete, za „dort“ přidejte mezeru a stiskněte **Control + Command + mezerník**. Pak vyberte 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Dá se výběr emoji otevřít jedinou klávesou?",
+      "paragraphs": [
+        "Ano. Otevřete **Nastavení systému → Klávesnice**. V nabídce pro stisknutí klávesy s **glóbem** nebo klávesy **fn** zvolte **Zobrazit Emotikony a symboly**.",
+        "Pokud touhle klávesou přepínáte jazyky, nastavení neměňte a používejte [zkratku se třemi klávesami](https://support.apple.com/en-us/102650). Když se místo výběru otevře Spotlight nebo se nestane vůbec nic, [vyzkoušejte zkratku v TextEditu](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "Co když ještě nevím, které emoji chci?",
+      "paragraphs": [
+        "Chystáte pro Mayu narozeninovou oslavu. Na nákupní seznam by se hodil dárek, k objednávce do cukrárny dort a na pozvánku konfety.",
+        "V **Moji Moji** stačí použít stejnou zkratku a jednou zadat anglickou frázi `birthday surprise`. Uvidíte vedle sebe 🎁, 🎂 a 🎉. I s překlepem `brithday` se dort objeví na prvním místě.",
+        "[![Na dotaz „birthday surprise“ najde Moji Moji 🎁, 🎂 a 🎉. Klávesou Return přidáte dárek k textu „Vyzvednout dárek pro Mayu“.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![I s překlepem „brithday“ nabízí Moji Moji pro připomínku „Objednat dort pro Mayu“ na prvním místě 🎂.](examples/brithday.webp \"brithday\")",
+        "Moji Moji je [bezplatná aplikace s otevřeným kódem pro výběr emoji na Macu](https://github.com/DimaMishchenko/moji-moji). I bez internetu můžete [hledat podle popisu](guide:4) a klávesou **Return** vložit první výsledek. Volbou **Úpravy → Emotikony a symboly** dál otevřete výběr od Applu.",
+        "[Stáhnout Moji Moji zdarma](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Požadavky na Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

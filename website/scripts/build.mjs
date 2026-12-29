@@ -1,8 +1,9 @@
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 import { buildSync } from "esbuild"
 import { absolute, attr, folder, locales, localize, root } from "./site.mjs"
 import { documentPage, documents, notices } from "./documents.mjs"
+import { exampleFiles } from "./examples.mjs"
 import { home } from "./home.mjs"
 import { article, blog, layout } from "./layout.mjs"
 import { feed, head, sitemap } from "./search.mjs"
@@ -10,7 +11,7 @@ import { feed, head, sitemap } from "./search.mjs"
 const out = root + "build/"
 const paths = []
 const editions = locales.map(localize)
-const covers = new Set(editions.flatMap(edition => edition.articles.map(post => post.cover)))
+const covers = editions.flatMap(edition => edition.articles.map(post => post.cover))
 
 function write(path, data) {
   mkdirSync(dirname(out + path), { recursive: true })
@@ -26,6 +27,16 @@ function render(locale, path, body, { post, document } = {}) {
     translations: document ? ["en"] : post?.translations || locales
   }
   write(route + "index.html", layout(page, head(page), body(page)))
+  if (post?.subject) {
+    const source = root + "posts/" + post.slug + "/"
+    const files = exampleFiles(post)
+    if (post.illustration) files.add("cover.webp")
+    for (const file of files) {
+      const prefix = existsSync(source + file) ? source : source + "media/" + locale.lang + "/"
+      write(route + file, readFileSync(prefix + file))
+    }
+    write(route + "share.jpg", readFileSync(source + "media/" + locale.lang + "/share.jpg"))
+  }
   paths.push(route)
 }
 
@@ -35,7 +46,7 @@ mkdirSync(out + "assets/studio", { recursive: true })
 for (const file of ["icon.webp", "categories.webp", "genmoji.png"]) {
   copyFileSync(root + "assets/studio/" + file, out + "assets/studio/" + file)
 }
-for (const name of ["favicon", "moji-moji", "share", ...covers]) {
+for (const name of new Set(["favicon", "moji-moji", "share", ...covers])) {
   copyFileSync(root + "assets/" + name + ".png", out + "assets/" + name + ".png")
 }
 write("notices.txt", notices)

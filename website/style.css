@@ -1078,7 +1078,7 @@ footer { display: flex; flex-direction: column; isolation: isolate; overflow: cl
 time { display: block; color: var(--quiet); font-size: .94rem; font-weight: 505; letter-spacing: -.01em }
 .post-card time { margin-block: 24px 9px }
 .post-card h2 {
-  display: flex; align-items: baseline; justify-content: space-between; gap: .75em;
+  padding-inline-end: 4px; display: flex; align-items: baseline; justify-content: space-between; gap: .75em;
   font-size: clamp(1.45rem,2.25vw,2.05rem); line-height: 1.16; letter-spacing: -.03em;
   text-wrap: pretty; transition: color .25s;
 }
@@ -1229,6 +1229,150 @@ html:has(.reader[open]) { overflow: hidden }
   .story thead th { font-size: .82rem }
   .story thead th:first-child { width: 35% }
   .story td span { font-size: min(5.4vw,1.6rem) }
+}
+
+.cover.illustration { display: block; height: auto; aspect-ratio: 1200/630 }
+@media (max-width: 680px) {
+  .guide:has(.copy-table) .story-heading .illustration { display: none }
+}
+.guide-examples {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  width: min(100%, 594px); min-width: 0; gap: .42rem; margin-inline: auto; break-inside: avoid;
+}
+.guide section .guide-examples { margin-block: clamp(24px, 3vw, 36px) }
+.guide-examples > :is(img, .guide-clip) {
+  width: 100%; order: -1; border-radius: clamp(17px, 3vw, 27px);
+  box-shadow: 0 9px 36px -17px #0008;
+}
+.guide-examples label + :is(img, .guide-clip) { margin-bottom: .48rem }
+.guide-examples input:not(:checked) + label + :is(img, .guide-clip) { display: none }
+.guide-clip { position: relative; overflow: clip }
+.guide-clip :is(img, video) { width: 100%; display: block }
+.guide-clip video { position: absolute; inset: 0; height: 100%; background: var(--paper) }
+.guide-clip a {
+  position: absolute; right: 3%; top: 4%; display: flex; align-items: center; gap: .45em;
+  padding: .62em .96em; background: #fff; color: #14131c; border-radius: 2rem;
+  font: 670 clamp(.88rem,1.35vw,1.05rem)/1.32 var(--rounded); box-shadow: 0 3px 14px #0003;
+}
+.guide-clip a:hover { background: var(--accent) }
+.demo-control {
+  position: absolute; inset: 0; width: 100%; border-radius: inherit; transform: none;
+  background: linear-gradient(90deg, var(--accent) var(--progress,0%), #10101638 0) bottom / 100% 4px no-repeat;
+}
+.demo-control:active { transform: none }
+.demo-control:focus-visible { outline-offset: -5px }
+.demo-control span {
+  position: absolute; bottom: 6%; right: 4%; width: 38px; aspect-ratio: 1; display: grid; place-items: center;
+  background: #101016e8; border: 1px solid #fff4; border-radius: 50%; box-shadow: 0 2px 6px #0002;
+}
+.demo-control span::before {
+  content: ""; width: 12px; height: 16px; background: linear-gradient(90deg, white 33%, transparent 33% 67%, white 67%);
+}
+.demo-control.paused span::before { background: white; clip-path: polygon(11% 0, 11% 100%, 100% 50%) }
+.guide-examples label {
+  display: grid; place-items: center; min-height: 42px; padding: .5em 1em;
+  border: 1px solid var(--line); border-radius: 2rem; background: var(--glass); color: var(--body);
+  font: 580 1rem/1.2 var(--rounded); letter-spacing: -.015em; text-align: center;
+  cursor: pointer; touch-action: manipulation;
+}
+.guide-examples label:hover { background: var(--line); color: var(--ink) }
+.guide-examples input:checked + label { background: var(--accent); color: var(--selected); font-weight: 685 }
+.guide-examples input:focus-visible + label { outline: 3px solid #4394ff; outline-offset: 3px }
+@media (max-width: 490px) {
+  .guide-examples { gap: .32rem }
+  .guide-examples label { font-size: .91rem; padding-inline: clamp(.52em,6vw - .7rem,.78em) }
+  .guide-clip a { padding: .5em .79em; font-size: .84rem }
+}
+@media (forced-colors: active) {
+  .guide-examples input:checked + label { border: 3px solid Highlight }
+}
+@media print {
+  .guide-examples label, .guide-clip :is(video,a,button) { display: none }
+}
+.guide .summary { font-size: clamp(1.09rem, 1.65vw, 1.29rem); margin-block: 20px 0; line-height: 1.55 }
+.guide > .story-heading + p { margin-top: clamp(28px, 5svh, 56px) }
+.guide strong { color: var(--ink); font-weight: 650 }
+.guide :is(p, li, table) a:not(.download) {
+  color: var(--accent); text-decoration: underline; text-underline-offset: .15em; text-decoration-color: #ffda7f91;
+}
+.guide :is(p, li, table) a:hover { text-decoration-color: currentColor }
+.guide p > .download {
+  font-size: 1.075rem; line-height: 1.25; padding: .93em 1.3em; margin-block: .4rem; text-align: center;
+}
+.guide p:has(> .download) { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem }
+.guide p .download + a { font-size: .94rem }
+@media (max-width: 520px) {
+  .guide p > .download { width: 100% }
+  .guide p:has(> .download) { justify-content: center }
+}
+.guide code {
+  unicode-bidi: isolate; direction: ltr; display: inline-block; max-width: 100%; padding: .04em .31em; border-radius: .34em;
+  font: 560 .96em/1.25 var(--rounded); color: var(--ink); background: #ffffff12; overflow-wrap: anywhere;
+}
+.guide :is(ul,ol) {
+  padding-inline-start: 1.35em; color: var(--body); font-size: clamp(1.06rem,1.52vw,1.23rem);
+  line-height: 1.6; letter-spacing: -.018em;
+}
+.guide li { padding-inline-start: .23em; margin-block: .68em }
+.guide li::marker { color: var(--accent); font-weight: 650 }
+.story aside a { display: block; padding-block: .4em; text-wrap: pretty }
+.guide table { margin-block: 1.25em; line-height: 1.48; table-layout: auto; font-size: 1.04rem }
+.guide table :is(td,th) { vertical-align: top; overflow-wrap: normal; text-align: start }
+.guide table th:first-child { width: auto }
+.guide table thead th:last-child { color: var(--quiet) }
+.guide table:not(.copy-table) th:first-child { width: 23%; hyphens: none }
+.guide table:has(th:nth-child(4)) { table-layout: fixed }
+.guide table:has(th:nth-child(4)) tr > :first-child { width: 30% }
+.guide table:has(th:nth-child(4)) tr > :not(:first-child) { text-align: center; vertical-align: middle }
+.guide table:has(th:nth-child(4)) tr > :nth-child(2) { background: #ffce400b }
+.guide table tr > :last-child { background: none }
+.guide table tbody td { color: var(--body); font-weight: 420 }
+.guide table code { background: none; padding: 0; hyphens: none }
+.guide .copy-table tr > :first-child { width: 6rem; vertical-align: middle; text-align: center }
+.guide .copy-table tbody th { font-size: 1.7rem; line-height: 1.28; padding: .46rem .2rem; white-space: nowrap }
+.guide .copy-table td { vertical-align: middle }
+.copy-table bdi { user-select: all; -webkit-user-select: all }
+.copy-table button {
+  display: grid; place-content: center; margin-inline: auto; font: 1.65rem/1 var(--emoji);
+  width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass);
+}
+.copy-table button:is(:hover,:focus-visible) { background: var(--accent); color: var(--selected) }
+.guide .copy-hint { font-size: 1rem; font-weight: 540 }
+.guide .copy-hint + table { margin-top: 0 }
+.copy-feedback:not(:empty) {
+  position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 90vw; z-index: 20; pointer-events: none; text-align: center;
+  padding: .8rem 1.2rem; background: var(--ink); color: var(--paper); border-radius: 16px;
+  font-weight: 580; box-shadow: 0 4px 20px #0005;
+}
+@media (max-width: 600px) {
+  .guide .story-heading { padding-bottom: 0 }
+  .guide table :is(td,th) { padding: .78rem .45rem }
+  .guide table thead th { font-size: .82rem }
+  .guide table:has(th:nth-child(3):last-child) {
+    display: block;
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    & tbody { display: block }
+    & tbody tr {
+      display: grid; grid-template-columns: auto 1fr; align-items: baseline;
+      gap: .45rem 1rem; padding: 1.05rem 1rem;
+    }
+    & tbody tr + tr { border-top: 1px solid var(--line) }
+    & tbody :is(td,th) { border: 0; width: auto; padding: 0 }
+    & tbody th { font-size: 1.04rem }
+    & tbody td:nth-child(2) { text-align: end; color: var(--quiet) }
+    & tbody td:last-child { grid-column: 1 / -1; font-size: .965rem }
+    &.copy-table tbody tr { gap: .18rem .85rem; padding: .8rem 1rem; align-items: center }
+    &.copy-table tbody th { grid-row: span 2; font-size: 1.65rem }
+    &.copy-table tbody td:nth-child(2) { text-align: start; color: var(--ink); font-size: 1rem; font-weight: 600 }
+    &.copy-table tbody td:last-child { grid-column: 2 }
+  }
+  .guide table:has(th:nth-child(4)) :is(th,td) { padding-inline: .24rem; hyphens: auto; overflow-wrap: anywhere }
+  .guide .copy-table tr > :first-child { width: 4.6rem }
+}
+@media print {
+  .guide :is(.copy-feedback, .copy-hint) { display: none }
+  .guide .copy-table button { display: inline; border: 0; background: none }
 }
 
 .lost { display: grid; place-items: center; text-align: center; min-height: 100svh }

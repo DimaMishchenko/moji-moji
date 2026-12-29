@@ -1,7 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { KaomojiDictionary } from "../../dictionary/src/kaomoji.mjs"
 import { load, loadKaomojiPack } from "../../dictionary/tools/load.mjs"
+import { locales } from "./languages.mjs"
+import { releasedPosts, timeZone } from "./publication.mjs"
 
 export const root = fileURLToPath(new URL("../", import.meta.url))
 export const repo = "https://github.com/DimaMishchenko/moji-moji"
@@ -13,15 +15,7 @@ if (base.protocol !== "https:" || base.search || base.hash || base.username || b
 }
 if (!base.pathname.endsWith("/")) base.pathname += "/"
 
-export const languages = {
-  en: "English", id: "Bahasa Indonesia", cs: "Čeština", de: "Deutsch", es: "Español",
-  fil: "Filipino", fr: "Français", it: "Italiano", nl: "Nederlands", pl: "Polski",
-  pt: "Português", tr: "Türkçe", vi: "Tiếng Việt", ru: "Русский", uk: "Українська",
-  ar: "العربية", hi: "हिन्दी", bn: "বাংলা", th: "ไทย", ko: "한국어", ja: "日本語",
-  "zh-Hans": "简体中文", "zh-Hant": "繁體中文"
-}
-
-export const locales = Object.keys(languages)
+export { languages, locales } from "./languages.mjs"
 export const dictionaryCodes = [...new Set(locales.map(lang => lang.split("-")[0]))]
 export const hreflang = lang => lang === "fil" ? "tl" : lang
 export const folder = lang => lang === "en" ? "" : lang.toLowerCase() + "/"
@@ -32,19 +26,7 @@ export const json = value => JSON.stringify(value).replaceAll("<", "\\u003c")
 export const read = path => readFileSync(root + path, "utf8")
 const content = path => JSON.parse(read(path))
 
-const posts = readdirSync(root + "posts", { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(({ name: slug }) => {
-    const { date, cover } = content(`posts/${slug}/post.json`)
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || new Date(date).toISOString().slice(0, 10) !== date) {
-      throw new Error("Invalid post slug or date in " + slug)
-    }
-    const translations = locales.filter(lang => existsSync(root + `posts/${slug}/${lang}.json`))
-    if (!translations.includes("en")) throw new Error("Missing English article for " + slug)
-    if (!["launch", "keys"].includes(cover)) throw new Error("Missing social card for " + slug)
-    return { slug, date, cover, path: `blog/${slug}/`, translations }
-  })
-  .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
+const posts = releasedPosts(root + "posts", locales, new Date())
 
 function results(dictionary, query, limit = 6) {
   return dictionary.search(query, { limit, scope: "emoji", includeSensitive: false })
@@ -63,10 +45,10 @@ export function localize(lang) {
   const supported = dictionaryCodes.map(code => names.of(code)).sort(new Intl.Collator(lang).compare)
   strings.questions.push([strings.languageQuestion, new Intl.ListFormat(lang).format(supported)])
   strings.questions.push([strings.kaomojiQuestion, strings.kaomojiAnswer.replace("{symbol}", faces.catalogSymbol)])
-  const articles = posts.filter(post => post.translations.includes(lang)).map(post => ({
+  const articles = posts.map(({ editions, ...post }) => ({
+    ...editions[lang],
     ...post,
-    ...content(`posts/${post.slug}/${lang}.json`),
-    formattedDate: new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(post.date))
+    formattedDate: new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone }).format(new Date(post.date))
   }))
   if (!articles.some(post => post.path === introduction)) throw new Error("Missing introduction in " + lang)
   const dictionary = load(lang)

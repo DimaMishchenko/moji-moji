@@ -76,6 +76,15 @@
   "shortcutHint": "Wpisz kilka słów, wybierz emoji i naciśnij Return.",
   "close": "Zamknij",
   "help": "Pomoc",
+  "guide": {
+    "play": "Odtwórz demo",
+    "pause": "Wstrzymaj demo",
+    "resume": "Wznów demo",
+    "hint": "Wybierz emoji, żeby je skopiować.",
+    "copy": "Kopiuj {emoji}",
+    "copied": "Skopiowano {emoji}",
+    "select": "Zaznaczono {emoji}. Z menu Edycja wybierz Kopiuj."
+  },
   "related": "Czytaj dalej",
   "home": "Strona główna",
   "pick": "Wybierz emoji",

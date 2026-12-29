@@ -1,0 +1,50 @@
+{
+  "title": "如何在 Mac 或 MacBook 上打开表情符号键盘",
+  "subject": "Mac 表情符号键盘快捷键",
+  "description": "在 Mac 或 MacBook 上按 Control + Command + 空格键，就能打开表情符号键盘。看看怎样用地球仪键快速打开键盘，再用短语找表情。",
+  "intro": "点按想插入表情的位置，按住 **Control** 和 **Command**，再轻按**空格键**（⌃⌘空格键）。输入 `生日蛋糕`，点按 🎂 就能插入。",
+  "opening": "在大多数 Mac App 里，你也可以按 **Fn + E**，或选取“**编辑”→“表情与符号**”。Apple 把这个表情符号键盘叫作“**字符检视器**”。",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "这几个键在 MacBook 上的什么位置？",
+      "paragraphs": [
+        "看看空格键左边，印有 ⌘ 的就是 **Command** 键。再往左，隔着一个 **Option** 键就是 **Control** 键（⌃）。角落里的 **Fn** 键上可能还印着地球图标。[Apple 的键盘示意图](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)里能看到最下面这排键。"
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "在“备忘录”里试试",
+      "paragraphs": [
+        "1. 打开一条备忘录，输入“生日快乐！”，再加一个空格。\n2. 按 **Control + Command + 空格键**，输入 `生日蛋糕`。\n3. 点一下 🎂。如果看到的是带边栏的大窗口，就连按两下蛋糕。",
+        "备忘录里现在应该写着“生日快乐！ 🎂”。点按 [Apple 选取器](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac)右上角的按钮，就能切换这两种布局。"
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "为什么按 Fn + E 会改掉刚打的词？",
+      "paragraphs": [
+        "输入 `蛋糕` 后按 **Fn + E**，Mac 可能会推荐 🎂。这时按回车键，表情可能会替换掉这个词。想两者都保留，就先关掉建议，在“蛋糕”后面加个空格，按 **Control + Command + 空格键**，再选 🎂。"
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "能只按一个键就打开表情符号选取器吗？",
+      "paragraphs": [
+        "可以。打开“**系统设置”→“键盘**”，找到“按下**地球仪键**”或“按下 **fn** 键”旁的菜单，选取“**显示表情与符号**”。",
+        "如果你平时用这个键切换语言，保留原来的设置，用[这组由三个键组成的快捷键](https://support.apple.com/en-us/102650)就好。如果按完打开了“聚焦”，或者什么反应都没有，[去“文本编辑”里试试快捷键](guide:2)。"
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "还没想好用哪个表情怎么办？",
+      "paragraphs": [
+        "假设你正在给玛雅筹备生日。购物清单上想放个礼物，给面包店的订单上想放个蛋糕，邀请函上还想撒点彩纸。",
+        "用 **Moji Moji** 时，按同样的快捷键，输入一次英文 `birthday surprise`，就能看到 🎁、🎂 和 🎉 排在一起。就算把单词拼成了 `brithday`，蛋糕也排在第一位。",
+        "[![在 Moji Moji 里搜索“birthday surprise”，会看到 🎁、🎂 和 🎉。按回车键就能在“去取玛雅的礼物”后加上礼物表情。](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![给“订玛雅的生日蛋糕”这条提醒加表情时，即使拼成了“brithday”，Moji Moji 也会把 🎂 排在第一位。](examples/brithday.webp \"brithday\")",
+        "Moji Moji 是一款[免费开源的 Mac 表情符号选取器](https://github.com/DimaMishchenko/moji-moji)。离线也能[按描述搜索](guide:4)，按**回车键**就能选用第一个结果。选取“**编辑”→“表情与符号**”仍能打开 Apple 的选取器。",
+        "[免费下载 Moji Moji](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Mac 系统要求](../../#faq-6)"
+      ]
+    }
+  ]
+}

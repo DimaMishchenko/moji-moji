@@ -76,6 +76,15 @@
   "shortcutHint": "Mag-type ng parirala, pumili ng emoji at pindutin ang Return.",
   "close": "Isara",
   "help": "Tulong",
+  "guide": {
+    "play": "I-play ang demo",
+    "pause": "I-pause ang demo",
+    "resume": "Ituloy ang demo",
+    "hint": "Pumili ng emoji para makopya ito.",
+    "copy": "Kopyahin ang {emoji}",
+    "copied": "Nakopya na ang {emoji}",
+    "select": "Napili ang {emoji}. Piliin ang Copy sa menu na Edit."
+  },
   "related": "Susunod na basahin",
   "home": "Home",
   "pick": "Pumili ng emoji",

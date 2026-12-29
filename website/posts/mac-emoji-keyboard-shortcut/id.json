@@ -1,0 +1,50 @@
+{
+  "title": "Cara membuka papan ketik emoji di Mac atau MacBook",
+  "subject": "Pintasan papan ketik untuk emoji di Mac",
+  "description": "Buka papan ketik emoji di Mac atau MacBook dengan Control + Command + Spasi. Kenali pintasan tombol Globe dan cari emoji dengan mengetik frasa.",
+  "intro": "Klik di tempat kamu ingin menyisipkan emoji. Tahan **Control** dan **Command**, lalu tekan **Spasi** (⌃⌘Spasi). Coba ketik `kue ulang tahun`, lalu klik 🎂 untuk menyisipkannya.",
+  "opening": "Di sebagian besar aplikasi Mac, kamu juga bisa menekan **Fn + E** atau memilih **Edit → Emoji & Simbol**. Apple menyebut papan ketik emoji ini **Penampil Karakter**.",
+  "sections": [
+    {
+      "id": "where-are-the-keys-on-a-macbook",
+      "heading": "Di mana letak tombolnya di MacBook?",
+      "paragraphs": [
+        "Lihat tepat di sebelah kiri tombol spasi. Tombol **Command** bertanda ⌘. Lewati **Option** dan kamu akan menemukan **Control** (⌃). Tombol **Fn** di sudut mungkin bergambar bola dunia. Lihat deretan tombol paling bawah di [diagram papan ketik Apple](https://support.apple.com/guide/macbook-air/apdab672d5e9/mac)."
+      ]
+    },
+    {
+      "id": "try-it-in-notes",
+      "heading": "Coba di Catatan",
+      "paragraphs": [
+        "1. Buka catatan, ketik “Selamat ulang tahun!” lalu tambahkan spasi.\n2. Tekan **Control + Command + Spasi**, lalu ketik `kue ulang tahun`.\n3. Klik 🎂 sekali. Kalau muncul jendela besar dengan bar samping, klik dua kali emoji itu.",
+        "Sekarang catatanmu seharusnya berbunyi “Selamat ulang tahun! 🎂”. Gunakan tombol di kanan atas [pemilih emoji Apple](https://support.apple.com/guide/mac-help/use-emoji-and-symbols-on-mac-mchlp1560/mac) untuk beralih antara kedua tampilan."
+      ]
+    },
+    {
+      "id": "why-did-fn-e-change-my-last-word",
+      "heading": "Kenapa Fn + E mengubah kata terakhir yang saya ketik?",
+      "paragraphs": [
+        "Kalau kamu mengetik `kue` lalu menekan **Fn + E**, Mac mungkin menyarankan 🎂. Kalau kamu menekan Return, emoji itu bisa menggantikan kata tadi. Agar keduanya tetap ada, tutup saran, tambahkan spasi setelah “kue”, lalu tekan **Control + Command + Spasi**. Setelah itu, pilih 🎂."
+      ]
+    },
+    {
+      "id": "can-i-open-the-emoji-picker-with-one-key",
+      "heading": "Bisakah saya membuka pemilih emoji dengan satu tombol?",
+      "paragraphs": [
+        "Bisa. Buka **Pengaturan Sistem → Papan Ketik**. Di menu untuk mengatur fungsi tombol **Globe** atau **fn**, pilih **Tampilkan Emoji & Simbol**.",
+        "Kalau kamu memakai tombol itu untuk berganti bahasa, biarkan pengaturannya dan gunakan [pintasan tiga tombol](https://support.apple.com/en-us/102650). Kalau yang terbuka justru Spotlight atau tidak terjadi apa-apa, [coba pintasannya di TextEdit](guide:2)."
+      ]
+    },
+    {
+      "id": "what-if-i-dont-know-which-emoji-i-want",
+      "heading": "Bagaimana kalau saya belum tahu mau pakai emoji apa?",
+      "paragraphs": [
+        "Kamu sedang menyiapkan ulang tahun Maya. Mungkin kamu perlu emoji kado untuk daftar belanja, kue untuk pesanan di toko roti, dan konfeti untuk undangan.",
+        "Di **Moji Moji**, gunakan pintasan yang sama dan ketik frasa bahasa Inggris `birthday surprise` sekali saja. Kamu akan melihat 🎁, 🎂, dan 🎉 bersebelahan. Meski salah ketik jadi `brithday`, kue tetap muncul paling atas.",
+        "[![Pencarian “birthday surprise” di Moji Moji menampilkan 🎁, 🎂, dan 🎉. Menekan Return menambahkan emoji kado ke “Ambil kado Maya”.](examples/birthday-surprise.webp \"birthday surprise\")](examples/birthday-surprise.mp4)\n![Meski ada salah ketik pada “brithday”, Moji Moji menampilkan 🎂 paling atas untuk pengingat “Pesan kue Maya”.](examples/brithday.webp \"brithday\")",
+        "Moji Moji adalah [pemilih emoji gratis dan bersumber terbuka untuk Mac](https://github.com/DimaMishchenko/moji-moji). Kamu bisa [mencari emoji berdasarkan deskripsi](guide:4) saat offline dan menekan **Return** untuk memilih hasil pertama. **Edit → Emoji & Simbol** tetap membuka pemilih emoji Apple.",
+        "[Unduh Moji Moji gratis](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg) [Persyaratan Mac](../../#faq-6)"
+      ]
+    }
+  ]
+}

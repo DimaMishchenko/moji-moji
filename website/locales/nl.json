@@ -76,6 +76,15 @@
   "shortcutHint": "Typ een paar woorden, kies een emoji en druk op Return.",
   "close": "Sluit",
   "help": "Hulp",
+  "guide": {
+    "play": "Speel demo af",
+    "pause": "Pauzeer demo",
+    "resume": "Hervat demo",
+    "hint": "Kies een emoji om die te kopiëren.",
+    "copy": "Kopieer {emoji}",
+    "copied": "{emoji} gekopieerd",
+    "select": "{emoji} geselecteerd. Kies ‘Kopieer’ in het menu ‘Wijzig’."
+  },
   "related": "Lees verder",
   "home": "Home",
   "pick": "Kies een emoji",

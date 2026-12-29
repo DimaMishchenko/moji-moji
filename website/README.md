@@ -1,6 +1,6 @@
 # Moji Moji website
 
-The static site contains a homepage, a blog index and one [launch article](posts/introducing-moji-moji/en.json) in each of 23 locales. Simplified and Traditional Chinese share one of the app’s 22 offline dictionaries. All pages work from a subdirectory on GitHub Pages.
+The static site has a homepage, a blog index and a [launch article](posts/introducing-moji-moji/en.json) in each of 23 locales. Each guide goes live in all 23 locales at once. Simplified and Traditional Chinese share one of the app’s 22 offline dictionaries. All pages work from a subdirectory on GitHub Pages.
 
 Orbit uses a single background of system emoji. The name and Download button sit at the center on the opening screen. The emoji move out of the way for the two pickers, frame the keyboard and AI examples, then move toward the edges for longer reading. The screen reader skips this decorative layer.
 
@@ -41,11 +41,13 @@ Review the layouts and translation quality separately. Include long queries, nar
 
 ## Publish to GitHub Pages
 
-[Moji Moji](https://mojimoji.dimasike.com/) runs on GitHub Pages. The [Pages workflow](../.github/workflows/pages.yml) publishes pushes to `main` that change `website/` or the workflow itself. Run it manually on `main` to rebuild after a dictionary or app document update. The build tests the triggering commit with Chromium on Ubuntu and uploads only `website/build/`. The publish job uses the `github-pages` environment.
+[Moji Moji](https://mojimoji.dimasike.com/) runs on GitHub Pages. The [Pages workflow](../.github/workflows/pages.yml) runs after website or workflow changes reach `main` or when manually dispatched on `main`. It checks the public download, builds the site, runs Chromium on Ubuntu and uploads only `website/build/`. Allow time for the checks and deployment.
+
+The release calendar stays on the editor’s Mac. Each scheduled date needs a separate push. The site does not read the draft directory or wake up at the listed time. A manual rebuild can retry a failed deployment of an article that has already reached `main`.
 
 GitHub Pages uses GitHub Actions as its source and `mojimoji.dimasike.com` as its custom domain. Cloudflare’s `mojimoji` CNAME points to `dimamishchenko.github.io` in DNS-only mode. GitHub serves the certificate and enforces HTTPS. The default canonical URL is `https://mojimoji.dimasike.com/`. To test a different HTTPS URL or subdirectory, set `SITE_URL` for both the build and its tests.
 
-Both Download buttons, the software metadata and the free offer point directly to the [latest DMG](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg). Downloads work without JavaScript. Keep the public asset name `MojiMoji.dmg` across releases. GitHub resolves the latest release, so a new binary alone needs no website deployment. The workflow checks the public download before building.
+Both Download buttons, the software metadata and the free offer point directly to the [latest DMG](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg). Downloads work without JavaScript. Keep the public asset name `MojiMoji.dmg` across releases. GitHub resolves the latest release, so a new binary alone needs no website deployment.
 
 After a deployment, check the signed-out download, a nested article, a localized comparison and the language gallery on the live site.
 
@@ -65,13 +67,57 @@ The [document renderer](scripts/documents.mjs) converts Markdown to static HTML 
 
 The Licenses page includes the app’s Apache license, dictionary attribution, each data source’s terms, Sparkle and GitHub Octicons. The same texts are downloadable in `notices.txt`.
 
-## Add an article
+## Review articles privately
 
-1. Create a lowercase, hyphenated directory under [posts](posts). Its name becomes the permanent URL slug. Keep drafts outside this directory. The build includes every article regardless of date.
-2. Copy the [metadata](posts/introducing-moji-moji/post.json) and [English article](posts/introducing-moji-moji/en.json). Set the date as `YYYY-MM-DD` and choose a `launch` or `keys` cover. Write a descriptive title and a short description that stands alone in a search result.
-3. Write plain text for the introduction, optional opening paragraph and sections. Give each section a stable ID. A `comparison` section can include the measured results with `"demo": "comparison"`.
-4. Add a JSON file for each translation using the codes in [locales](locales), including `zh-Hans` and `zh-Hant`. English is required. Keep section IDs the same across translations to preserve deep links. Publish the launch article in every locale. Subsequent posts appear only in the languages available.
-5. Rebuild and test. The blog layout adapts to additional posts. Article links, metadata, feeds and the sitemap update automatically.
+Keep the editable English Markdown and `plan.json` in `website/drafts/`. Git ignores that folder and `website/review/`. The public build never reads either. Back up drafts privately before removing the worktree.
+
+The plan is an array of entries like this one. The slug becomes the permanent URL. Use a short description that stands on its own in search results.
+
+```json
+[
+  {
+    "id": 1,
+    "publishOn": "2027-01-04",
+    "slug": "example",
+    "subject": "Mac shortcuts",
+    "description": "Open the picker from a Mac keyboard.",
+    "cover": "keys",
+    "related": []
+  }
+]
+```
+
+In `drafts/example.md`, start with one `#` title, a short answer and optionally a second paragraph. Use `##` for sections. Separate paragraphs, lists and tables with blank lines. Guide text supports links, inline code and emphasis. For copy controls, add `"copy": true` only when every table starts with a glyph and its name. The reader shows one hint and labels each emoji for assistive technology.
+
+Use paths relative to the article, such as `../../help/`. Link to another guide in the plan with `[the shortcut](mac-emoji-keyboard-shortcut.md)`. Pick words that make sense as plain text until the target is public. The review reader connects all drafts. The release build resolves links only to available articles in the reader’s language.
+
+Answer the reader’s question first. Show one search they can try and put one download button in its own paragraph with `[Download Moji Moji free](https://github.com/DimaMishchenko/moji-moji/releases/latest/download/MojiMoji.dmg)`. Guides use a compact footer. Keep comparison notes and raw test data in the private review folder.
+
+Keep the same slug and section order for each translation. Store its Markdown in `drafts/translations/<locale>/<slug>.md` and add a `subject` and `description` under that slug in the locale’s `index.json`. Use the codes in [locales](locales), including `zh-Hans` and `zh-Hant`. Each translation reuses the English section IDs so a language change keeps the reader’s place.
+
+After the initial build, run `npm run review` for `review/index.html` and `review/All-articles.md`. A locale argument such as `npm run review -- de` writes `review/de/index.html`. The reader embeds the media and links between local drafts. Only published guides can link to each other on the public site.
+
+### Illustrate a guide
+
+Put each 960 × 624 WebP in `drafts/examples/`. Describe what the reader will see in the alt text. The quoted title labels the button for that example. To show several searches in the same space, write one image per line with no blank lines between them.
+
+```md
+[![A party popper is selected in Moji Moji.](examples/tada.webp ":tada:")](examples/tada.mp4)
+![The same emoji appears first for “you did it”.](examples/you-did-it.webp "you did it")
+```
+
+Place the group at the end of the opening, before the first `##`, to use it beside the title. In a section it stays beside the instructions. Use a single image for a still. An optional link around an image adds a silent, on-demand MP4. Explain the steps in the article so the video is optional.
+
+Give each article its own 1200 × 630 WebP illustration in `drafts/covers/<slug>.webp`. Supply a 1200 × 630 JPEG for sharing at `drafts/cards/<locale>/<slug>.jpg` for every locale, including English. Use `drafts/covers/<locale>/<slug>.webp` for translated artwork and `drafts/translations/<locale>/examples/` for localized examples. Once an asset has a translated version it needs one for every non-English locale. Inspect the full set and individual images at phone size. See the [artwork notes](Artwork.md) for the source material.
+
+## Release one approved article
+
+The repository is public. Pushing a future guide reveals its source immediately. Keep the calendar, unreleased text, comparisons and review materials local. Use one push per article.
+
+1. Set `publishOn` to a Monday or Wednesday in the private plan. The time is 09:17 in Prague. Review the English source, all translations and the matching visuals.
+2. Run `npm run stage -- 1` for article 1. This writes only the selected guide to `posts/<slug>/`. It checks all 23 editions for matching sections, links, media and emoji buttons. Missing files, unchanged English headings or paragraphs, duplicate IDs and occupied dates stop the release before the folder moves into place. Internal links use stable numeric IDs so future guide names stay private.
+3. Check `post.json`, the 23 language files and the media in that folder. Only approved articles with a due UTC `publishAt` appear in pages, feeds, structured data and the sitemap. Run the site checks with the article included. The [publication tests](tests/publication.test.mjs) cover time boundaries and daylight saving.
+4. Push the reviewed release to `main` at the agreed time. Check the Pages deployment, then verify every language’s article, blog index, alternate links, Atom feed and sitemap entry against the live site.
 
 ## Search and discovery
 

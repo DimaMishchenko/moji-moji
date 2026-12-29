@@ -1,6 +1,9 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import axe from "axe-core"
+import { enableEmojiCopy } from "../emoji-copy.js"
+import { enableGuideClips } from "../guide-clips.js"
+import { article } from "../scripts/layout.mjs"
 import { address, engines, visit } from "./browser.mjs"
 import { introduction, download, folder, locales, localize, repo } from "../scripts/site.mjs"
 
@@ -316,13 +319,13 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
     await t.test("interrupting typing never carries a partial phrase into another scene", async t => {
       const { page } = await open(t, browser, { reducedMotion: "no-preference" })
       await page.goto(address + "#compare")
-      await page.locator(".compare.editing").waitFor()
-      await page.locator("#compare .playback").click()
-      assert.deepEqual(await page.locator(".panel .term").allTextContents(), [searches[0].query, searches[0].query])
+      await page.locator("#compare.editing .playback").click()
+      const paused = await page.locator(".queries [aria-pressed=true]").innerText()
+      assert.ok(searches.some(({ query }) => query === paused))
+      assert.deepEqual(await page.locator(".panel .term").allTextContents(), [paused, paused])
       assert.ok(await page.locator(".moji .native-grid").isVisible())
       await page.locator("#compare .playback").click()
-      await page.locator(".compare.editing").waitFor()
-      await page.getByRole("button", { name: "need coffee", exact: true }).click()
+      await page.locator("#compare.editing").getByRole("button", { name: "need coffee", exact: true }).click()
       await page.locator('.full-nav a[href$="#shortcut"]').click()
       await atAnchor(page, "#shortcut")
       await page.locator('.full-nav a[href$="#compare"]').click()
@@ -544,7 +547,8 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       await page.keyboard.press("Escape")
       await checkPair(page)
       await page.getByRole("button", { name: "need coffee", exact: true }).click()
-      await page.waitForFunction(() => document.querySelectorAll(".moji .native-grid > span").length === 4)
+      await page.waitForFunction(expected => document.querySelector(".moji .native-grid").textContent === expected,
+        searches[3].moji.join(""))
       await page.locator('.chapters a[href="#main"]').click()
       await atAnchor(page, "#main")
       assert.equal(await page.locator(".orbit").getAttribute("data-scene"), "main")
@@ -667,6 +671,99 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       await atAnchor(page, "#main")
     })
 
+    await t.test("guide examples can be switched with the keyboard and pointer without scripts", async t => {
+      const { page } = await open(t, browser, { viewport: mobile, javaScriptEnabled: false })
+      const post = {
+        slug: "demo", subject: "Example", title: "Two searches", intro: "Try both.",
+        related: [], sections: [], id: 1,
+        showcase: '![First result](examples/icon.webp "First")\n![Other result](examples/categories.webp "Second")'
+      }
+      const imageURL = file => address + file.replace("examples/", "assets/studio/")
+      const story = article({ post, strings: english, hub: address, imageURL, articles: [post] })
+      await page.setContent(`<link rel="stylesheet" href="${address}style.css">${story}`)
+      const selected = page.locator(".guide-examples img:visible")
+      assert.equal(await selected.getAttribute("alt"), "First result")
+      await page.getByRole("radio", { name: "First" }).press("ArrowRight")
+      assert.equal(await selected.getAttribute("alt"), "Other result")
+      await page.locator(".guide-examples label").first().click()
+      assert.equal(await selected.getAttribute("alt"), "First result")
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    })
+
+    await t.test("phone comparisons give the description a full row without splitting prices", async t => {
+      const { page } = await open(t, browser, { viewport: { ...mobile, width: 320 } })
+      await page.setContent(`<link rel="stylesheet" href="${address}style.css">
+        <article class="story section guide">
+          <table><thead><tr><th>Picker</th><th>Cost</th><th>When to use it</th></tr></thead>
+          <tbody><tr><th>Moji Moji</th><td>Free, open source</td><td>Search for a phrase</td></tr></tbody></table>
+        </article>`)
+      assert.equal(await page.getByRole("columnheader").count(), 3)
+      const [name, price, feature] = await page.locator("tbody tr > *").evaluateAll(cells => cells.map(cell => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        const { y, width } = cell.getBoundingClientRect()
+        return { y, width, lines: range.getClientRects().length }
+      }))
+      assert.equal(price.lines, 1)
+      assert.ok(feature.y > price.y && feature.width > name.width + price.width)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    })
+
+    await t.test("a failed inline demo restores keyboard focus and the direct video link", async t => {
+      const { page } = await open(t, browser)
+      await page.setContent(`<figure class="guide-examples"><div class="guide-clip">
+        <img id="still" alt="Result"><a data-pause="${english.guide.pause}" data-resume="${english.guide.resume}" href="data:video/mp4;base64,AAAA">Play demo</a>
+      </div></figure>`)
+      await page.locator("figure").evaluate(enableGuideClips)
+      assert.equal(await page.locator("video").count(), 0)
+      const link = page.getByRole("link")
+      await link.focus()
+      const followsLink = () => link.evaluate(a => {
+        let followsLink
+        a.addEventListener("click", event => {
+          followsLink = !event.defaultPrevented
+          event.preventDefault()
+        }, { once: true })
+        a.click()
+        return followsLink
+      })
+      if (!await followsLink()) {
+        await page.waitForSelector("a:focus")
+        assert.equal(await page.locator("video, button").count(), 0)
+        assert.ok(await followsLink())
+      }
+    })
+
+    await t.test("guide tables copy the full emoji or select its text if the clipboard is unavailable", async t => {
+      const { page } = await open(t, browser)
+      const labels = ["hint", "copy", "copied", "select"].map(key => `data-${key}="${english.guide[key]}"`).join(" ")
+      await page.setContent(`<article><table class="copy-table" ${labels}><tbody>
+        <tr><th>❤️‍🩹</th><td>Mending heart</td></tr>
+        <tr><th>♥︎</th><td>Text heart</td></tr>
+      </tbody></table></article>`)
+      const article = page.locator("article")
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }))
+      await article.evaluate(enableEmojiCopy)
+      assert.equal(await page.getByRole("button").count(), 0)
+      assert.equal(await page.locator(".copy-hint").count(), 0)
+      assert.equal(await page.getByRole("rowheader").first().textContent(), "❤️‍🩹")
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+        value: { async writeText(value) {
+          if (window.copied) throw new Error("Clipboard permission denied")
+          window.copied = value
+        } }
+      }))
+      await article.evaluate(enableEmojiCopy)
+      assert.equal(await page.locator(".copy-hint").count(), 1)
+      assert.deepEqual(await page.getByRole("button").allTextContents(), ["❤️‍🩹", "♥︎"])
+      await page.getByRole("button", { name: "Copy Mending heart" }).press("Enter")
+      assert.equal(await page.evaluate(() => window.copied), "❤️‍🩹")
+      assert.equal(await page.getByRole("status").textContent(), "Copied Mending heart")
+      await page.getByRole("button", { name: "Copy Text heart" }).click()
+      assert.equal(await page.evaluate(() => getSelection().toString()), "♥︎")
+      assert.match(await page.getByRole("status").textContent(), /Edit menu/)
+    })
+
     await t.test("the launch story keeps its localized example from the blog through the article", async t => {
       for (const viewport of [desktop, mobile]) {
         const { page } = await open(t, browser, { viewport, colorScheme: "light" })
@@ -674,6 +771,9 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
           const { strings, sample, coverResults, searches } = localize(lang)
           const dir = address + folder(lang)
           await page.goto(dir + "blog/")
+          const requirements = page.locator("#requirements")
+          assert.equal(await requirements.evaluate(el => el.offsetHeight), 1)
+          assert.equal(await page.locator("a.download").getAttribute("aria-describedby"), "requirements")
           const card = page.locator('.post-card[href$="' + introduction + '"]')
           assert.equal(await card.locator(".term").textContent(), strings.phrase)
           assert.equal(await card.locator(".motif").textContent(), sample[0])
@@ -682,6 +782,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
           assert.deepEqual(await page.evaluate(checkLayout), [])
           await card.click()
           await page.waitForURL(dir + introduction)
+          assert.equal(await requirements.evaluate(el => el.offsetHeight), 1)
           assert.equal(await page.locator("h1").textContent(), title)
           assert.equal(await page.locator(".cover").count(), 1)
           assert.equal(await page.locator(".story-heading .term").textContent(), strings.phrase)

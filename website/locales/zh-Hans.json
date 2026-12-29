@@ -76,6 +76,15 @@
   "shortcutHint": "输入几个字，选好表情符号，按下回车键。",
   "close": "关闭",
   "help": "帮助",
+  "guide": {
+    "play": "播放演示",
+    "pause": "暂停演示",
+    "resume": "继续播放",
+    "hint": "选一个表情符号就能拷贝。",
+    "copy": "拷贝{emoji}",
+    "copied": "已拷贝{emoji}",
+    "select": "已选中{emoji}。请从“编辑”菜单中选取“拷贝”。"
+  },
   "related": "继续阅读",
   "home": "首页",
   "pick": "选择表情符号",

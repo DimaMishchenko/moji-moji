@@ -20,6 +20,16 @@ The [onboarding views](https://github.com/DimaMishchenko/moji-moji/tree/v0.1.0/a
 
 The blog and launch article use the same dark palette, orbital paths and system emoji. Their cover shows [the local dictionary’s first six matches](scripts/site.mjs) for the example in that translation. HTML and CSS draw the picker and its leading emoji. The launch article also includes each locale’s five comparisons in a static table.
 
+Each guide has an optional 1200 × 630 WebP illustration for the blog index. It can also appear beside the article title when that space has no interactive example. The first collection pairs illustrations built with CSS, vector shapes, system fonts and emoji with separate sharing images that include the headline and app identity. The title and summary remain text in HTML. The launch article keeps its localized picker.
+
+## Article examples
+
+Capture only Moji Moji windows from a disposable verification profile. Keep the search, result order and menu wording intact. The picker and shortcut setting come from the running Mac app. The English examples use captured context menus. Translated menu callouts use the labels and order read from the app’s actual menu items. The rocket on the slides comes from its transparent PNG export. The conversations, documents, slides, keyboard highlights and email subjects are illustrations written for the guides. They contain no personal messages or account data.
+
+The silent walkthroughs use the app’s actual search view and result cells. Scripts enter the search, activate a result and apply it to a disposable Mac text field. The calendar, conversation, project table and mail layouts are sample documents. Keyboard cues are illustrations. No third-party service or live account is involved. Keep the answer and each action in the article text. Show the still until the reader starts playback. The other searches remain available through native controls with scripting disabled.
+
+The [private review process](README.md#illustrate-a-guide) embeds the examples in the offline reader. Only the files used by a released article are copied into its public directory. Each guide has a localized 1200 × 630 JPEG for sharing previews and structured data. Other articles use the keyboard or site image.
+
 ## Earlier laptop artwork
 
 The earlier laptop, ribbon and wallpaper stay in the source artwork only. The site build omits these assets.

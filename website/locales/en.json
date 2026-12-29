@@ -76,6 +76,15 @@
   "shortcutHint": "Type a phrase, choose an emoji and press Return.",
   "close": "Close",
   "help": "Help",
+  "guide": {
+    "play": "Play demo",
+    "pause": "Pause demo",
+    "resume": "Resume demo",
+    "hint": "Choose an emoji to copy it.",
+    "copy": "Copy {emoji}",
+    "copied": "Copied {emoji}",
+    "select": "Selected {emoji}. Choose Copy from the Edit menu."
+  },
   "related": "Read next",
   "home": "Home",
   "pick": "Pick an emoji",

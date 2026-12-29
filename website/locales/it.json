@@ -76,6 +76,15 @@
   "shortcutHint": "Scrivi una frase, scegli un’emoji e premi Invio.",
   "close": "Chiudi",
   "help": "Aiuto",
+  "guide": {
+    "play": "Avvia demo",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "hint": "Scegli un’emoji per copiarla.",
+    "copy": "Copia «{emoji}»",
+    "copied": "Emoji «{emoji}» copiata",
+    "select": "Hai selezionato «{emoji}». Scegli Copia dal menu Modifica."
+  },
   "related": "Leggi anche",
   "home": "Home",
   "pick": "Scegli un’emoji",

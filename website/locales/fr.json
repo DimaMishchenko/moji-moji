@@ -76,6 +76,15 @@
   "shortcutHint": "Saisissez quelques mots, choisissez un emoji et appuyez sur Retour.",
   "close": "Fermer",
   "help": "Aide",
+  "guide": {
+    "play": "Voir la démo",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "hint": "Choisissez un emoji pour le copier.",
+    "copy": "Copier « {emoji} »",
+    "copied": "Emoji « {emoji} » copié",
+    "select": "L’emoji « {emoji} » est sélectionné. Choisissez Copier dans le menu Édition."
+  },
   "related": "À lire ensuite",
   "home": "Accueil",
   "pick": "Choisir un emoji",

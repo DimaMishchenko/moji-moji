@@ -1,0 +1,11 @@
+{
+  "id": 1,
+  "approved": true,
+  "publishAt": "2026-12-30T08:17:00Z",
+  "cover": "share",
+  "related": [
+    2,
+    3,
+    4
+  ]
+}
