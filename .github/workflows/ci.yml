@@ -49,6 +49,17 @@ jobs:
           persist-credentials: false
       - run: scripts/ci-tuist
       - run: scripts/check
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: github.head_ref == 'automation/unicode'
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Compare Swift and JavaScript searches for the Unicode update
+        if: github.head_ref == 'automation/unicode'
+        working-directory: dictionary
+        run: |
+          npm run build
+          node tests/parity.mjs
       - run: |
           tuist generate --no-open
           git diff --exit-code -- .package.resolved

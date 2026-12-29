@@ -57,9 +57,10 @@ Only distribute the signed, notarized build from the [release workflow](app/Docu
 
 [Update Unicode emoji data](.github/workflows/unicode.yml) checks stable Emoji and CLDR JSON
 releases each Monday at 06:17 UTC or on manual dispatch from `main`. It refreshes one PR on
-`automation/unicode` and leaves manual commits alone. Failed generation or validation leaves a
-draft with a link to the run. Review the translations, editorial coverage, licenses and checks
-before merging. GitHub may ask a maintainer to approve CI runs on the bot’s PR.
+`automation/unicode` and leaves manual commits alone. Ubuntu builds and validates the data
+and Swift resources. If that fails, the workflow leaves a draft with a link to the run.
+Mac CI on the PR compares Swift and JavaScript searches. GitHub may ask a maintainer to
+approve that run. Review translations, editorial coverage, licenses and checks before merging.
 
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
 `mktemp -d /tmp/moji-moji-XXXXXX`. Invalid verification paths stop the Debug launch.
