@@ -9,7 +9,7 @@
 | Share crash and freeze reports or usage statistics | Setup → Help improve Moji Moji or Settings → General in builds with reporting configured |
 | Return to an open setup or Settings window | Click Moji Moji in the Dock |
 | Open the picker | Control-Command-Space (default) or menu bar → Open Moji Moji |
-| Search | Type in any of 22 languages offline or select text before opening the picker |
+| Search | Find emoji and text symbols offline in 22 languages by typing or selecting text before opening the picker |
 | Browse | Clear search for Favorites, Recent and categories. Click › for symbols. |
 | More cloud results | Click More beside the provider, then Less to collapse |
 | Insert | Click an item or use the arrow keys and Return |

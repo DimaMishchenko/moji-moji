@@ -24,27 +24,6 @@ struct NativeSymbolCategory {
   let title: LocalizedStringResource
   let image: NSImage?
   let entries: [EmojiSelection]
-  let descriptionsByID: [String: String]
-}
-
-struct SymbolNames {
-  private let bundle: Bundle
-
-  init(locale: Locale = AppLanguage.shared.locale) {
-    let languages = Bundle.preferredLocalizations(
-      from: Bundle.main.localizations, forPreferences: [locale.identifier])
-    let folder = languages.first.flatMap {
-      Bundle.main.url(forResource: $0, withExtension: "lproj")
-    }
-    bundle = folder.flatMap(Bundle.init(url:)) ?? .main
-  }
-
-  subscript(_ value: String) -> String {
-    guard let scalar = value.unicodeScalars.first, let name = scalar.properties.name else {
-      return value
-    }
-    return bundle.localizedString(forKey: String(scalar), value: name, table: "Symbols")
-  }
 }
 
 struct NativeEmojiCategory {
@@ -119,7 +98,6 @@ enum NativeSymbolCatalog {
     }
 
     let hasGlyph = try glyphLookup(font: makeFont(fontClass))
-    let names = SymbolNames()
     return try zip(identifiers, items)
       .map { identifier, item in
         guard
@@ -140,12 +118,7 @@ enum NativeSymbolCatalog {
             if skipNullGlyphs, !hasGlyph(value) {
               return nil as EmojiSelection?
             }
-            let id =
-              "symbol:"
-              + value.unicodeScalars.map { String($0.value, radix: 16) }
-              .joined(
-                separator: "-")
-            return EmojiSelection(id: id, value: value)
+            return EmojiSelection(symbol: value)
           }
         guard !entries.isEmpty, Set(entries.map(\.id)).count == entries.count else {
           throw LoadError.invalidCategory(identifier)
@@ -154,9 +127,7 @@ enum NativeSymbolCatalog {
           id: identifier,
           title: resource.title,
           image: try object(item, selector: "image") as? NSImage,
-          entries: entries,
-          descriptionsByID: Dictionary(
-            uniqueKeysWithValues: entries.map { ($0.id, names[$0.value]) })
+          entries: entries
         )
       }
   }

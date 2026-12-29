@@ -164,14 +164,17 @@ extension SearchIndex {
     return pack.parts.fields[rows].contains { $0 != 0 }
   }
 
-  func corrections(_ word: String, title: Bool, consider: (String, Int, Bool) -> Void) {
+  func corrections(
+    _ word: String, title: Bool, in vocabulary: [String: [String]]? = nil,
+    consider: (String, Int, Bool) -> Void
+  ) {
     let units = Array(word.utf16)
     let first = String(decoding: units.prefix(1), as: UTF16.self)
     let suffix = String(decoding: units.suffix(2), as: UTF16.self) + ":"
     let groups = title || units.count >= 4 ? [first, suffix] : [first]
     for size in (units.count - 1)...(units.count + 1) {
       for (index, group) in groups.enumerated() {
-        for candidate in typos[group + String(size)] ?? [] {
+        for candidate in (vocabulary ?? typos)[group + String(size)] ?? [] {
           if index > 0, candidate.utf16.first == units.first { continue }
           let cost = correctionCost(Array(candidate.utf16), units, title)
           if cost > 0 { consider(candidate, cost, index > 0) }

@@ -10,7 +10,7 @@ private let apostrophe = regex(#"^(?:[dl]|dell|all|nell|sull|un)['’]"#, .caseI
 private let upperCountry = regex("^[A-Z]{2}$")
 private let labelSyntax = regex("^[a-z]{2,}$")
 
-private func codepoints(_ text: String) -> String? {
+func codepoints(_ text: String) -> String? {
   guard codepointSyntax.matches(text) else { return nil }
   var result = String.UnicodeScalarView()
   for field in text.uppercased().split(whereSeparator: { $0 == " " || $0 == "-" }) {

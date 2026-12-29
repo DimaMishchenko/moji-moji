@@ -119,7 +119,7 @@ struct OnboardingLanguage: Identifiable, Equatable {
       await store.prepareResults(for: query, includeSensitive: false)
       guard !Task.isCancelled else { return [:] }
       let matches = store.results(for: query, includeSensitive: false).matches
-      results[query] = matches.prefix(3).map(\.emoji)
+      results[query] = matches.lazy.filter { !$0.isSymbol }.prefix(3).map(\.emoji)
     }
     return results
   }

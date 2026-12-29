@@ -117,9 +117,6 @@ extension SearchIndex {
   func rankQuery(
     _ query: String, _ options: EmojiSearchOptions, _ allowContrast: Bool
   ) -> [EmojiSearchResult] {
-    guard query.utf16.count <= 512, options.limit > 0, options.maxVersion > 0,
-      options.tone.unicodeScalars.count <= 2, options.tone.unicodeScalars.allSatisfy(skinTone)
-    else { return [] }
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     let compatible = hasCodePrefix(trimmed) || trimmed.hasSuffix("＋") || trimmed.hasSuffix("﹢")
     let raw = compatible ? trimmed.precomposedStringWithCompatibilityMapping : trimmed

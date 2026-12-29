@@ -38,10 +38,15 @@ struct EmojiSearchStoreTests {
     for query in ["face", "green", "red heart", "purple", "flag", "laugh", "cat", "hi"] {
       let results = store.results(for: query).matches
       let eligible = dictionary.search(query, options: .init(limit: EmojiSearchStore.resultLimit))
-        .filter { $0.group != "Component" && EmojiBrowserCatalog.supports($0.emoji) }
+        .filter { match in
+          if match.isSymbol { return store.catalog.supportsSymbol(match.emoji) }
+          return match.group != "Component" && EmojiBrowserCatalog.supports(match.emoji)
+        }
       #expect(!results.isEmpty, "\(query)")
       #expect(results.map(\.emoji) == eligible.map(\.emoji))
       #expect(Set(results.map(\.base)).count == results.count)
+      let symbolResults = results.drop(while: { !$0.isSymbol })
+      #expect(symbolResults.allSatisfy { $0.isSymbol })
     }
   }
 
@@ -55,5 +60,27 @@ struct EmojiSearchStoreTests {
       #expect(hit.name == dictionary.lookup("☕")?.name)
     }
     #expect(store.results(for: "серд").matches.contains { $0.emoji == "❤️" })
+  }
+
+  @Test func automaticSymbolSearchUsesTheDisplayLanguageForLabels() async throws {
+    let store = EmojiSearchStore(
+      catalog: EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] }))
+    store.prepare(preferred: ["en-GB"])
+    await store.waitUntilPrepared()
+    let dictionary = try #require(store.dictionary)
+    for (query, value) in [
+      ("cmd", "⌘"), ("case à cocher", "☐"), ("галочка", "✓"), ("onay kutusu", "☐"),
+      ("摂氏", "℃"), ("核取方塊", "☐"), ("nút phát", "▶︎"), ("℃", "℃"), ("°C", "℃"),
+      ("порожній чекбокс", "☐"), ("علامة صح", "✓"), ("Befehl", "⌘")
+    ] {
+      await store.prepareResults(for: query)
+      let response = store.results(for: query)
+      #expect(!response.isPending && response.isComplete, "\(query)")
+      let hit = try #require(
+        response.matches.first { $0.isSymbol && $0.emoji == value }, "\(query)")
+      let item = store.catalog.symbolItem(hit.emoji)
+      #expect(item.accessibilityLabel == dictionary.lookupSymbol(value)?.name)
+      #expect(item.selection.isSymbol)
+    }
   }
 }

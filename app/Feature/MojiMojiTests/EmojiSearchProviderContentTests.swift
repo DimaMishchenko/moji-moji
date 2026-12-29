@@ -89,7 +89,8 @@ import Testing
       #expect(local.cloudProvider == nil)
       #expect(local.items.first?.selection.value == "☕")
       #expect(local.items.contains { $0.selection == sticker })
-      #expect(local.items.last?.selection.id == "symbol:coffee")
+      #expect(local.items.contains { $0.selection == EmojiSelection(symbol: "☕︎") })
+      #expect(local.items.last?.selection.isSymbol == true)
       #expect(!local.items.contains { $0.selection.value == "🪁" })
       #expect(
         !content("coffee", rich: false).navigationLayout.items.contains { $0.selection == sticker })
@@ -246,7 +247,7 @@ import Testing
       let fragment = try usage.renameImported(compound, to: "Evergreen")
       #expect(!ids("gree").contains(fragment.id))
       #expect(!ids("green").contains(fragment.id))
-      #expect(ids("coff").contains("symbol:coffee"))
+      #expect(ids("coff").contains("symbol:2615-fe0e"))
     }
   }
 
@@ -476,16 +477,7 @@ import Testing
   }
 
   private func catalog() -> EmojiBrowserCatalog {
-    EmojiBrowserCatalog(
-      loadNativeCategories: { [] },
-      loadSymbols: {
-        [
-          NativeSymbolCategory(
-            id: "fixture", title: "Symbols", image: nil,
-            entries: [.init(id: "symbol:coffee", value: "♨")],
-            descriptionsByID: ["symbol:coffee": "coffee symbol"])
-        ]
-      })
+    EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] })
   }
 
   private func importImage(into usage: EmojiUsageStore, title: String) throws -> EmojiSelection {

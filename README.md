@@ -2,7 +2,8 @@
 
 # Moji Moji
 
-Press **Control-Command-Space**, type what you mean and press **Return** to insert an emoji on Mac.
+Press **Control-Command-Space**, type what you mean and press **Return** to insert an emoji or text symbol on Mac.
+Search for “cmd” to find ⌘ or “bullet point” to find •. Emoji appear first when both match.
 Moji Moji and offline keyword search support 22 languages, including both Simplified and Traditional Chinese.
 The app follows your Mac’s preferred languages. Use the globe on the welcome screen or Settings → General → Language
 to choose a different language. Search still works in all 22.

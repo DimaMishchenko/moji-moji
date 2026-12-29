@@ -249,6 +249,8 @@ de-CH	twinten · TWINT	https://www.twint.ch/privatkunden/bezahlen/geld-senden-un
 de-DE	Aura · cringe · goofy	https://www.langenscheidt.com/jugendwort-des-jahres-2024
 de-DE	Moin · Dialektgrüße	https://www.deutschland.de/de/topic/leben/dialekte-deutschland-deutsche-sprache
 de-DE	das crazy	https://www.langenscheidt.com/jugendwort-des-jahres-2025
+en	APL symbols and functions	https://docs.dyalog.com/20.0/language-reference-guide/glyphs/
+en	ASCII control names	https://www.rfc-editor.org/rfc/rfc20.html
 en	Ableton on automation	https://www.ableton.com/en/manual/automation-and-editing-envelopes/
 en	Adobe on type spacing	https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/adjust-line-and-character-spacing.html
 en	American Institute of Architects	https://www.aia.org/resource-center/defining-the-architects-basic-services
@@ -258,6 +260,7 @@ en	BoardGameGeek glossary	https://boardgamegeek.com/wiki/page/glossary
 en	Brewers Association styles	https://www.brewersassociation.org/edu/brewers-association-beer-style-guidelines/
 en	Car and Driver on automotive terms	https://www.caranddriver.com/features/a16581035/car-terms-defined/
 en	Ceramic Arts Network glossary	https://ceramicartsnetwork.org/Resources/Glossary
+en	Currency codes	https://www.iso.org/iso-4217-currency-codes.html
 en	D&D basic rules	https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game
 en	Escoffier on culinary terms	https://www.escoffier.edu/blog/culinary-arts/the-essential-glossary-of-cooking-terms-for-the-culinary-arts/
 en	FAA pilot and controller glossary	https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/glossary-i.html
@@ -267,14 +270,21 @@ en	Geocaching glossary	https://www.geocaching.com/about/glossary.aspx
 en	Git branching	https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging
 en	GitHub Actions	https://docs.github.com/en/actions/get-started/understand-github-actions
 en	Google's SRE workbook	https://sre.google/workbook/alerting-on-slos/
+en	HTML named character references	https://html.spec.whatwg.org/multipage/named-characters.html
 en	IATA on baggage	https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/
 en	IFAB on offside	https://theifab.com/laws/latest/offside/
 en	Japan Sake and Shochu Makers Association	https://japansake.or.jp/sake/en/basic/glossary/
+en	Japanese compatibility characters, squared units and eras	https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-22/
+en	Keyboard shortcuts and modifier keys	https://support.apple.com/en-us/102650
 en	Kubernetes probes	https://kubernetes.io/docs/concepts/workloads/pods/probes/
 en	L · ratio	https://www.dictionary.com/culture/slang/l-ratio
 en	LiveSplit	https://livesplit.org/
+en	Lunar nodes	https://www.astro.com/astrowiki/en/Rahu
 en	Maersk shipping terms	https://www.maersk.com/support/glossaries/shipping-terms
+en	Mahjong notation	https://mahjongrepository.github.io/mahjong/index.html
+en	Mahjong tile names	https://www.cqf.info/graphics/mahjong/mahjong.pdf#page=3
 en	MedlinePlus	https://medlineplus.gov/ency/
+en	Metric prefixes	https://www.nist.gov/pml/owm/metric-si-prefixes
 en	Miller on welding	https://www.millerwelds.com/en-US/resources/knowledge-hub/welding-basics/understanding-common-welding-terms-a-guide-for-beginners
 en	NBA stats glossary	https://www.nba.com/stats/help/glossary
 en	NFL terminology	https://operations.nfl.com/rules-officiating/nfl-football-basics/football-terms
@@ -283,13 +293,17 @@ en	NIST data analysis handbook	https://itl.nist.gov/div898/handbook/eda/section1
 en	National Weather Service glossary	https://www.weather.gov/otx/full_weather_glossary
 en	Network Rail on track	https://www.networkrail.co.uk/our-work/looking-after-the-railway/track
 en	Nikon on exposure	https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/a-basic-look-at-the-basics-of-exposure
+en	Non-SI units of measurement	https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9
 en	Penguin's publishing glossary	https://www.penguin.co.uk/about/company-articles/publishing-jargon-buster
+en	Plastic resin identification codes	https://www.epa.gov/system/files/documents/2023-07/SWM_PlasticWaste-Final.pdf#page=11
 en	PlayStation glossary	https://www.playstation.com/en-us/editorial/playstation-ultimate-gaming-glossary/
 en	Royal Horticultural Society	https://www.rhs.org.uk/advice/beginners-guide/glossary
+en	SI quantities and unit symbols	https://www.nist.gov/pml/special-publication-330/sp-330-section-2
 en	Schacht on weaving	https://schachtspindle.com/blogs/faqs/weaving-terms
 en	ScreenSkills on sound crews	https://www.screenskills.com/skills-checklists/scripted-film-and-tv/production-sound-department/first-assistant-sound-skills/
 en	Scrum Guide	https://scrumguides.org/scrum-guide.html
 en	Seamwork on sewing	https://help.seamwork.com/hc/en-us/articles/360004211213-Terminology-glossary
+en	Shogi notation	https://en.i-tsu-tsu.co.jp/blog/5416
 en	Specialty Coffee Association	https://sca.coffee/value-assessment/
 en	Stripe on card transactions	https://stripe.com/resources/more/what-are-card-present-transactions
 en	Theatrecrafts on stage management	https://theatrecrafts.com/pages/home/topics/stage-management/glossary/
@@ -300,6 +314,7 @@ en	WOOD on joinery	https://www.woodmagazine.com/woodworking-tips/techniques/skil
 en	WSET on tasting	https://www.wsetglobal.com/news-insights/insight-opinion/how-to-go-from-wine-tasting-to-beer-tasting/
 en	WYA	https://www.dictionary.com/culture/acronyms/wya
 en	WYD	https://www.dictionary.com/culture/acronyms/wyd
+en	Zodiac signs	https://www.metmuseum.org/es/essays/astronomy-and-astrology-in-the-medieval-islamic-world
 en	booty	https://www.oxfordlearnersdictionaries.com/us/definition/english/booty
 en	chips	https://dictionary.cambridge.org/dictionary/english/chips
 en	crochet	https://craftyarncouncil.com/standards/crochet-abbreviations
@@ -964,17 +979,20 @@ ja	特大ブーメラン	https://news.mynavi.jp/article/20230530-2679958/
 ja	猫の手も借りたい	https://kotobank.jp/word/%E7%8C%AB%E3%81%AE%E6%89%8B%E3%82%82%E5%80%9F%E3%82%8A%E3%81%9F%E3%81%84-594789
 ja	白杖	https://www.mlit.go.jp/common/001230887.pdf#page=33
 ja	箱推し	https://domani.shogakukan.co.jp/1022558
+ja	組文字・商用記号	https://swift-smooth.com/symbol-business/
 ja	腕で丸・いいね	https://www.fnn.jp/articles/-/425538
 ja	花札・芒に月	https://www.hanafuda.jp/
 ja	草	https://www.yamanashibank.co.jp/fuji_note/articles/kusa-wara/
 ja	草 · 草も生えない	https://nj.alc.co.jp/entry/20220624-ryukogo
 ja	蘭引	https://online.bunka.go.jp/heritages/detail/183184
 ja	赤本・青本・緑本	https://www.takeda.tv/namba/blog/post-185930/
+ja	踊り字・繰り返し符号	https://kotoba.ninjal.ac.jp/mado/04/04-03/
 ja	郵便ラッパ	https://online.bunka.go.jp/heritages/detail/236996
 ja	郵便差出箱	https://www.post.japanpost.jp/question/172.html
 ja	鍵垢	https://kokugo.jitenon.jp/word/p66708
 ja	雷門の大提灯	https://www.japan.travel/tw/spot/1691/
 ja	顔から火が出る	https://kotobank.jp/word/%E9%A1%94%E3%81%8B%E3%82%89%E7%81%AB%E3%81%8C%E5%87%BA%E3%82%8B-459054
+ja	麻雀牌の読み方	https://riichikit.com/blog/mahjong-tile-names-in-japanese
 ja	💮 花丸	https://emojipedia.org/ja/%E5%A4%A7%E5%A4%89%E3%82%88%E3%81%8F%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%97%E3%81%9F
 jv	basa Jawa ing Yogyakarta	https://www.uii.ac.id/wp-content/uploads/2022/08/Panduan-Hidup-di-Yogyakarta.pdf#page=5
 jv	tresna	https://kbji.kemendikdasmen.go.id/kata/tresna
@@ -1549,18 +1567,31 @@ uk	імба・сігма	https://osvitoria.media/lessons/imba-altushky-sygma-use
 uk	інструменти Михайла Тафійчука	https://www.ukrainer.net/tafiychuk/
 uk	ґеймерський сленг	https://ktc.ua/blog/slovnik_gejmera_bazovi_termini_ta_sleng.html
 und	Australian state and territory flags	https://www.pmc.gov.au/resources/australian-symbols-booklet/state-and-territory-symbols
+und	Bullets and punctuation	https://www.unicode.org/Public/18.0.0/charts/nameslist/2000/
+und	Control pictures	https://www.unicode.org/Public/18.0.0/charts/nameslist/2400/
+und	Dingbats and typographic ornaments	https://www.unicode.org/Public/18.0.0/charts/nameslist/2700/
+und	Domino tiles	https://www.unicode.org/Public/18.0.0/charts/nameslist/1f030/
+und	Enclosed CJK letters and months	https://www.unicode.org/Public/18.0.0/charts/nameslist/3200/
 und	Epic Sax Guy	https://knowyourmeme.com/memes/epic-sax-guy
+und	Geometric shapes	https://www.unicode.org/Public/18.0.0/charts/nameslist/25a0/
 und	GitHub contribution grid	https://docs.github.com/ru/account-and-profile/concepts/contributions-on-your-profile
 und	Japanese button glyphs	https://cotoacademy.com/ja/meaning-japanese-kanji-characters-emoji/
 und	Japanese button meanings	https://unicode.org/L2/L2009/09027-emoji-backgrnd.pdf#page=73
 und	Japanese button meanings	https://unicode.org/L2/L2009/09027r2-emoji-backgrnd.pdf#page=72
 und	Japanese button meanings	https://www.unicode.org/L2/L2008/08080-emoji-proposal.pdf#page=19
 und	Jolly Roger	https://www.rmg.co.uk/stories/maritime-history/pirates-fact-or-fiction
+und	Letterlike symbols	https://www.unicode.org/Public/18.0.0/charts/nameslist/2100/
+und	Mahjong tiles	https://www.unicode.org/Public/18.0.0/charts/nameslist/1f000/
 und	Mami Wata	https://www.si.edu/newsdesk/releases/water-spirit-focus-national-museum-african-art-exhibition
+und	Optical character recognition	https://www.unicode.org/Public/18.0.0/charts/nameslist/2440/
 und	Penguin orange covers	https://www.penguin.co.uk/about/company-timeline
+und	Pictographs and recycling symbols	https://www.unicode.org/Public/18.0.0/charts/nameslist/2600/
+und	Playing cards	https://www.unicode.org/Public/18.0.0/charts/nameslist/1f0a0/
 und	Saltire	https://www.visitscotland.com/things-to-do/culture-history
 und	Sasquatch	https://tourismharrison.com/explore/harrison-river-valley/our-region/our-sasquatch/
+und	Star, cross and asterisk variants	https://www.unicode.org/Public/18.0.0/charts/nameslist/1f780/
 und	Stonks	https://knowyourmeme.com/memes/stonks
+und	Technical symbols	https://www.unicode.org/Public/18.0.0/charts/nameslist/2300/
 und	Unicode 18 flag samples	https://unicode.org/emoji/charts-18.0/full-emoji-list.html#1f3c1
 und	White on White	https://www.moma.org/collection/works/80385
 und	Wordle high contrast	https://ux.stackexchange.com/questions/143574/does-wordles-high-contrast-mode-confuse-the-meanings-of-the-colors-for-colorbli

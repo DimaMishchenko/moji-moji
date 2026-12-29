@@ -9,6 +9,7 @@ const { values, positionals } = parseArgs({
     arg === "-1" && i === args.length - 1 && !args.includes("--") ? ["--", arg] : [arg]),
   options: {
     locale: { type: "string", short: "l", default: "en" },
+    scope: { type: "string", default: "all" },
     fallback: { type: "string", multiple: true, default: [] },
     limit: { type: "string", short: "n", default: "6" },
     tone: { type: "string", short: "t", default: "" },
@@ -29,6 +30,7 @@ if (values.help) {
 Read one query per line from stdin when the query is omitted.
   -l, --locale TAG    select a language (default en)
   --fallback TAG      add a secondary language (repeatable)
+  --scope MODE        search all, emoji or symbols (default all)
   -n, --limit COUNT   show up to COUNT results (default 6)
   -t, --tone GLYPH    prefer a tone or pair, e.g. 🏽 or 🏿🏻
   --version NUMBER    restrict to this Emoji version or older
@@ -43,6 +45,7 @@ Read one query per line from stdin when the query is omitted.
 }
 
 const limit = Number(values.limit)
+if (!["all", "emoji", "symbols"].includes(values.scope)) throw new RangeError("Invalid search scope")
 const maxVersion = values.version === undefined ? Infinity : Number(values.version)
 if (!Number.isInteger(limit) || limit < 1 || !(maxVersion > 0) || !/^[🏻-🏿]{0,2}$/u.test(values.tone)) {
   throw new RangeError("Invalid limit, version or tone")
@@ -52,7 +55,7 @@ const languages = [dictionary, ...values.fallback.map(load)]
 const detail = values.entry ? loadPack(values.locale, ".entries") : null
 const options = {
   limit, maxVersion, tone: values.tone, prefix: !values["no-prefix"], fuzzy: !values["no-fuzzy"],
-  includeSensitive: !values["no-sensitive"]
+  includeSensitive: !values["no-sensitive"], scope: values.scope
 }
 
 function print(query) {

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { catalog, editorialKinds, glyphs, inheritance, languages, locales, readEntries, release, rows, split } from "./entries.mjs"
 import { wordIndex } from "./relevance.mjs"
+import { textSymbols } from "./symbols.mjs"
 import { notices } from "./bundle.mjs"
 import { family as familyKey, normalized, profiles } from "./family.mjs"
 import { flagDesign, flagPatterns, languageFields } from "./design.mjs"
@@ -673,8 +674,10 @@ function byLanguage(locale) {
   }
   const indexed = exactPostings()
   const [singleWords, expressions] = descriptors[locale]
+  const text = textSymbols(locale, normalize, stop, kinds, details)
   const pack = {
     format: packFormat, regional, kinds, unicode: release.emoji, locale, groups, entries, codes, emoticons, symbols, keycaps,
+    textSymbols: text.pack,
     aliases, explicit, completions: completions(indexed, entries, kinds),
     context: unique(hanForm(spelling(context[locale][0]), han).split(" ")),
     tones: toneWords, fillers: [...stop], negators, negativeSpellings,
@@ -690,7 +693,7 @@ function byLanguage(locale) {
     wordSpellings: wordSpellings(written, indexed.keys),
     exact: indexed, parts: wordIndex(locale, stop, exact, parts)
   }
-  const descriptions = { locale, unicode: pack.unicode, details, sources, notes, regionalNotes, regionalTerms }
+  const descriptions = { locale, unicode: pack.unicode, details, textSymbols: text.details, sources, notes, regionalNotes, regionalTerms }
   const revision = createHash("sha256").update(JSON.stringify(pack)).update(JSON.stringify(descriptions)).digest("hex")
   return { pack: { ...pack, revision }, descriptions: { ...descriptions, revision } }
 }

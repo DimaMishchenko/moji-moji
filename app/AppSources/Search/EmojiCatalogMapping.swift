@@ -21,8 +21,10 @@ nonisolated struct EmojiCatalogMapping: Sendable {
     var seen = Set<String>()
     var matches: [EmojiSelection] = []
     for sequence in sequences {
-      guard sequence.count == 1, let entry = dictionary.lookup(sequence),
-        entry.group != "Component", Self.accepts(sequence, as: entry.emoji),
+      guard sequence.count == 1,
+        let entry = dictionary.lookup(
+          sequence.replacingOccurrences(of: "\u{FE0E}", with: "\u{FE0F}")),
+        !entry.isSymbol, entry.group != "Component", Self.accepts(sequence, as: entry.emoji),
         seen.insert(entry.base).inserted
       else { continue }
       matches.append(EmojiSelection(emoji: entry.base))

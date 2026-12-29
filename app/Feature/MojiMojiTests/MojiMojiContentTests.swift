@@ -188,15 +188,14 @@ import Testing
     #expect(catalog.symbolSections.isEmpty)
   }
 
-  @Test func footerPagesRetainEmptyRecentAndNativeSymbolDescriptions() throws {
+  @Test func footerPagesRetainEmptyRecentAndDictionarySymbolDescriptions() throws {
     try withStore { store in
       let search = try installedSearch(
         catalog: EmojiBrowserCatalog(loadSymbols: {
           [
             NativeSymbolCategory(
               id: "keys", title: "Keys", image: nil,
-              entries: [.init(id: "symbol:2318", value: "⌘")],
-              descriptionsByID: ["symbol:2318": "PLACE OF INTEREST SIGN"])
+              entries: [.init(symbol: "⌘")])
           ]
         }))
       let catalog = search.catalog
@@ -208,7 +207,7 @@ import Testing
       #expect(symbols.sections.map(\.id) == catalog.symbolSections.map(\.id))
       #expect(symbols.categories.map(\.id) == symbols.sections.map(\.id))
       let command = try #require(symbols.navigationLayout.items.first { $0.selection.value == "⌘" })
-      #expect(command.accessibilityLabel == "PLACE OF INTEREST SIGN")
+      #expect(command.accessibilityLabel == "command key")
       let result = MojiMojiContent(
         query: "place of interest", searchStore: search, usageStore: store)
       #expect(result.navigationLayout.items.contains { $0.selection == command.selection })
@@ -220,60 +219,84 @@ import Testing
     }
   }
 
-  @Test func symbolNamesMatchWordsAndPhrasesWithoutIncidentalSubstrings() throws {
-    let catalog = EmojiBrowserCatalog(
-      dictionary: try Self.english.get(), loadNativeCategories: { [] },
-      loadSymbols: {
+  @Test func dictionarySearchFindsSymbolsEvenWithoutNativeCategories() throws {
+    let catalog = EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] })
+    let search = try installedSearch(catalog: catalog)
+    try withStore { usage in
+      func symbols(_ query: String) -> [String] {
+        let result = MojiMojiContent(query: query, searchStore: search, usageStore: usage)
+        return result.navigationLayout.items.map(\.selection).filter(\.isSymbol).map(\.value)
+      }
+      #expect(symbols("cat").isEmpty)
+      #expect(symbols("hi").isEmpty)
+      #expect(symbols("star").contains("☆"))
+      #expect(symbols("command").contains("⌘"))
+      #expect(symbols("of interest").contains("⌘"))
+      #expect(symbols("mult").contains("✕"))
+      #expect(symbols("✕").contains("✕"))
+    }
+  }
+
+  @Test func symbolsKeepTheirTextPresentationAndIdentityAcrossSearchBrowseAndFavorites() throws {
+    let values = ["☕︎", "©", "⌘", "❤︎"]
+    let search = try installedSearch(
+      catalog: EmojiBrowserCatalog(loadSymbols: {
         [
           NativeSymbolCategory(
             id: "symbols", title: "Symbols", image: nil,
-            entries: [
-              .init(id: "times", value: "×"), .init(id: "star", value: "☆"),
-              .init(id: "command", value: "⌘")
-            ],
-            descriptionsByID: [
-              "times": "MULTIPLICATION SIGN", "star": "WHITE STAR",
-              "command": "touche commande"
-            ])
+            entries: values.map(EmojiSelection.init(symbol:)))
         ]
-      })
-    func results(_ query: String, hasStrongKeywords: Bool = true) -> [String] {
-      catalog.symbols(matching: query, hasStrongKeywords: hasStrongKeywords)
-        .map(\.selection.value)
+      }))
+    try withStore { store in
+      func content(_ query: String, page: Int = 0) -> MojiMojiContent {
+        MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, page: page, defaultSkinTone: .dark,
+          enabledSearchProviders: Set(EmojiSearchProvider.allCases))
+      }
+      let palette = content("", page: 1).navigationLayout.items
+      for (query, value) in [("☕︎", "☕︎"), ("©︎", "©"), ("U+2318", "⌘"), ("❤︎", "❤︎")] {
+        let result = content(query)
+        #expect(result.providersToRequest.isEmpty)
+        let item = try #require(result.navigationLayout.items.first)
+        let original = try #require(palette.first { $0.selection.value == value })
+        #expect(item.selection == original.selection)
+        #expect(item.accessibilityLabel == original.accessibilityLabel)
+        #expect(item.selection.value == value)
+        #expect(item.familyBase == nil)
+        #expect(!item.selection.canCopyAsImage)
+        #expect(!search.catalog.hasVariants(for: item.selection))
+        store.toggleFavorite(item.selection)
+        #expect(store.favorites.contains(original.selection))
+      }
+      let coffee = content("coffee").navigationLayout.items.map(\.selection)
+      #expect(coffee.first == EmojiSelection(emoji: "☕"))
+      #expect(coffee.contains(EmojiSelection(symbol: "☕︎")))
     }
-    #expect(results("cat").isEmpty)
-    #expect(results("hi", hasStrongKeywords: false).isEmpty)
-    #expect(results("star") == ["☆"])
-    #expect(results("commande") == ["⌘"])
-    #expect(results("command") == ["⌘"])
-    #expect(results("of interest") == ["⌘"])
-    #expect(results("mult", hasStrongKeywords: false) == ["×"])
-    #expect(results("mult").isEmpty)
-    #expect(results("×") == ["×"])
   }
 
   @Test func keyboardSymbolsMatchTheirKeyNamesInEveryLanguage() throws {
-    let dictionary = try Self.english.get()
-    let home = EmojiSelection(id: "symbol:21f1", value: "⇱")
-    let end = EmojiSelection(id: "symbol:21f2", value: "⇲")
+    let home = EmojiSelection(symbol: "⇱")
+    let end = EmojiSelection(symbol: "⇲")
+    let catalog = EmojiBrowserCatalog(
+      loadNativeCategories: {
+        [NativeEmojiCategory(id: "faces", title: "Faces", image: nil, values: ["😀"])]
+      },
+      loadSymbols: {
+        [NativeSymbolCategory(id: "keys", title: "Keys", image: nil, entries: [home, end])]
+      })
+    let search = EmojiSearchStore(catalog: catalog)
     for code in AppLanguage.choices {
-      let names = SymbolNames(locale: Locale(identifier: code))
-      let catalog = EmojiBrowserCatalog(
-        dictionary: dictionary,
-        loadNativeCategories: {
-          [NativeEmojiCategory(id: "faces", title: "Faces", image: nil, values: ["😀"])]
-        },
-        loadSymbols: {
-          [
-            NativeSymbolCategory(
-              id: "keys", title: "Keys", image: nil, entries: [home, end],
-              descriptionsByID: [home.id: names[home.value], end.id: names[end.value]])
-          ]
-        })
+      let dictionary = try EmojiDictionary(locale: code)
+      catalog.install(dictionary)
       for (query, key) in [("Home", home), ("End", end)] {
-        let matches = catalog.symbols(matching: query, hasStrongKeywords: true)
-        #expect(matches.map(\.selection) == [key], "\(code): \(query)")
-        #expect(matches.first?.accessibilityLabel == names[key.value])
+        let matches = search.results(for: query).matches.filter(\.isSymbol)
+        let match = try #require(matches.first { $0.emoji == key.value }, "\(code): \(query)")
+        let item = catalog.symbolItem(match.emoji)
+        #expect(item.selection == key)
+        #expect(item.accessibilityLabel == dictionary.lookupSymbol(key.value)?.name)
+        #expect(
+          catalog.symbolSections.first?.items
+            .contains { $0.accessibilityLabel == item.accessibilityLabel } == true)
       }
     }
   }

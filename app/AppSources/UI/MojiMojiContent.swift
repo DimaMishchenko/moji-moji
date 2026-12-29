@@ -101,8 +101,8 @@ final class MojiMojiContent {
       let response = searchStore.results(for: query)
       isPreparing = response.isPending
       if response.isComplete { completedDictionary = searchStore.dictionary }
-      let hits = response.matches
-      let literal = hits.first?.kind == "emoji"
+      let hits = response.matches.prefix { !$0.isSymbol }
+      let literal = hits.first?.kind == "emoji" || response.matches.first?.kind == "textSymbol"
       if !isPreparing && !literal { providersToRequest = enabledSearchProviders }
       let hasWholeMatch = hits.contains { $0.via == nil }
 
@@ -125,7 +125,8 @@ final class MojiMojiContent {
         var seen = Set<String>()
         let items = (result?.matches ?? [])
           .compactMap { match -> MojiMojiItem? in
-            guard let entry = searchStore.dictionary?.lookup(match.value),
+            guard !match.isSymbol, let entry = searchStore.dictionary?.lookup(match.value),
+              !entry.isSymbol,
               entry.group != "Component", seen.insert(entry.base).inserted,
               EmojiBrowserCatalog.supports(entry.emoji)
             else { return nil }
@@ -148,15 +149,14 @@ final class MojiMojiContent {
         let name = searchStore.dictionary?.lookup(hit.emoji)?.name ?? hit.name
         return item(hit.emoji, base: hit.base, name: name, source: "search", exact: literal)
       }
-      if !literal {
-        if allowsRichContent {
-          let saved = Self.savedItems(
-            query, usageStore: usageStore,
-            hasHits: !hits.isEmpty, hasWholeMatch: hasWholeMatch)
-          local.insert(contentsOf: saved, at: hits.prefix { $0.via == nil }.count)
-        }
-        local.append(contentsOf: catalog.symbols(matching: query, hasStrongKeywords: hasWholeMatch))
+      if !literal && allowsRichContent {
+        let saved = Self.savedItems(
+          query, usageStore: usageStore,
+          hasHits: !hits.isEmpty, hasWholeMatch: hasWholeMatch)
+        local.insert(contentsOf: saved, at: hits.prefix { $0.via == nil }.count)
       }
+      local.append(
+        contentsOf: response.matches.dropFirst(hits.count).map { catalog.symbolItem($0.emoji) })
       if !local.isEmpty {
         let title = searchSections.isEmpty ? "" : localized("Local")
         searchSections.append(Section(id: "search", title: title, items: local))

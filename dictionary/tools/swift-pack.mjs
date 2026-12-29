@@ -131,6 +131,10 @@ function catalog(pack) {
     if (hundredths / 100 !== weight) throw new Error("Expected flag weight in hundredths")
     short(hundredths)
   })
+  list(pack.textSymbols.entries, ([glyph, subgroup]) => {
+    text(glyph)
+    text(subgroup)
+  })
   return finish()
 }
 
@@ -193,6 +197,10 @@ function language(pack) {
   short(pack.parts.documents)
   index(pack.exact)
   index(pack.parts)
+  texts(pack.textSymbols.entries.map(row => row[2]))
+  texts(pack.textSymbols.traditional)
+  map(pack.textSymbols.notation, ids)
+  index(pack.textSymbols.index)
   return finish()
 }
 
@@ -226,6 +234,10 @@ function vocabulary(pack, entries) {
       }
     }
   }
+  for (const title of [...pack.textSymbols.entries.map(row => row[2]), ...pack.textSymbols.traditional]) {
+    const key = normalize(title)
+    if (key.includes(" ") && !weights.has(key)) weights.set(key, 4)
+  }
   const words = [...weights.keys()].sort()
   text(pack.locale)
   texts(Object.keys(pack.explicit))
@@ -235,6 +247,9 @@ function vocabulary(pack, entries) {
     const frequency = Math.floor(Math.log2(1 + (occurrences.get(word) ?? 0)))
     byte((frequency << 3) | weights.get(word))
   }
+  const { keys, values } = pack.textSymbols.index
+  const partial = pack.kinds.indexOf("namePart")
+  texts(keys.filter((_, i) => values[i].some((kind, j) => j % 3 === 1 && kind !== partial)))
   return finish()
 }
 
@@ -242,7 +257,7 @@ function details(pack) {
   const { text, map, finish } = writer()
   text(pack.locale)
   text(pack.revision)
-  map(pack.details, (details, emoji) => {
+  map({ ...pack.details, ...pack.textSymbols }, (details, emoji) => {
     const local = regions => Object.fromEntries(
       Object.entries(regions).flatMap(([tag, rows]) => rows[emoji] ? [[tag, rows[emoji]]] : []))
     text(JSON.stringify({
@@ -259,7 +274,7 @@ const maxBytes = 32 * 1024 * 1024
 function header(bytes) {
   if (bytes.length > maxBytes) throw new Error("Swift pack exceeds 32 MiB before compression")
   const data = Buffer.alloc(8)
-  data.write("EDP2")
+  data.write("EDP3")
   data.writeUInt32LE(bytes.length, 4)
   return data
 }
@@ -298,7 +313,9 @@ for (const locale of locales) {
   const bases = pack.entries.filter((entry, id) => entry.base === id)
   if (entries.revision !== pack.revision || entries.locale !== locale || entries.unicode !== pack.unicode
       || bases.length !== Object.keys(entries.details).length
-      || bases.some(entry => entries.details[entry.emoji]?.name?.[0] !== entry.name)) {
+      || bases.some(entry => entries.details[entry.emoji]?.name?.[0] !== entry.name)
+      || pack.textSymbols.entries.length !== Object.keys(entries.textSymbols).length
+      || pack.textSymbols.entries.some(([glyph, , name]) => entries.textSymbols[glyph]?.name?.[0] !== name)) {
     throw new Error("Entry pack mismatch for " + locale)
   }
   resources.set(locale + ".edp", Buffer.concat([fingerprint, language(pack)]))

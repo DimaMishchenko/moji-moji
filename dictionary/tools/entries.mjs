@@ -11,7 +11,7 @@ export function rows(path) {
   return lines.map(line => line.split("\t"))
 }
 
-function table(file, header) {
+export function table(file, header) {
   const [names, ...records] = rows(file)
   if (names?.join("\t") !== header.join("\t")) throw new Error("Unexpected columns in " + file)
   return records
@@ -49,7 +49,7 @@ function validateBase(emoji, where) {
   return id
 }
 
-function terms(words, where) {
+export function terms(words, where) {
   if (!words) return []
   const items = words.split("|")
   for (const term of items) {

@@ -45,6 +45,7 @@ struct EmojiCatalogMappingTests {
     let mapper = try EmojiCatalogMapping.test
     let invalid = ["", "🏻", "🏿", "🦰", "🦱", "🇺", "😀😃", " 👩‍🔬", "👩‍🦄", "😀️", "❤︎️", ":heart:", "heart"]
     #expect(mapper.matches(for: invalid).isEmpty)
+    #expect(mapper.matches(for: ["⌘", "✓", "☆", "♔", "№"]).isEmpty)
     #expect(mapper.matches(for: ["😀", "😃"], limit: 1).map(\.value) == ["😀"])
     #expect(mapper.matches(for: ["😀"], limit: 0).isEmpty)
     #expect(mapper.matches(for: ["😀"], limit: -1).isEmpty)

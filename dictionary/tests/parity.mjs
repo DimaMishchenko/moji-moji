@@ -77,8 +77,18 @@ function verify(tags) {
     add(index.lookup(glyph).name, { limit: 1, tone: "🏿", maxVersion: 17 })
   }
   add(index.lookup("🤝").name, { tone: "🏽🏻" })
+  for (const query of [
+    "cmd", "command", "comand", "U+2318", "☕︎", "©︎", "✓", "♡", "★", "☆", "♔", "Ω", "№", "℃", "°C",
+    "mW", "MW", "A♠️", "[x]", "->", "bullet point", "check mark", "coche", "галочка", "黑三角", "黒三角"
+  ]) add(query)
+  add("star", { scope: "symbols" })
+  add("star", { scope: "emoji" })
   if (tags.length === 1 && index.region === index.locale) {
     edits(index, add)
+    for (const entry of index.textSymbols) {
+      add(entry.name, { scope: "symbols" })
+      if (index.locale === "en") add(entry.emoji)
+    }
     for (const query of Object.keys(index.pack.explicit)) {
       add(query)
       add(query, { includeSensitive: false })

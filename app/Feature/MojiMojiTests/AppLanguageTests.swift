@@ -1,3 +1,4 @@
+import EmojiDictionary
 import Foundation
 import Testing
 
@@ -22,15 +23,16 @@ struct AppLanguageTests {
   }
 
   @Test func regionalPreferencesSelectTheSameLanguageForLabelsAndSymbols() throws {
-    let regions = [
-      "tl-PH": "fil", "fr-CA": "fr", "ar-EG": "ar", "zh-TW": "zh-Hant", "zh-CN": "zh-Hans"
-    ]
-    for (region, code) in regions {
+    for (region, code, king) in [
+      ("tl-PH", "fil", "Puting hari sa ahedres"), ("fr-CA", "fr", "Roi blanc aux échecs"),
+      ("ar-EG", "ar", "ملك الشطرنج الأبيض"), ("zh-TW", "zh-Hant", "西洋棋白王"),
+      ("zh-CN", "zh-Hans", "国际象棋白王")
+    ] {
       let locale = AppLanguage.resolve(nil, system: [region])
       let labels = try strings(for: code)
-      let names = try strings(for: code, table: "Symbols")
+      let dictionary = try EmojiDictionary(locale: locale.identifier)
       #expect(localized("Language", locale: locale) == labels["Language"])
-      #expect(SymbolNames(locale: locale)["♔"] == names["♔"])
+      #expect(dictionary.lookupSymbol("♔")?.name == king)
     }
   }
 
@@ -81,25 +83,29 @@ struct AppLanguageTests {
   }
 
   @Test func savedSymbolsKeepLocalizedNamesAcrossLanguageChanges() throws {
-    let symbols = Set(try strings(for: "en", table: "Symbols").keys)
+    let symbols = Set(try EmojiDictionary().textSymbols.map(\.emoji))
     #expect(symbols.contains("ヽ"))
+    let catalog = EmojiBrowserCatalog(loadNativeCategories: { [] }, loadSymbols: { [] })
     for code in AppLanguage.choices {
-      let names = try strings(for: code, table: "Symbols")
-      #expect(Set(names.keys) == symbols, "Unexpected symbol inventory for \(code)")
-      let localizedNames = SymbolNames(locale: Locale(identifier: code))
-      for (symbol, name) in names {
-        #expect(!name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        #expect(localizedNames[symbol] == name, "\(code): \(symbol)")
+      let dictionary = try EmojiDictionary(locale: code)
+      catalog.install(dictionary)
+      #expect(
+        Set(dictionary.textSymbols.map(\.emoji)) == symbols,
+        "Unexpected symbol inventory for \(code)")
+      for entry in dictionary.textSymbols {
+        #expect(!entry.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        #expect(
+          catalog.name(for: .init(symbol: entry.emoji)) == entry.name, "\(code): \(entry.emoji)")
       }
-      #expect(localizedNames["☀︎"] == names["☀"])
+      #expect(catalog.name(for: .init(symbol: "☀︎")) == dictionary.lookupSymbol("☀")?.name)
     }
-    #expect(SymbolNames()["A"] == "LATIN CAPITAL LETTER A")
-    #expect(SymbolNames()[""] == "")
+    #expect(catalog.name(for: .init(symbol: "A")) == "LATIN CAPITAL LETTER A")
+    #expect(catalog.name(for: .init(symbol: "")) == "")
   }
 
-  private func strings(for code: String, table: String = "Localizable") throws -> [String: String] {
+  private func strings(for code: String) throws -> [String: String] {
     let resources = try #require(Bundle.main.resourceURL)
-    let data = try Data(contentsOf: resources.appending(path: "\(code).lproj/\(table).strings"))
+    let data = try Data(contentsOf: resources.appending(path: "\(code).lproj/Localizable.strings"))
     let contents = try PropertyListSerialization.propertyList(from: data, format: nil)
     return try #require(contents as? [String: String])
   }

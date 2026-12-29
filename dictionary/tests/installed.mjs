@@ -14,6 +14,9 @@ for (const tag of locales) {
   const data = loadPack(tag, ".entries")
   assert.ok(language instanceof EmojiDictionary)
   assert.equal(language.entries.length, Number(count))
+  assert.equal(language.textSymbols.length, 1101)
+  assert.equal(language.describe("⌘", data).name, language.lookupSymbol("⌘").name)
+  assert.equal(language.search("cmd", { scope: "symbols" })[0].emoji, "⌘")
   assert.equal(language.describe("👋🏾", data).base, "👋")
   assert.equal(language.search(language.lookup("🦦").name)[0].emoji, "🦦")
 }

@@ -107,7 +107,7 @@ final class EmojiSearchStore {
     let options = EmojiSearchOptions(limit: Self.resultLimit, includeSensitive: includeSensitive)
     let input: String
     if let first = query.first, query.dropFirst().first == first,
-      query.allSatisfy({ $0 == first }), dictionary.lookup(String(first)) != nil
+      query.allSatisfy({ $0 == first }), dictionary.lookup(String(first))?.isSymbol == false
     {
       input = String(first)
     } else {
@@ -125,7 +125,10 @@ final class EmojiSearchStore {
       }
     let matches = (language ?? dictionary)
       .search(input, options: options, additionalLanguages: alternatives)
-      .filter { $0.group != "Component" && EmojiBrowserCatalog.supports($0.emoji) }
+      .filter { match in
+        if match.isSymbol { return catalog.supportsSymbol(match.emoji) }
+        return match.group != "Component" && EmojiBrowserCatalog.supports(match.emoji)
+      }
     return Results(
       matches: matches, isPending: false,
       isComplete: loadError == nil && alternatives.count == candidates.dropFirst().count)

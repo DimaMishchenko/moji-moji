@@ -1,4 +1,6 @@
 import { variations } from "./language.mjs"
+import { validSearch } from "./dictionary.mjs"
+import { withSymbols } from "./symbols.mjs"
 
 const approximateKinds = new Set(["word", "shortened", "condensed"])
 const exactKinds = new Set(["emoji", "notation", "keycap", "symbol", "emoticon", "shortcode", "tone", "sensitive"])
@@ -14,16 +16,22 @@ function isInflection(dictionary, term, match) {
 }
 
 export function searchLanguages(dictionaries, query, options = {}) {
+  if (!dictionaries.length) throw new RangeError("Choose at least one dictionary")
+  if (!validSearch(query, options)) return []
+  const emoji = options.scope === "symbols" ? [] : searchEmoji(dictionaries, query, options)
+  return options.scope === "emoji" ? emoji : withSymbols(dictionaries, query, options, emoji)
+}
+
+function searchEmoji(dictionaries, query, options) {
   const [primary] = dictionaries
-  if (!primary) throw new RangeError("Choose at least one dictionary")
-  const local = primary.search(query, options)
+  const local = primary.rankQuery(query, options, true)
   const annotate = (results, source) => results.map(hit => ({
     ...hit, matchedLocale: source.region,
     name: source === primary ? hit.name : primary.lookup(hit.emoji)?.name ?? hit.name
   }))
   const output = annotate(local, primary)
   const first = local[0]
-  if (dictionaries.length === 1 || typeof query !== "string" || query.length > 512 ||
+  if (dictionaries.length === 1 ||
       exactKinds.has(first?.kind) || /^[:：﹕]/u.test(query.trimStart())) return output
   const stem = primary.normalize(query)
   if (!stem) return output
@@ -38,7 +46,7 @@ export function searchLanguages(dictionaries, query, options = {}) {
     if (enabled.has(other.region)) continue
     enabled.add(other.region)
     const term = other.normalize(query)
-    const hits = other.search(query, { ...options, prefix: complete, fuzzy: false, includeSensitive: sensitive })
+    const hits = other.rankQuery(query, { ...options, prefix: complete, fuzzy: false, includeSensitive: sensitive }, true)
     const top = hits[0]
     if (weak && strong(top)) {
       const literal = ["sensitive", "name", "regionName"].includes(top.kind)

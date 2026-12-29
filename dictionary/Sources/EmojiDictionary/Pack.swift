@@ -41,6 +41,13 @@ struct WordSpellings: Sendable {
   let phrases: [Int: [Int]]
 }
 
+struct TextSymbolPack: Sendable {
+  let entries: [EmojiEntry]
+  let traditional: [String]
+  let notation: [String: [Int]]
+  let index: PostingIndex
+}
+
 struct SearchPack: Sendable {
   let locale: String
   let revision: String
@@ -82,6 +89,7 @@ struct SearchPack: Sendable {
   let wordSpellings: WordSpellings?
   let exact: PostingIndex
   let parts: PostingIndex
+  let textSymbols: TextSymbolPack
 }
 
 struct PackNote: Sendable, Decodable {

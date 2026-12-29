@@ -14,7 +14,7 @@ private func unpack(_ name: String, in bundle: Bundle) throws -> [UInt8] {
     throw CocoaError(.fileReadNoSuchFile)
   }
   let data = try Data(contentsOf: url)
-  guard data.count > 8, data.starts(with: "EDP2".utf8) else {
+  guard data.count > 8, data.starts(with: "EDP3".utf8) else {
     throw CocoaError(.fileReadCorruptFile)
   }
   let size = data[4..<8].reversed().reduce(0) { ($0 << 8) | Int($1) }
@@ -219,6 +219,7 @@ private struct Catalog: Sendable {
   let topics: [String: [Int]]
   let appearance: [String: [[Int]]]
   let patterns: [FlagPattern]
+  let textSymbols: [(glyph: String, subgroup: String)]
 
   private init() throws {
     let reader = try PackReader("catalog")
@@ -251,6 +252,7 @@ private struct Catalog: Sendable {
         details: reader.map(reader.text, reader.texts),
         counts: reader.list(reader.short), weight: Double(reader.short()) / 100)
     }
+    textSymbols = try reader.entries { try (reader.text(), reader.text()) }
     try reader.finish()
   }
 }
@@ -318,6 +320,22 @@ extension SearchPack {
     let documents = try reader.short()
     exact = try reader.index(documents: documents, exactKinds: kinds.count)
     parts = try reader.index(documents: documents)
+    let labels = try reader.entries(reader.text)
+    let traditional = try reader.texts()
+    guard labels.count == catalog.textSymbols.count,
+      traditional.isEmpty || traditional.count == labels.count
+    else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
+    let symbols = zip(catalog.textSymbols, labels)
+      .map { symbol, name in
+        EmojiEntry(
+          emoji: symbol.glyph, name: name, base: symbol.glyph, group: EmojiEntry.symbolGroup,
+          subgroup: symbol.subgroup, version: "")
+      }
+    textSymbols = try TextSymbolPack(
+      entries: symbols, traditional: traditional, notation: reader.map(reader.text, reader.ids),
+      index: reader.index(documents: symbols.count, exactKinds: kinds.count))
     try reader.finish()
     guard completions.values.allSatisfy({ $0.allSatisfy(exact.keys.indices.contains) }) else {
       throw CocoaError(.fileReadCorruptFile)
@@ -330,6 +348,7 @@ struct LanguageVocabulary: Sendable {
   let terms: [String]
   let weights: [UInt8]
   let sensitive: Set<String>
+  let symbolTerms: [String]
 
   init(_ language: String) throws {
     self.language = language
@@ -342,6 +361,7 @@ struct LanguageVocabulary: Sendable {
       return word
     }
     self.weights = weights
+    symbolTerms = try reader.texts()
     try reader.finish()
   }
 }

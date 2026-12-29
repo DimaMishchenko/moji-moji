@@ -51,11 +51,25 @@ public struct EmojiLanguageIndex: Sendable {
       script?.contains(vocabularies[$0].language) ?? true
     }
     if eligible.count == 1 { return eligible.map { languages[$0] } }
+    let sensitiveKey = includeSensitive ? written + (query.hasSuffix("+") ? "+" : "") : nil
+    let matches = emojiLanguages(term, written, eligible, latin: latin, sensitiveKey: sensitiveKey)
+    let symbol =
+      eligible.first { vocabularies[$0].matchesSymbol(written) }
+      ?? (written == term ? nil : eligible.first { vocabularies[$0].matchesSymbol(term) })
+    guard let symbol, !matches.contains(languages[symbol]) else { return matches }
+    if matches.count == 2 && symbol != 0 && !matches.contains(languages[0]) {
+      return [matches[0], languages[symbol]]
+    }
+    return matches + [languages[symbol]]
+  }
+
+  private func emojiLanguages(
+    _ term: String, _ written: String, _ eligible: [Int], latin: Bool, sensitiveKey: String?
+  ) -> [String] {
     let preferred = eligible.filter {
       $0 < preferredCount && (!latin || !nonLatinLanguages.contains(vocabularies[$0].language))
     }
 
-    let sensitiveKey = includeSensitive ? written + (query.hasSuffix("+") ? "+" : "") : nil
     if term.hasSpace, let tags = phraseLanguages(term, sensitiveKey, eligible) {
       return tags
     }
@@ -78,7 +92,7 @@ public struct EmojiLanguageIndex: Sendable {
       scoreAlternatives(for: term, in: eligible, scores: &scores)
     }
     guard let best = scores.max(), best > 0 else {
-      if script != nil { return eligible.prefix(2).map { languages[$0] } }
+      if eligible.count < vocabularies.count { return eligible.prefix(2).map { languages[$0] } }
       if latin, let fallback = preferred.first { return [languages[fallback]] }
       return []
     }
@@ -118,10 +132,13 @@ public struct EmojiLanguageIndex: Sendable {
     let words = term.spaceSeparatedWords.prefix(12)
     var best = 0
     var candidates: [String] = []
+    var symbols: [String] = []
     for index in eligible {
       let vocabulary = vocabularies[index]
-      if vocabulary.score(term) == Weight.title { return [languages[index]] }
+      let strength = vocabulary.score(term)
+      if strength == Weight.title { return [languages[index]] }
       if let sensitiveKey, vocabulary.sensitive.contains(sensitiveKey) { return [languages[index]] }
+      if strength == Weight.symbolTitle && symbols.count < 2 { symbols.append(languages[index]) }
       let score = words.reduce(0) { $0 + vocabulary.match($1).context }
       if score > best {
         best = score
@@ -130,6 +147,7 @@ public struct EmojiLanguageIndex: Sendable {
         candidates.append(languages[index])
       }
     }
+    if !symbols.isEmpty { return symbols }
     return candidates.isEmpty ? nil : candidates
   }
 
@@ -167,12 +185,18 @@ public struct EmojiLanguageIndex: Sendable {
 
 private enum Weight {
   static let part = 2
+  static let symbolTitle = 4
   static let word = 5
   static let title = 7
   static let spellingBonus = 4
 }
 
 private extension LanguageVocabulary {
+  func matchesSymbol(_ term: String) -> Bool {
+    let index = lowerBound(symbolTerms, term)
+    return index < symbolTerms.count && symbolTerms[index] == term
+  }
+
   func score(_ word: String) -> Int { match(word).weight }
 
   func match(_ word: String) -> WordMatch {

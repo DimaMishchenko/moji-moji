@@ -97,7 +97,9 @@ struct OnboardingLanguageTests {
         #expect(Set(glyphs).count == glyphs.count)
         let native =
           dictionary.search(
-            term, options: .init(limit: EmojiSearchStore.resultLimit, includeSensitive: false)
+            term,
+            options: .init(
+              limit: EmojiSearchStore.resultLimit, includeSensitive: false, scope: .emoji)
           )
           .first { $0.group != "Component" && EmojiBrowserCatalog.supports($0.emoji) }
         #expect(glyphs.first == native?.emoji, "\(profile) \(term)")
@@ -122,7 +124,9 @@ struct OnboardingLanguageTests {
         await store.prepareResults(for: term, includeSensitive: false)
         let hits = store.results(for: term, includeSensitive: false)
         #expect(!hits.isPending)
-        #expect(hits.matches.prefix(3).map(\.emoji) == expected, "\(language.id) \(term)")
+        let preview = hits.matches.prefix(3)
+        #expect(preview.prefix(expected.count).map(\.emoji) == expected, "\(language.id) \(term)")
+        #expect(preview.dropFirst(expected.count).allSatisfy { $0.isSymbol })
         #expect(store.dictionary?.locale == "en-GB")
       }
     }

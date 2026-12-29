@@ -64,6 +64,9 @@ final class SearchIndex: Sendable {
   let longestTopic: Int
   let wholeWords: [String]
   let typos: [String: [String]]
+  let textSymbols: [EmojiEntry]
+  let symbolIDs: [String: Int]
+  let symbolTypos: [String: [String]]
   let scriptTitles: [Int: [ScriptTitle]]
   let codeKeys: [String]
   let joinedTitles: [String]
@@ -119,6 +122,29 @@ final class SearchIndex: Sendable {
     joinedTitles = pack.tightNames.keys.sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }
     wholeWords = pack.exact.keys.filter { !$0.utf8.contains(32) }
     typos = correctionIndex(wholeWords)
+    let symbols = pack.textSymbols
+    if regions.contains("zh-Hant") {
+      guard symbols.traditional.count == symbols.entries.count else {
+        throw EmojiDictionaryError.invalidData(requested)
+      }
+      textSymbols = zip(symbols.entries, symbols.traditional)
+        .map { entry, name in
+          EmojiEntry(
+            emoji: entry.emoji, name: name, base: entry.base, group: entry.group,
+            subgroup: entry.subgroup, version: entry.version)
+        }
+    } else {
+      textSymbols = symbols.entries
+    }
+    var symbolIDs: [String: Int] = [:]
+    for (id, symbol) in textSymbols.enumerated() {
+      let key = baseForm(symbol.emoji)
+      guard key.unicodeScalars.count == 1, symbolIDs.updateValue(id, forKey: key) == nil else {
+        throw EmojiDictionaryError.invalidData(requested)
+      }
+    }
+    self.symbolIDs = symbolIDs
+    symbolTypos = correctionIndex(symbols.index.keys.filter { !$0.hasSpace })
 
     var regional: [String: [Int]] = [:]
     func addVariant(_ id: Int, _ name: String) {
@@ -190,10 +216,18 @@ final class SearchIndex: Sendable {
   }
 
   func lookup(_ glyph: String) -> EmojiEntry? {
-    direct[baseForm(glyph)].map(info)
+    if glyph.unicodeScalars.last == "\u{FE0E}", let symbol = lookupSymbol(glyph) { return symbol }
+    return direct[baseForm(glyph)].map(info) ?? lookupSymbol(glyph)
+  }
+
+  func lookupSymbol(_ glyph: String) -> EmojiEntry? {
+    let scalars = glyph.unicodeScalars
+    let key = scalars.last == "\u{FE0E}" ? String(scalars.dropLast()) : glyph
+    return symbolIDs[key].map { textSymbols[$0] }
   }
 
   func variants(_ glyph: String) -> [EmojiEntry] {
+    if glyph.unicodeScalars.last == "\u{FE0E}", lookupSymbol(glyph) != nil { return [] }
     guard let id = direct[baseForm(glyph)] else { return [] }
     let base = entries[id].base
     return [info(base)] + (families[base]?.values.sorted().map(info) ?? [])

@@ -25,18 +25,95 @@ import Testing
     #expect(entries.first?.emoji == "😀")
     #expect(entries.filter { $0.emoji == $0.base }.count == release.bases)
     #expect(entries.allSatisfy { dictionary.lookup($0.emoji) == $0 })
+    #expect(dictionary.textSymbols.count == 1101)
+    #expect(dictionary.textSymbols.allSatisfy { $0.isSymbol && dictionary.lookup($0.emoji) == $0 })
+    #expect(dictionary.textSymbols.allSatisfy { dictionary.lookupSymbol($0.emoji) == $0 })
     #expect(dictionary.unicodeVersion == release.emoji)
     #expect(dictionary.locale == tag)
     let otter = try #require(dictionary.lookup("🦦"))
     #expect(dictionary.search(otter.name).first?.emoji == "🦦")
     #expect(dictionary.search(":folded_hands").first?.emoji == "🙏")
     let descriptions = try dictionary.loadDescriptions()
+    let command = try #require(try descriptions.describe("⌘"))
+    #expect(command.entry.isSymbol)
+    #expect(command.terms["alias"]?.contains("cmd") == true)
+    #expect(command.entry.name == dictionary.lookupSymbol("⌘")?.name)
+    #expect(try descriptions.describe("©︎")?.entry.isSymbol == true)
     let record = try #require(try descriptions.describe("👋🏾"))
     #expect(record.entry.base == "👋")
     #expect(record.entry.emoji == "👋🏾")
     #expect(record.terms["name"]?.first == dictionary.lookup("👋")?.name)
     #expect(record.note?.isEmpty == false)
     #expect(try descriptions.describe("ab") == nil)
+  }
+}
+
+@Test func emojiTakePrecedenceWhenTextAndEmojiMatchTheSameQuery() throws {
+  let dictionary = try EmojiDictionary()
+  for (query, expected) in [
+    ("coffee", "☕︎"), ("star", "☆"), ("heart", "❤︎"), ("check mark", "✓"),
+    ("right arrow", "→"), ("✓", "✓"), ("♡", "♡"), ("bullet point", "•"),
+    ("information source", "ℹ︎"), ("eight pointed black star", "✴︎"),
+    ("leftwards arrow with hook", "↩︎")
+  ] {
+    let emoji = dictionary.search(query, options: .init(limit: 100, scope: .emoji))
+    let results = dictionary.search(query, options: .init(limit: 100))
+    #expect(!emoji.isEmpty, "\(query)")
+    #expect(Array(results.prefix(emoji.count)) == emoji, "\(query)")
+    let symbols = results.dropFirst(emoji.count)
+    #expect(symbols.allSatisfy { $0.isSymbol })
+    #expect(symbols.contains { $0.emoji == expected }, "\(query)")
+    #expect(dictionary.search(query, options: .init(limit: 1)).first == emoji.first)
+  }
+  #expect(dictionary.lookup("©")?.emoji == "©️")
+  #expect(dictionary.lookupSymbol("©")?.emoji == "©︎")
+  #expect(dictionary.lookup("☕")?.isSymbol == false)
+  #expect(dictionary.lookup("☕︎")?.isSymbol == true)
+  #expect(dictionary.variants("✌︎").isEmpty)
+  #expect(dictionary.variant("✌︎", tone: "🏿") == nil)
+  #expect(dictionary.search("U+2764 FE0E").map(\.emoji) == ["❤︎"])
+  #expect(dictionary.search("U+2764 FE0F").map(\.emoji) == ["❤️"])
+  #expect(dictionary.search(":information_source:").map(\.emoji) == ["ℹ️"])
+  #expect(dictionary.search("☕︎", options: .init(scope: .emoji)).first?.emoji == "☕")
+}
+
+@Test func symbolsSupportTechnicalNotationUnicodeNamesAndCompletions() throws {
+  let dictionary = try EmojiDictionary()
+  let options = EmojiSearchOptions(scope: .symbols)
+  for (query, expected) in [
+    ("⌘", "⌘"), ("cmd", "⌘"), ("U+2318", "⌘"), ("comamnd", "⌘"),
+    ("place of interest sign", "⌘"), ("bullet point", "•"), ("☆", "☆"), ("white star", "☆"),
+    ("A♠️", "🂡"), ("->", "→"), ("[x]", "☑︎"), ("[ ]", "☐"), ("°C", "℃"), ("c/o", "℅"),
+    ("MB", "㎆"), ("mb", "㏔"), ("pA", "㎀"), ("Pa", "㎩"), ("mW", "㎽"), ("MW", "㎿")
+  ] {
+    let entry = try #require(dictionary.search(query, options: options).first, "\(query)")
+    #expect(entry.emoji == expected && entry.isSymbol, "\(query)")
+  }
+  #expect(dictionary.search("esc").first?.emoji == "⎋")
+  #expect(dictionary.search("mW").first?.emoji == "㎽")
+  #expect(dictionary.search("comman", options: options).first?.via == "prefix")
+  #expect(dictionary.search("comamnd", options: .init(fuzzy: false, scope: .symbols)).isEmpty)
+  #expect(
+    dictionary.search("comman", options: .init(prefix: false, fuzzy: false, scope: .symbols))
+      .isEmpty)
+  #expect(dictionary.search(":heart:", options: options).isEmpty)
+  #expect(dictionary.search("⌘", options: .init(limit: 0)).isEmpty)
+}
+
+@Test func symbolsMatchOtherLanguagesAndRetainRegionalLabels() throws {
+  let dictionary = try EmojiDictionary(locale: "en", fallbacks: ["fr", "ru"])
+  let check = try #require(dictionary.search("галочка", options: .init(scope: .symbols)).first)
+  #expect(check.emoji == "✓")
+  #expect(check.matchedLocale == "ru")
+  #expect(check.name == "check mark")
+  let box = try #require(dictionary.search("case a cocher", options: .init(scope: .symbols)).first)
+  #expect(box.emoji == "☐")
+  #expect(box.matchedLocale == "fr")
+  let traditional = try EmojiDictionary(locale: "zh-HK")
+  #expect(traditional.lookupSymbol("♔")?.name == "西洋棋白王")
+  #expect(try traditional.loadDescriptions().describe("♔")?.terms["name"] == ["西洋棋白王"])
+  for query in ["复选框", "核取方塊"] {
+    #expect(traditional.search(query, options: .init(scope: .symbols)).first?.emoji == "☐")
   }
 }
 
@@ -230,6 +307,9 @@ import Testing
   #expect(index.candidates(for: "bom dia").first == "pt")
   #expect(index.candidates(for: "salamat").first == "fil")
   #expect(index.candidates(for: "fuj").contains("cs"))
+  #expect(index.candidates(for: "APL, Unterstrichenes Delta").contains("de"))
+  #expect(index.candidates(for: "Katakana, vat").contains("nl"))
+  #expect(index.candidates(for: "Katakana, vat").contains("tr"))
   let cyrillic = try EmojiLanguageIndex(preferred: ["ru-RU"])
   #expect(cyrillic.candidates(for: "кофе").first == "ru-RU")
   for query in ["red", "coff", "cofee", "hea", "heart"] {

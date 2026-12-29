@@ -34,6 +34,11 @@ struct EmojiSelection: Identifiable, Codable, Sendable {
     self.init(id: code.joined(separator: "-"), value: value ?? emoji)
   }
 
+  nonisolated init(symbol: String) {
+    let code = symbol.unicodeScalars.map { String($0.value, radix: 16) }
+    self.init(id: "symbol:" + code.joined(separator: "-"), value: symbol)
+  }
+
   nonisolated init(id: String, value: String, asset: EmojiAssetReference? = nil) {
     self.id = id
     self.value = value

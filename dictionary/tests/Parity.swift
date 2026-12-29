@@ -10,6 +10,7 @@ struct Probe: Decodable {
   let prefix: Bool?
   let fuzzy: Bool?
   let includeSensitive: Bool?
+  let scope: EmojiSearchOptions.Scope?
 }
 
 let languages = CommandLine.arguments.dropFirst()
@@ -23,7 +24,7 @@ while let line = readLine() {
   let options = EmojiSearchOptions(
     limit: probe.limit ?? 6, prefix: probe.prefix ?? true, fuzzy: probe.fuzzy ?? true,
     maxVersion: probe.maxVersion ?? .infinity, tone: probe.tone ?? "",
-    includeSensitive: probe.includeSensitive ?? true)
+    includeSensitive: probe.includeSensitive ?? true, scope: probe.scope ?? .all)
   let results = dictionary.search(probe.query, options: options)
   guard results == probe.expected else {
     let actual = try JSONEncoder().encode(results)

@@ -26,8 +26,9 @@ final class EmojiBrowserCatalog {
   private(set) var symbolSections: [EmojiBrowserSection] = []
   private(set) var categoryImages: [String: NSImage] = [:]
   private(set) var dictionary: EmojiDictionary?
-  @ObservationIgnored private var symbolIndex: [(names: [String], item: MojiMojiItem)] = []
+  @ObservationIgnored private var paletteSymbols: [String: EmojiSelection] = [:]
   @ObservationIgnored private var paletteLanguage: Locale.Language?
+  private static var symbolSupport: [String: Bool] = [:]
   private static var renderSupport: [String: Bool] = [:]
   private static let emojiFont = CTFontCreateWithName("AppleColorEmoji" as CFString, 30, nil)
 
@@ -55,52 +56,54 @@ final class EmojiBrowserCatalog {
 
   func install(_ dictionary: EmojiDictionary) {
     let language = AppLanguage.shared.locale.language
-    if paletteLanguage != language {
+    let updatePalette = paletteLanguage != language || self.dictionary?.locale != dictionary.locale
+    self.dictionary = dictionary
+    if updatePalette {
       loadPalette()
       paletteLanguage = language
     }
-    self.dictionary = dictionary
     sections = native.isEmpty ? Self.fallbackSections(dictionary) : nativeSections(dictionary)
   }
 
-  func symbols(matching query: String, hasStrongKeywords: Bool) -> [MojiMojiItem] {
-    guard !query.isEmpty else { return [] }
-    let words = PickerText.words(query)
-    let name = hasStrongKeywords ? " \(words) " : " \(words)"
-    return symbolIndex.compactMap { symbol in
-      if symbol.item.selection.value == query
-        || (!words.isEmpty
-          && symbol.names.contains { $0.range(of: name, options: .literal) != nil })
-      {
-        return symbol.item
+  func symbolItem(_ value: String) -> MojiMojiItem {
+    let selection = paletteSymbols[value] ?? EmojiSelection(symbol: value)
+    return MojiMojiItem(
+      id: "search:\(selection.id)", selection: selection, accessibilityLabel: name(for: selection))
+  }
+
+  func supportsSymbol(_ value: String) -> Bool {
+    if paletteSymbols[value] != nil { return true }
+    if let supported = Self.symbolSupport[value] { return supported }
+    let line = CTLineCreateWithAttributedString(
+      NSAttributedString(
+        string: value,
+        attributes: [.font: NSFont.systemFont(ofSize: EmojiPickerMetrics.emojiFontSize)]))
+    guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { return false }
+    let supported =
+      !runs.isEmpty
+      && runs.allSatisfy { run in
+        guard CTRunGetGlyphCount(run) > 0, let font = Self.fontName(for: run) else { return false }
+        return !font.contains("LastResort")
       }
-      return nil
-    }
+    Self.symbolSupport[value] = supported
+    return supported
   }
 
   private func loadPalette() {
     let symbols = (try? symbolLoader()) ?? []
+    paletteSymbols = [:]
     symbolSections = symbols.map { category in
       EmojiBrowserSection(
         id: category.id, title: category.title,
         symbolName: "character",
         items: category.entries.map { selection in
-          MojiMojiItem(
+          let glyph = dictionary?.lookupSymbol(selection.value)?.emoji ?? selection.value
+          paletteSymbols[glyph] = selection
+          return MojiMojiItem(
             id: "catalog:\(category.id):\(selection.id)", selection: selection,
-            accessibilityLabel: category.descriptionsByID[selection.id] ?? selection.value)
+            accessibilityLabel: name(for: selection))
         })
     }
-    let english = SymbolNames(locale: Locale(identifier: "en"))
-    symbolIndex = symbolSections.flatMap(\.items)
-      .map { item in
-        let hit = MojiMojiItem(
-          id: "search:\(item.id)", selection: item.selection,
-          accessibilityLabel: item.accessibilityLabel)
-        let value = item.selection.value
-        var names = Set([item.accessibilityLabel, english[value]])
-        if let standard = value.unicodeScalars.first?.properties.name { names.insert(standard) }
-        return (names.map { " " + PickerText.words($0) + " " }, hit)
-      }
     categoryImages = [:]
     for category in native { categoryImages[category.id] = category.image }
     for category in symbols { categoryImages[category.id] = category.image }
@@ -112,13 +115,16 @@ final class EmojiBrowserCatalog {
 
   private func entry(for selection: EmojiSelection) -> EmojiEntry? {
     guard selection.asset == nil, !selection.isSymbol,
-      let entry = dictionary?.lookup(selection.value), entry.group != "Component"
+      let entry = dictionary?.lookup(selection.value), !entry.isSymbol, entry.group != "Component"
     else { return nil }
     return entry
   }
 
   func name(for selection: EmojiSelection) -> String {
-    if selection.isSymbol { return SymbolNames()[selection.value] }
+    if selection.isSymbol {
+      return dictionary?.lookupSymbol(selection.value)?.name
+        ?? selection.value.unicodeScalars.first?.properties.name ?? selection.value
+    }
     return entry(for: selection)?.name ?? selection.value
   }
 
@@ -178,6 +184,12 @@ final class EmojiBrowserCatalog {
     return EmojiSelection(emoji: choice.emoji)
   }
 
+  private static func fontName(for run: CTRun) -> String? {
+    let attributes = CTRunGetAttributes(run) as NSDictionary
+    guard let font = attributes[kCTFontAttributeName] else { return nil }
+    return CTFontCopyPostScriptName(unsafeDowncast(font as AnyObject, to: CTFont.self)) as String
+  }
+
   static func supports(_ value: String) -> Bool {
     if let cached = renderSupport[value] { return cached }
     let font = emojiFont
@@ -198,11 +210,7 @@ final class EmojiBrowserCatalog {
         guard glyphs.allSatisfy({ $0 != 0 }),
           positions.allSatisfy({ abs($0.x) < 0.1 && abs($0.y) < 0.1 })
         else { return false }
-        let attributes = CTRunGetAttributes(run) as NSDictionary
-        guard let runFont = attributes[kCTFontAttributeName] else { return false }
-        let name =
-          CTFontCopyPostScriptName(unsafeDowncast(runFont as AnyObject, to: CTFont.self)) as String
-        return name.contains("AppleColorEmoji")
+        return fontName(for: run)?.contains("AppleColorEmoji") == true
       }
     renderSupport[value] = supported
     return supported
@@ -230,7 +238,8 @@ private extension EmojiBrowserCatalog {
         title: group?.title ?? LocalizedStringResource(stringLiteral: category.title),
         symbolName: group?.symbolName ?? "face.smiling",
         items: category.values.compactMap { value in
-          guard let entry = dictionary.lookup(value), entry.group != "Component" else {
+          guard let entry = dictionary.lookup(value), !entry.isSymbol, entry.group != "Component"
+          else {
             return nil
           }
           return Self.item(entry, category: category.id, displayedAs: value)

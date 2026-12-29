@@ -1,11 +1,12 @@
 import { contrast } from "./contrast.mjs"
 import { lowerBound, posting, tokenize, retrieve, fuse } from "./retrieval.mjs"
 import { matchFlagDesign, pigments } from "./flags.mjs"
+import { symbolEntries, withSymbols } from "./symbols.mjs"
 import { continuous, exactInput, unspaced, fold, hanForm, localeTag, normalize, notation, numberForms, phraseForms, spelling, unwrap, variations } from "./language.mjs"
 
 export { normalize }
 
-export const packFormat = 10
+export const packFormat = 11
 
 export const points = {
   name: 140, regionName: 122, namePart: 131, shortened: 106, condensed: 104, alias: 134, usage: 126, sense: 120, technical: 121,
@@ -85,6 +86,24 @@ function best(map, id, score, kind, match, via) {
   if (score > (map.get(id)?.score ?? 0)) map.set(id, { score, kind, match, via })
 }
 
+function correctionIndex(words) {
+  const index = new Map()
+  for (const word of words) {
+    if (word.length < 3 || word.length > 26 || word.includes(" ")) continue
+    for (const group of [word[0] + word.length, word.slice(-2) + ":" + word.length]) {
+      if (!index.has(group)) index.set(group, [])
+      index.get(group).push(word)
+    }
+  }
+  return index
+}
+
+export function validSearch(query, { limit = 6, maxVersion = Infinity, tone = "", scope = "all" }) {
+  return typeof query === "string" && query.length <= 512 && Number.isInteger(limit) && limit >= 1
+    && typeof maxVersion === "number" && maxVersion > 0 && typeof tone === "string"
+    && /^[🏻-🏿]{0,2}$/u.test(tone) && ["all", "emoji", "symbols"].includes(scope)
+}
+
 export class EmojiDictionary {
   constructor(pack, locale = pack?.locale) {
     if (pack?.format !== packFormat || !pack.revision) throw new TypeError("Expected emoji dictionary format " + packFormat)
@@ -142,14 +161,10 @@ export class EmojiDictionary {
     this.codeKeys = Object.keys(pack.codes).sort()
     this.joinedTitles = Object.keys(pack.tightNames).sort()
     this.wholeWords = this.prefixes.filter(word => !word.includes(" "))
-    this.typos = new Map()
-    for (const word of this.wholeWords) {
-      if (word.length < 3 || word.length > 26) continue
-      for (const group of [word[0] + word.length, word.slice(-2) + ":" + word.length]) {
-        if (!this.typos.has(group)) this.typos.set(group, [])
-        this.typos.get(group).push(word)
-      }
-    }
+    this.typos = correctionIndex(this.wholeWords)
+    this.textSymbols = symbolEntries(pack.textSymbols, this.regions)
+    this.symbolIDs = new Map(this.textSymbols.map((entry, id) => [baseForm(entry.emoji).normalize("NFC"), id]))
+    this.symbolTypos = correctionIndex(pack.textSymbols.index.keys)
     this.scriptTitles = new Map()
     for (const [id, entry] of this.entries.entries()) {
       if (id === entry.base && titleScripts.test(entry.name)) {
@@ -265,18 +280,33 @@ export class EmojiDictionary {
 
   lookup(glyph) {
     const id = this.direct.get(baseForm(glyph))
-    return id === undefined ? undefined : this.info(id)
+    if (id === undefined || glyph.endsWith("\ufe0e")) {
+      const symbol = this.lookupSymbol(glyph)
+      if (symbol || id === undefined) return symbol
+    }
+    return this.info(id)
+  }
+
+  lookupSymbol(glyph) {
+    const key = glyph.endsWith("\ufe0e") ? glyph.slice(0, -1) : glyph
+    return this.textSymbols[this.symbolIDs.get(key.normalize("NFC"))]
+  }
+
+  literalGlyph(query) {
+    return (codepoints(query) || query).normalize("NFC")
   }
 
   describe(glyph, supplement) {
     const info = this.lookup(glyph)
     if (!info) return undefined
+    const symbol = info.group === "Text Symbols"
+    const records = symbol ? supplement?.textSymbols : supplement?.details
     if (supplement?.revision !== this.pack.revision || supplement.locale !== this.locale
-        || supplement.unicode !== this.unicode || !supplement.details?.[info.base]) {
+        || supplement.unicode !== this.unicode || !records?.[info.base]) {
       throw new TypeError("Expected the matching " + this.locale + " entries pack")
     }
-    let terms = supplement.details[info.base]
-    const baseName = this.entries[this.direct.get(baseForm(info.base))].name
+    let terms = records[info.base]
+    const baseName = symbol ? info.name : this.entries[this.direct.get(baseForm(info.base))].name
     if (terms.name[0] !== baseName) {
       const other = [terms.name[0], ...terms.regionName.filter(label => label !== baseName)]
       terms = { ...terms, name: [baseName], regionName: other }
@@ -304,6 +334,7 @@ export class EmojiDictionary {
   }
 
   variants(glyph) {
+    if (glyph.endsWith("\ufe0e") && this.lookupSymbol(glyph)) return []
     const id = this.direct.get(baseForm(glyph))
     if (id === undefined) return []
     const base = this.entries[id].base
@@ -429,21 +460,26 @@ export class EmojiDictionary {
     }
     if (fuzzy && approximate && word.length >= 3 && word.length <= 25 && !this.hasPart(word) &&
         /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Bengali}\p{Script=Devanagari}\p{M}]+$/u.test(word)) {
-      for (let n = word.length - 1; n <= word.length + 1; n++) {
-        const groups = [word[0] + n]
-        if (word.length >= 4) groups.push(word.slice(-2) + ":" + n)
-        for (const [index, group] of groups.entries()) {
-          for (const candidate of this.typos.get(group) ?? []) {
-            if (index && candidate[0] === word[0]) continue
-            const cost = correctionCost(candidate, word)
-            if (!cost) continue
-            const strict = cost >= 35 || cost >= 29 && (word.length <= 4 || index > 0)
-            consider(candidate, cost, false, "correction", strict)
-          }
+      this.corrections(this.typos, word, (candidate, cost, suffix) => {
+        const strict = cost >= 35 || cost >= 29 && (word.length <= 4 || suffix)
+        consider(candidate, cost, false, "correction", strict)
+      })
+    }
+    return hits
+  }
+
+  corrections(index, word, consider) {
+    for (let n = word.length - 1; n <= word.length + 1; n++) {
+      const groups = [word[0] + n]
+      if (word.length >= 4) groups.push(word.slice(-2) + ":" + n)
+      for (const [position, group] of groups.entries()) {
+        for (const candidate of index.get(group) ?? []) {
+          if (position && candidate[0] === word[0]) continue
+          const cost = correctionCost(candidate, word)
+          if (cost) consider(candidate, cost, position > 0)
         }
       }
     }
-    return hits
   }
 
   spellings(hits, word, surface) {
@@ -1357,7 +1393,9 @@ export class EmojiDictionary {
   }
 
   search(query, options = {}) {
-    return this.rankQuery(query, options, true)
+    if (!validSearch(query, options)) return []
+    const emoji = options.scope === "symbols" ? [] : this.rankQuery(query, options, true)
+    return options.scope === "emoji" ? emoji : withSymbols([this], query, options, emoji)
   }
 
   keepCompletions(rows, term) {
@@ -1430,9 +1468,6 @@ export class EmojiDictionary {
   }
 
   rankQuery(query, { limit = 6, prefix = true, fuzzy = true, maxVersion = Infinity, tone = "", includeSensitive = true }, allowContrast) {
-    if (typeof query !== "string" || query.length > 512 || !Number.isInteger(limit) || limit < 1
-        || typeof maxVersion !== "number" || !(maxVersion > 0) || typeof tone !== "string"
-        || !/^[🏻-🏿]{0,2}$/u.test(tone)) return []
     const trimmed = query.trim()
     const raw = /^[:：﹕]|[＋﹢]$/u.test(trimmed) ? trimmed.normalize("NFKC") : trimmed
     if (!raw) return []
