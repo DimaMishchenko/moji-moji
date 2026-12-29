@@ -107,10 +107,10 @@ jobs:
           test -s appcast.xml
           test -s MojiMoji.md
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
-          if grep -Fxq "refs/tags/v$VERSION" <<< "$tags"; then
-            echo "Tag v$VERSION already exists." >&2
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$VERSION" <<< "$tags"; then
+            echo "Tag $VERSION already exists." >&2
             exit 1
           fi
-          gh release create "v$VERSION" MojiMoji.dmg appcast.xml --repo "$GITHUB_REPOSITORY" \
+          gh release create "$VERSION" MojiMoji.dmg appcast.xml --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Moji Moji $VERSION" --notes-file MojiMoji.md

@@ -137,7 +137,7 @@ class AppVersionTests(unittest.TestCase):
         return release["app_version"](bump, publishing=publishing)
 
     def test_first_version_ignores_model_and_unrelated_tags(self):
-        for tag in ("models-e5-small-614241f-v1", "v2", "v1.0.0-rc", "v01.1.0"):
+        for tag in ("models-e5-small-614241f-v1", "v2", "v1.0.0-rc", "v01.1.0", "2", "1.0.0-rc", "01.1.0", "vv1.0.0"):
             self.git("tag", tag)
         self.assertEqual(self.plan(), ("0.1.0", "1", self.first))
         self.assertEqual(self.plan("major"), ("1.0.0", "1", self.first))
@@ -167,20 +167,40 @@ class AppVersionTests(unittest.TestCase):
         current = self.change("app/Feature/DesignSystem/Sources/Public/Colors.swift")
         self.assertEqual(self.plan(), ("0.1.0", "6", current))
 
+    def test_first_numeric_tag_succeeds_the_original_release(self):
+        self.git("tag", "v0.1.0")
+        self.assertEqual(self.plan(publishing=False), ("0.1.0", "1", self.first))
+        current = self.change(self.app)
+        self.assertEqual(self.plan(), ("0.2.0", "2", current))
+        self.git("tag", "0.2.0")
+        self.assertEqual(self.plan(publishing=False), ("0.2.0", "2", current))
+        with self.assertRaisesRegex(SystemExit, "No app changes since 0.2.0"):
+            self.plan()
+        next_change = self.change(self.app)
+        self.assertEqual(self.plan(), ("0.3.0", "3", next_change))
+
+    def test_numeric_tag_takes_precedence_over_a_prefixed_tag_for_the_same_version(self):
+        self.git("tag", "v0.1.0")
+        current = self.change(self.app)
+        self.git("tag", "0.1.0")
+        self.assertEqual(self.plan(publishing=False), ("0.1.0", "2", current))
+        with self.assertRaisesRegex(SystemExit, "No app changes since 0.1.0"):
+            self.plan()
+
     def test_annotated_tags_and_numeric_minor_or_major_bump(self):
-        self.git("tag", "v0.9.0")
+        self.git("tag", "0.9.0")
         self.change(self.app)
-        self.git("tag", "-a", "v0.10.0", "-m", "previous")
+        self.git("tag", "-a", "0.10.0", "-m", "previous")
         current = self.change(self.app)
         self.assertEqual(self.plan(), ("0.11.0", "3", current))
         self.assertEqual(self.plan("major"), ("1.0.0", "3", current))
-        self.git("tag", "v1.0.0")
+        self.git("tag", "1.0.0")
         self.change(self.app)
         self.assertEqual(self.plan()[0], "1.1.0")
         self.assertEqual(self.plan("major")[0], "2.0.0")
 
     def test_a_merge_is_one_main_build_even_with_multiple_feature_commits(self):
-        self.git("tag", "v0.1.0")
+        self.git("tag", "0.1.0")
         self.git("switch", "-c", "feature")
         self.change(self.app)
         self.change(self.app)
@@ -190,7 +210,7 @@ class AppVersionTests(unittest.TestCase):
         self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
 
     def test_duplicate_website_and_reverted_changes_cannot_ship(self):
-        self.git("tag", "v0.1.0")
+        self.git("tag", "0.1.0")
         with self.assertRaisesRegex(SystemExit, "No app changes"):
             self.plan()
         self.change("website/index.html")
@@ -205,13 +225,13 @@ class AppVersionTests(unittest.TestCase):
     def test_release_from_another_history_cannot_be_superseded(self):
         self.git("switch", "-c", "other")
         self.change(self.app)
-        self.git("tag", "v0.3.0")
+        self.git("tag", "0.3.0")
         self.git("switch", "main")
         with self.assertRaisesRegex(SystemExit, "outside the main history"):
             self.plan()
 
     def test_removing_an_app_source_counts(self):
-        self.git("tag", "v0.1.0")
+        self.git("tag", "0.1.0")
         self.git("rm", self.app)
         self.git("commit", "-m", "delete")
         self.assertEqual(self.plan(), ("0.2.0", "2", self.git("rev-parse", "HEAD")))
@@ -377,6 +397,27 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn("--timestamp", command)
             self.assertEqual(command[command.index("-s") + 1], "example-identity")
 
+    def test_updates_keep_the_latest_feed_and_download_from_the_numeric_tag(self):
+        releases = "https://github.com/DimaMishchenko/moji-moji/releases"
+        self.assertEqual(release["FEED"], f"{releases}/latest/download/appcast.xml")
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            dmg = folder / "MojiMoji.dmg"
+            dmg.write_bytes(b"fixture")
+            dmg.with_suffix(".md").write_text("Notes")
+            (folder / "appcast.xml").write_text(
+                '<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">'
+                '<channel><sparkle:bundleIdentifier>example</sparkle:bundleIdentifier><item>'
+                '<sparkle:version>25</sparkle:version><sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>'
+                '<sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements><description>Notes</description>'
+                f'<enclosure url="{releases}/download/0.2.0/MojiMoji.dmg" length="7" sparkle:edSignature="fixture"/>'
+                '</item></channel></rss>'
+            )
+            with patch("subprocess.run") as run:
+                release["make_feed"]("0.2.0", "25", "example", release["RELEASES"], folder / "key", dmg)
+            command = run.call_args_list[0].args[0]
+            self.assertEqual(command[command.index("--download-url-prefix") + 1], f"{releases}/download/0.2.0/")
+
     def test_a_signed_feed_still_needs_a_disk_signature(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -386,7 +427,7 @@ class ReleaseTests(unittest.TestCase):
                 '<item><enclosure url="https://example.invalid/MojiMoji.dmg"/></item></channel></rss>'
             )
             with patch("subprocess.run"), self.assertRaisesRegex(SystemExit, "Missing DMG signature"):
-                release["make_feed"]("0.1.0", "1", "example", "https://example.invalid/", folder / "key",
+                release["make_feed"]("0.1.0", "1", "example", "https://example.invalid", folder / "key",
                                      folder / "MojiMoji.dmg")
 
     def test_notes_are_data_for_both_sparkle_and_github(self):

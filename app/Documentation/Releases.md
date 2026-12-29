@@ -7,6 +7,10 @@
 
 If `main` changes during the run, start again. Only app changes advance the build number.
 
+New tags match the app version exactly, for example `0.2.0`. Keep `v0.1.0` in place because
+its signed update feed links to the installer under that tag. Installed apps always check
+the latest release’s `appcast.xml`.
+
 ## Optional diagnostics
 
 Set both GitHub Actions secrets to offer crash and freeze reports and usage statistics in signed releases. Each requires a separate user choice. Leave both secrets unset to ship without reporting. A partial configuration stops signing.
