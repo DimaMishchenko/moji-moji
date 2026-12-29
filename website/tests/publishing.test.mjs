@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
+import { load, loadKaomojiPack } from "../../dictionary/tools/load.mjs"
 import { absolute, base, download, folder, hreflang, introduction, locales, localize, repo } from "../scripts/site.mjs"
 import { documents } from "../scripts/documents.mjs"
 import { build, engines, visit } from "./browser.mjs"
@@ -29,17 +30,30 @@ test("the launch article includes a real local example and the measured comparis
 })
 
 test("all locale sources match the product and have three offline matches for each phrase", () => {
+  const pack = loadKaomojiPack()
+  const emoji = new Set(load("en").entries.map(entry => entry.emoji))
   const shape = Object.keys(localize("en").strings).sort()
   const supported = readdirSync(new URL("../locales", import.meta.url)).map(file => file.slice(0, -5))
   assert.deepEqual(supported.sort(), [...locales].sort())
   for (const lang of locales) {
-    const { strings: t, sample, articles } = localize(lang)
+    const { strings: t, sample, articles, faceExamples, inputExamples, searches } = localize(lang)
     assert.deepEqual(Object.keys(t).sort(), shape, lang)
     assert.ok(Object.values(t).every(Boolean), lang)
     assert.equal(t.hero.length, 2)
-    assert.equal(t.questions.length, 8, lang)
+    assert.equal(t.questions.length, 9, lang)
     assert.ok(t.questions.every(pair => pair.length === 2 && pair.every(Boolean)), lang)
-    assert.equal(t.questions.at(-1)[0], t.languageQuestion)
+    assert.equal(t.questions.at(-2)[0], t.languageQuestion)
+    assert.equal(t.questions.at(-1)[0], t.kaomojiQuestion)
+    assert.ok(t.questions.at(-1)[1].includes(pack.catalogSymbol), lang)
+    assert.ok(t.kaomojiBody.includes(pack.faces.length.toLocaleString(lang)), lang)
+    assert.deepEqual(faceExamples.map(item => item.query), t.kaomojiQueries, lang)
+    assert.equal(faceExamples.length, 3, lang)
+    assert.equal(new Set(faceExamples.map(item => item.text)).size, 3, lang)
+    assert.ok(faceExamples.every(item => item.name && item.text), lang)
+    for (const glyph of [...sample, ...searches.flatMap(row => row.moji),
+      ...inputExamples.map(row => row.emoji), ...faceExamples.map(row => row.emoji)]) {
+      assert.ok(emoji.has(glyph), lang + " " + glyph)
+    }
     assert.equal(sample.length, 3, lang)
     assert.equal(new Set(sample).size, 3, lang)
     assert.ok(t.cloudTitle && t.cloudBody && t.popcorn && t.ghost, lang)
@@ -115,6 +129,10 @@ test("all published pages, language links, anchors, structured data and feeds ag
         feed: attr('link[type="application/atom+xml"]', "href"),
         free: all(".free").map(link => [link.textContent, link.getAttribute("href")]),
         formats: all(".formats dl div").map(row => [row.querySelector("dt").textContent, row.querySelector("dd").textContent]),
+        faceExamples: all(".face-examples dl > div").map(row => ({
+          query: row.querySelector("dt bdi").textContent, emoji: row.querySelector("dd span").textContent,
+          text: row.querySelector('dd bdi[dir="ltr"]').textContent, name: row.querySelector("dd bdi").getAttribute("aria-label")
+        })),
         features: all(".gallery article > p").map(feature => feature.textContent),
         navigation: all(".full-nav a").map(link => link.getAttribute("href").split("#")[1]),
         faqLinks: all(".questions a").length,
@@ -158,7 +176,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
     assert.equal(schema.url, url)
     assert.equal(schema.inLanguage, lang)
     assert.equal(schema.description, description)
-    const { strings, searches, inputExamples } = localize(lang)
+    const { strings, searches, inputExamples, faceExamples } = localize(lang)
     const document = documents.find(doc => url === absolute(doc.path))
     assert.deepEqual(page.documents.map(([id, link, ...labels]) => [id, new URL(link, url).href, ...labels]),
       documents.map(doc => [doc.id, absolute(doc.path), "en", strings[doc.label]]), url)
@@ -170,6 +188,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
     assert.equal(new URL(page.feed, url).href, absolute(folder(lang) + "blog/feed.xml"))
     if (url === absolute(folder(lang))) {
       assert.equal(schema.mainEntity["@type"], "SoftwareApplication")
+      assert.equal(page.description, strings.description, lang)
       assert.equal(page.faqLinks, 0, url)
       assert.deepEqual(page.questions, strings.questions, lang)
       assert.deepEqual(page.providers, ["ChatGPT", "OpenAI API", "Anthropic API"])
@@ -180,7 +199,8 @@ test("all published pages, language links, anchors, structured data and feeds ag
       assert.deepEqual(page.buttons, searches.map(row => row.query), lang)
       assert.deepEqual(page.terms, Array(3).fill(searches[0].query), lang)
       assert.deepEqual(page.formats, inputExamples.map(({ query, emoji }) => [query, emoji]), lang)
-      assert.deepEqual(page.features, [strings.selectionBody, strings.formatsBody, strings.tonesBody,
+      assert.deepEqual(page.faceExamples, faceExamples, lang)
+      assert.deepEqual(page.features, [strings.kaomojiBody, strings.selectionBody, strings.formatsBody, strings.tonesBody,
         strings.stickersBody, strings.collectionBody, strings.imageBody])
       assert.equal(schema.mainEntity.license, absolute("licenses/"))
       assert.equal(schema.mainEntity.downloadUrl, download)

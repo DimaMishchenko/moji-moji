@@ -35,7 +35,7 @@ function schema(page, info) {
       url, description, applicationCategory: "UtilitiesApplication", operatingSystem: "macOS 26+",
       processorRequirements: "Apple silicon", inLanguage: locales, image: publisher.logo,
       isAccessibleForFree: true, license: absolute("licenses/"),
-      featureList: [t.languagesTitle, t.shortcutHint, t.cloudBody, t.selectionBody, t.formatsBody,
+      featureList: [t.languagesTitle, t.shortcutHint, t.cloudBody, t.kaomojiBody, t.selectionBody, t.formatsBody,
         t.tonesBody, t.stickersBody, t.collectionBody, t.imageBody],
       downloadUrl: download, offers: { "@type": "Offer", price: 0, priceCurrency: "USD", url: download },
       publisher, sameAs: repo

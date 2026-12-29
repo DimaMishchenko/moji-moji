@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — Un mejor selector de emojis para Mac",
-  "description": "Moji Moji es un selector de emojis gratuito y de código abierto para Mac. Compáralo con el de Apple y busca sin conexión en 22 idiomas o con ChatGPT.",
+  "description": "Moji Moji es un selector de emojis y kaomoji gratuito y de código abierto para Mac. Compáralo con el de Apple y busca sin conexión en 22 idiomas o con ChatGPT.",
   "compare": "Comparar",
   "shortcut": "Cómo funciona",
   "languageNav": "Idiomas",
@@ -32,6 +32,9 @@
   ],
   "typo": "cumpleñaos",
   "moreTitle": "Mucho más que emojis.",
+  "kaomojiTitle": "Kaomoji y caritas ASCII.",
+  "kaomojiBody": "Busca entre {count} caritas de texto por emoción o gesto. Los emojis que coinciden aparecen primero.",
+  "kaomojiQueries": ["no sé", "abrazo", "llorar"],
   "formatsTitle": "¿Una errata?",
   "formatsBody": "Encuentra emojis incluso con una errata, un código corto o un punto de código Unicode.",
   "stickersTitle": "Stickers y Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Solo vine por el drama. ¿Qué traigo para picar?",
   "ghost": "Una semana hablando y de pronto desapareció.",
   "languageQuestion": "¿En qué idiomas puedo buscar?",
+  "kaomojiQuestion": "¿Dónde puedo ver todos los kaomoji?",
+  "kaomojiAnswer": "Borra la búsqueda y haz clic en {symbol} o desplázate hasta pasar las banderas. Arriba verás tus kaomoji favoritos y recientes. Los kaomoji están activados de forma predeterminada. Para ocultarlos, desactiva «Mostrar kaomoji» en Ajustes → General → Selector de emojis.",
   "questionsTitle": "Preguntas frecuentes",
   "questions": [
     ["¿Cuál es el atajo de teclado para los emojis en el Mac?", "Pulsa Control-Comando-Espacio en un campo de texto. Por defecto, Moji Moji usa el mismo atajo que el selector de Apple. Escribe una palabra o una frase, elige un emoji con las flechas y pulsa Retorno para insertarlo."],

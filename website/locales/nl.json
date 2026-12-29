@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji – Een slimmere emojikiezer voor de Mac",
-  "description": "Moji Moji is een gratis opensource-emojikiezer voor Mac. Vergelijk met de kiezer van Apple en zoek offline in 22 talen of met ChatGPT.",
+  "description": "Moji Moji is een gratis opensource-emojikiezer voor Mac. Vergelijk met de kiezer van Apple, zoek emoji en kaomoji offline in 22 talen of koppel ChatGPT.",
   "compare": "Vergelijken",
   "shortcut": "Zo werkt het",
   "languageNav": "Talen",
@@ -32,6 +32,9 @@
   ],
   "typo": "verjaardga",
   "moreTitle": "Meer dan emoji.",
+  "kaomojiTitle": "Kaomoji en ASCII-gezichten.",
+  "kaomojiBody": "Zoek op gevoel of gebaar in {count} tekstgezichtjes. Passende emoji staan bovenaan.",
+  "kaomojiQueries": ["geen idee", "knuffel", "huilen"],
   "formatsTitle": "Typfoutje?",
   "formatsBody": "Vind emoji ook met een typfout, een shortcode of een Unicode-codepunt.",
   "stickersTitle": "Stickers en Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Ik ben hier alleen voor het drama. Welke snack hoort daarbij?",
   "ghost": "Een week lang geappt. Toen ineens radiostilte.",
   "languageQuestion": "In welke talen kan ik zoeken?",
+  "kaomojiQuestion": "Waar kan ik alle kaomoji bekijken?",
+  "kaomojiAnswer": "Maak het zoekveld leeg en klik op {symbol} of scrol voorbij de vlaggen. Je favoriete en recent gebruikte kaomoji staan bovenaan de lijst. Kaomoji staan standaard aan. Zet ‘Kaomoji tonen’ uit onder Instellingen → Algemeen → Emojikiezer om ze te verbergen.",
   "questionsTitle": "Veelgestelde vragen",
   "questions": [
     ["Wat is de toetscombinatie voor emoji’s op de Mac?", "Druk in een tekstveld op Control-Command-Spatiebalk. Moji Moji gebruikt standaard dezelfde toetscombinatie als de emojikiezer van Apple. Typ een woord of een zin, kies een emoji met de pijltoetsen en druk op Return om de emoji in te voegen."],

@@ -20,7 +20,7 @@ async function open(t, browser, options = {}) {
 function checkLayout() {
   const bad = []
   if (document.documentElement.scrollWidth > innerWidth) bad.push("document")
-  const rows = ".bar,.panel,.panel figcaption,.queries,.tones,.bubble,.questions summary,.closing-actions,.language-list,.providers,.cloud-copy,.exchange p"
+  const rows = ".bar,.panel,.panel figcaption,.queries,.tones,.bubble,.questions summary,.closing-actions,.language-list,.providers,.cloud-copy,.exchange p,.face-examples"
   for (const item of document.querySelectorAll(rows)) {
     if (item.scrollWidth > item.clientWidth + 3) bad.push(item.className)
   }
@@ -362,10 +362,11 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       assert.ok(!requests.some(url => /\.mp4|\.bin|\/pickers\/|\/selection\//.test(url)))
       await page.locator(".apple .capture").click()
       assert.equal(await page.locator("dialog[open]").count(), 0)
-      await page.locator(".next").click()
-      await page.waitForFunction(() => document.querySelector(".gallery").scrollLeft > 20)
-      await page.locator(".next").click()
-      await page.waitForFunction(() => document.querySelector(".skin").getBoundingClientRect().left < innerWidth / 3)
+      assert.equal(await page.locator(".gallery article").first().locator("h3").textContent(), english.kaomojiTitle)
+      for (const card of [".select-text", ".formats", ".skin"]) {
+        await page.locator(".next").click()
+        await page.waitForFunction(selector => document.querySelector(selector).getBoundingClientRect().left < innerWidth / 3, card)
+      }
       await page.locator(".tones button").last().click()
       assert.equal(await page.locator(".wave").innerText(), "👋🏿")
       assert.equal(await page.locator(".tones [aria-pressed=true]").innerText(), "👋🏿")
@@ -416,7 +417,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
           await atAnchor(page, id)
           assert.equal(await nav.locator("a[aria-current]").textContent(), text)
           if (id === "#features") {
-            assert.equal(await page.locator("#features .gallery article").count(), 6)
+            assert.equal(await page.locator("#features .gallery article").count(), 7)
             assert.ok(await page.locator("#features .gallery").evaluate(el => el.getBoundingClientRect().top < innerHeight / 2))
           }
           await page.locator(".locale summary").click()
@@ -845,6 +846,9 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       assert.ok(await page.locator(".phrase-card[data-slot=center]").isVisible())
       assert.ok(await page.locator(".shortcut-hint").isVisible())
       assert.equal(await page.locator(".shortcut-hint").innerText(), english.shortcutHint)
+      assert.deepEqual(await page.locator(".face-examples dt").allTextContents(), english.kaomojiQueries)
+      await page.getByText(english.kaomojiQuestion, { exact: true }).click()
+      assert.ok(await page.getByText(english.questions.at(-1)[1], { exact: true }).isVisible())
       await page.goto(address + introduction + "#comparison")
       assert.equal(await page.locator("tbody tr").count(), searches.length)
       assert.ok(await page.locator(".masthead").evaluate(header =>

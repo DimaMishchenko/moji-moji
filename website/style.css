@@ -775,6 +775,33 @@ html[dir=rtl] .arrows .icon { transform: scaleX(-1) }
 }
 .gallery h3 { font-weight: 635; margin-bottom: .35em }
 .gallery p { max-width: 23em; font-size: clamp(1rem,1.3vw,1.19rem); line-height: 1.38; letter-spacing: -.021em; font-weight: 475 }
+.kaomoji { --glow: #ff973646 }
+.face-examples { width: 100%; flex: 1; display: grid; align-items: center; container-type: inline-size }
+.face-examples dl { display: grid; margin: 0; gap: 1.1rem; padding-block: 1.4rem .3rem }
+.face-examples dl > div { display: flex; align-items: center; justify-content: space-between; gap: .4rem }
+.face-examples dt {
+  display: flex; align-items: center; gap: .35em; color: var(--body);
+  font: 520 clamp(.85rem,5.4cqw,1rem)/1.2 var(--display); letter-spacing: -.015em;
+}
+.face-examples .icon { width: 1em; height: 1em; stroke-width: 2.4 }
+@container (width < 258px) {
+  .face-examples .icon { display: none }
+}
+.face-examples dd {
+  margin: 0; display: flex; align-items: center; gap: .45em;
+  font: 520 clamp(.86rem,6.25cqw,1.35rem)/1.25 var(--display);
+}
+.face-examples dd span { font: 1.85em/1 var(--emoji); transition: transform .42s var(--spring) }
+.face-examples dd bdi {
+  min-width: 7.6em; padding: .56em .55em; border-radius: 1.1em 1.1em 1.1em .3em;
+  white-space: pre; text-align: center; color: #242328; background: #fff;
+  box-shadow: inset 0 1px 2px #ffffff90,0 .4em .8em -.3em #140d1940;
+  transition: transform .42s var(--spring);
+}
+.face-examples dd:where(:dir(rtl)) bdi { border-radius: 1.1em 1.1em .3em 1.1em }
+.face-examples dl > div:nth-child(2) dd bdi { background: var(--tint) }
+.face-examples dl > div:hover dd span { transform: translateY(-12%) rotate(-7deg) }
+.face-examples dl > div:hover dd bdi { transform: rotate(3deg) }
 .select-text { --glow: #3e94ff30 }
 .highlight { width: 100%; display: grid; justify-items: center; place-content: center; flex: 1; position: relative; container-type: inline-size; padding-top: 20px }
 .snippet {
@@ -897,6 +924,13 @@ html[dir=rtl] .arrows .icon { transform: scaleX(-1) }
   .gallery h3 { font-size: clamp(1.5rem,min(2.14vw,3.8svh),2.1rem); align-self: end; line-height: 1.06; letter-spacing: -.033em }
   .gallery p { font-size: clamp(.95rem,1.13vw,1.06rem); text-wrap: pretty; line-height: 1.35 }
   .gallery article > div { grid-column: 2; grid-row: 1 / -1; align-self: center }
+  .gallery .kaomoji { grid-column: 1 / -1; grid-template-columns: minmax(0,1fr) 60% }
+  .face-examples dl { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; padding: 0 }
+  .face-examples dl > div { flex-direction: column-reverse; gap: .65rem }
+  .face-examples dd { flex-direction: column; gap: 0; font-size: clamp(1.05rem,3.55cqw,1.55rem) }
+  .face-examples dd span { font-size: 2.2em; margin-bottom: -.08em; z-index: 1 }
+  .face-examples dd bdi { border-radius: 1.1em; padding: .4em .65em }
+  .face-examples dt { font-size: .99rem }
   .highlight, .hands { padding: 0 }
   .examples, .sheet { min-height: 0 }
   .sheet span { font-size: min(39cqw,9.3svh,5.25rem) }

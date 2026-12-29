@@ -1,7 +1,7 @@
 # Contributing to Moji Moji
 
 For bugs, include the app and macOS versions, steps to reproduce and what you expected.
-For search issues, include the language, an example query and the emoji you wanted.
+For search issues, include the language, an example query and the emoji, symbol or kaomoji you wanted.
 Use made-up text and remove private information, clipboard contents and credentials from examples and screenshots.
 
 ## Send a change

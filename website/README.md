@@ -12,6 +12,8 @@ Every 3.45 seconds the two pickers erase the current query and type the next of 
 
 The AI section illustrates two situations from the app’s onboarding. These examples are written for the site and make no provider requests. Each of the 22 languages has a sample phrase and three offline matches. The center card shows the selection, with adjacent languages in list order on wider screens. Click a side card, pick a language or use the arrow keys in the list. The build looks up the results and puts them directly in the HTML. The selected-text example uses those same results. The typo, shortcode and Unicode examples in Features also come from the offline dictionary at build time. The browser never loads a dictionary or accepts typed searches.
 
+The first Features card pairs each of the three `kaomojiQueries` in a locale with its top emoji and kaomoji. Choose phrases that return both with sensitive matches disabled. The build reads the face count and the picker’s jump symbol from the kaomoji dictionary and inserts them into the card and FAQ.
+
 ## Try it locally
 
 Use Node.js 22 or newer and run these commands from this folder.
@@ -73,7 +75,7 @@ The Licenses page includes the app’s Apache license, dictionary attribution, e
 
 ## Search and discovery
 
-The primary copy, FAQ answers and comparison table are present in HTML. The footer links to the localized blog. The homepage FAQ and its structured data use the same eight question and answer pairs, including the list of supported dictionary languages. The sitemap includes every published translation and the four document pages. The language switcher retains the current article and section. Each page declares its own canonical URL, available language alternatives, an English fallback, an Atom feed, a large social image and structured data. Filipino uses `fil` for the page and dictionary and `tl` for Google’s two-letter alternate. Both Chinese script variants are explicit.
+The primary copy, FAQ answers and comparison table are present in HTML. The footer links to the localized blog. The homepage FAQ and its structured data share the same answers, including the supported languages and how to browse or hide kaomoji. The sitemap includes every published translation and the four document pages. The language switcher retains the current article and section. Each page declares its own canonical URL, available language alternatives, an English fallback, an Atom feed, a large social image and structured data. Filipino uses `fil` for the page and dictionary and `tl` for Google’s two-letter alternate. Both Chinese script variants are explicit.
 
 After publication, submit the generated `sitemap.xml` in Google Search Console and Bing Webmaster Tools. Inspect a homepage, an article and a non-English URL. A crawler reads `robots.txt` at the **host root**. On a project URL, check the account’s root policy separately. The project copy cannot change that policy. On a dedicated domain the generated file allows crawling and advertises the sitemap. Check access for Googlebot, Bingbot and OAI-SearchBot at the host level.
 
@@ -85,7 +87,7 @@ Each [locale](locales) supplies its own five queries, responses for the shortcut
 
 1. Edit `examples` and `typo` in the locale’s JSON file. Use natural local phrasing and put a single word third. Each `apple` array records the ordered emoji returned by Apple. Only use an empty array after checking that exact query.
 2. Run `swift scripts/check-apple.swift` from this folder on macOS. This development tool calls the system Character Picker’s private emoji search API once per query with the matching language. It first verifies that a local word for cat returns 🐱 with the correct language tag. A missing API, failed control, timeout or changed result fails the check. It requires no screenshots, simulated keystrokes or changes to language settings.
-3. Run `npm run build`. The build looks up the queries and input examples in [that language’s offline dictionary](../dictionary/tools/load.mjs) with sensitive matches disabled. Pick searches with at least three relevant matches that fit the grid. Check the reply against the first emoji.
+3. Run `npm run build`. The build uses the `emoji` scope of [that language’s offline dictionary](../dictionary/tools/load.mjs) with sensitive matches disabled. This keeps both sides of the comparison limited to emoji, even when the app also finds text symbols. Pick searches with at least three relevant matches that fit the grid. Check the reply against the first emoji.
 4. Update the [launch article](posts/introducing-moji-moji) in that language. Its shortcut example uses the second query and the comparison discusses the third. The features section shows the local typo and the standard shortcode `:fire:`. Run `npm run test:all` and refresh the offline preview.
 
 Apple’s emoji search returned no matches for the selected 115 queries on macOS 27.3.1 (26C91) on 28 December 2026. Other OS versions, input languages and Character Viewer’s additional symbol results can differ. The Mac check runs separately from the static build. Visitors receive only the examples and their results.

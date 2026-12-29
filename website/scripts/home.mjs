@@ -49,6 +49,9 @@ export function home(page, editions) {
     </button>`,
     arrowIcon: icon("arrow", 18),
     actions: downloadActions(t),
+    faceExamples: page.faceExamples.map(({ query, emoji, text, name }) =>
+      `<div><dt>${icon("search")}<bdi>${attr(query)}</bdi></dt>
+        <dd><span>${emoji}</span><bdi dir="ltr" role="img" aria-label="${attr(name)}">${attr(text)}</bdi></dd></div>`).join(""),
     formats: inputExamples.map(({ query, emoji }) =>
       `<div><dt dir="auto">${attr(query)}</dt><dd>${emoji}</dd></div>`).join(""),
     suggestions: page.sample.map(emoji => `<span>${emoji}</span>`).join(""),

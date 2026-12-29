@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — lepszy sposób na emoji na Macu",
-  "description": "Moji Moji to bezpłatny panel emoji z otwartym kodem na Maca. Porównaj go z panelem Apple i szukaj offline w 22 językach lub z pomocą ChatGPT.",
+  "description": "Moji Moji to bezpłatny panel emoji i kaomoji z otwartym kodem na Maca. Porównaj go z panelem Apple i szukaj offline w 22 językach lub z pomocą ChatGPT.",
   "compare": "Porównanie",
   "shortcut": "Jak to działa",
   "languageNav": "Języki",
@@ -32,6 +32,9 @@
   ],
   "typo": "urodizny",
   "moreTitle": "Więcej niż emoji.",
+  "kaomojiTitle": "Kaomoji i buźki ASCII.",
+  "kaomojiBody": "Szukaj wśród {count} tekstowych buziek według nastroju lub gestu. Pasujące emoji pojawiają się jako pierwsze.",
+  "kaomojiQueries": ["nie wiem", "przytul", "płacz"],
   "formatsTitle": "Literówka? Nic się nie stało.",
   "formatsBody": "Znajdź emoji nawet z literówką, za pomocą skrótu lub punktu kodowego Unicode.",
   "stickersTitle": "Naklejki i Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Jestem tu tylko dla dramy. Co do chrupania?",
   "ghost": "Tydzień pisania i nagle cisza.",
   "languageQuestion": "W jakich językach mogę wyszukiwać emoji?",
+  "kaomojiQuestion": "Gdzie mogę przejrzeć wszystkie kaomoji?",
+  "kaomojiAnswer": "Wyczyść pole wyszukiwania, a potem kliknij {symbol} lub przewiń listę poniżej flag. Na górze znajdziesz ulubione i ostatnio używane kaomoji. Domyślnie kaomoji są włączone. Aby je ukryć, wyłącz „Pokazuj kaomoji” w sekcji Ustawienia → Ogólne → Wybór emoji.",
   "questionsTitle": "Pytania i odpowiedzi.",
   "questions": [
     ["Jaki skrót otwiera panel emoji na Macu?", "W polu tekstowym naciśnij Control-Command-Spacja. Moji Moji domyślnie używa tego samego skrótu co panel emoji Apple. Wpisz słowo lub frazę, wybierz emoji strzałkami i naciśnij Return, żeby je wstawić."],

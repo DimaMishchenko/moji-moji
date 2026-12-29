@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — mas madaling pumili ng emoji sa Mac",
-  "description": "Libre at open source ang Moji Moji, isang emoji picker para sa Mac. Ihambing sa picker ng Apple. Maghanap offline sa 22 wika o ikonekta ang ChatGPT.",
+  "description": "Libre at open source ang Moji Moji, isang emoji at kaomoji picker para sa Mac. Ihambing sa picker ng Apple. Maghanap offline sa 22 wika o ikonekta ang ChatGPT.",
   "compare": "Ihambing",
   "shortcut": "Paano ito gumagana",
   "languageNav": "Mga wika",
@@ -32,6 +32,9 @@
   ],
   "typo": "kaarwan",
   "moreTitle": "Higit pa sa emoji.",
+  "kaomojiTitle": "Kaomoji at mga mukhang ASCII.",
+  "kaomojiBody": "Maghanap sa {count} mukhang gawa sa teksto ayon sa damdamin o kilos. Mauuna ang mga tugmang emoji.",
+  "kaomojiQueries": ["ewan", "yakap", "iyak"],
   "formatsTitle": "May typo? Ayos lang.",
   "formatsBody": "Mahahanap mo ang emoji kahit may typo. Puwede rin ang shortcode o Unicode code point.",
   "stickersTitle": "Mga sticker at Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Nandito lang ako para sa drama. Anong masarap na kutkutin?",
   "ghost": "Isang linggo kaming magka-chat. Tapos biglang nawala.",
   "languageQuestion": "Sa anong mga wika ako puwedeng maghanap?",
+  "kaomojiQuestion": "Saan ko makikita ang lahat ng kaomoji?",
+  "kaomojiAnswer": "Burahin ang nasa search field, saka i-click ang {symbol} o mag-scroll pababa lampas sa mga bandila. Nasa itaas ang mga paborito at kamakailan mong ginamit na kaomoji. Naka-on ang kaomoji bilang default. Para itago ang mga ito, i-off ang Ipakita ang mga kaomoji sa Mga Setting → Pangkalahatan → Tagapili ng emoji.",
   "questionsTitle": "Mga madalas itanong.",
   "questions": [
     ["Ano ang keyboard shortcut para sa emoji sa Mac?", "Pindutin ang Control-Command-Space sa isang text field. Pareho ang default na shortcut ng Moji Moji at ng emoji picker ng Apple. Mag-type ng salita o parirala, pumili ng emoji gamit ang mga arrow key at pindutin ang Return para ilagay ito."],

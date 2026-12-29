@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — Un sélecteur d’emojis plus malin pour Mac",
-  "description": "Moji Moji est un sélecteur d’emojis gratuit et open source pour Mac. Comparez-le à celui d’Apple et cherchez hors ligne en 22 langues ou avec ChatGPT.",
+  "description": "Moji Moji est un sélecteur d’emojis et de kaomojis gratuit et open source pour Mac. Comparez-le à celui d’Apple et cherchez hors ligne en 22 langues ou avec ChatGPT.",
   "compare": "Comparer",
   "shortcut": "Mode d’emploi",
   "languageNav": "Langues",
@@ -32,6 +32,9 @@
   ],
   "typo": "anniversiare",
   "moreTitle": "Et pas que des emoji.",
+  "kaomojiTitle": "Kaomojis et visages ASCII.",
+  "kaomojiBody": "Recherchez une émotion ou un geste parmi {count} visages en texte. Les emojis correspondants s’affichent en premier.",
+  "kaomojiQueries": ["je sais pas", "câlin", "pleurer"],
   "formatsTitle": "Les fautes, ça arrive.",
   "formatsBody": "Retrouvez un emoji même avec une faute, un code court ou un point de code Unicode.",
   "stickersTitle": "Autocollants et Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Je suis juste là pour le drama. Je grignote quoi ?",
   "ghost": "On a discuté une semaine. Puis plus de nouvelles.",
   "languageQuestion": "Dans quelles langues puis-je chercher des emoji ?",
+  "kaomojiQuestion": "Où trouver tous les kaomojis ?",
+  "kaomojiAnswer": "Videz le champ de recherche, puis cliquez sur {symbol} ou faites défiler la liste au-delà des drapeaux. Vos kaomojis favoris et récents sont en tête de liste. Les kaomojis sont activés par défaut. Pour les masquer, décochez « Afficher les kaomojis » dans Réglages → Général → Sélecteur d’emoji.",
   "questionsTitle": "Questions fréquentes",
   "questions": [
     ["Quel est le raccourci clavier pour les emojis sur Mac ?", "Dans un champ de texte, appuyez sur Contrôle-Commande-Espace. Par défaut, Moji Moji utilise le même raccourci que le sélecteur d’Apple. Tapez un mot ou une expression, choisissez un emoji avec les flèches et appuyez sur Retour pour l’insérer."],

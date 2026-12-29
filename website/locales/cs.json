@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — lepší výběr emoji na Macu",
-  "description": "Moji Moji je bezplatný výběr emoji pro Mac s otevřeným kódem. Porovnejte ho s nabídkou od Applu a hledejte offline ve 22 jazycích nebo s ChatGPT.",
+  "description": "Moji Moji je bezplatný výběr emoji a kaomoji pro Mac s otevřeným kódem. Porovnejte ho s nabídkou od Applu a hledejte offline ve 22 jazycích nebo s ChatGPT.",
   "compare": "Srovnání",
   "shortcut": "Jak to funguje",
   "languageNav": "Jazyky",
@@ -32,6 +32,9 @@
   ],
   "typo": "narozenniy",
   "moreTitle": "Víc než emoji.",
+  "kaomojiTitle": "Kaomoji a ASCII smajlíky.",
+  "kaomojiBody": "Hledejte mezi {count} textovými smajlíky podle nálady nebo gesta. Nejdřív se zobrazí odpovídající emoji.",
+  "kaomojiQueries": ["nevím", "objetí", "pláč"],
   "formatsTitle": "Překlep nevadí.",
   "formatsBody": "Emoji najdete i s překlepem, pomocí krátkého kódu nebo kódového bodu Unicode.",
   "stickersTitle": "Nálepky a Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Jdu se jen dívat na to drama. Co k tomu chroupat?",
   "ghost": "Týden jsme si psali. A pak najednou nic.",
   "languageQuestion": "V jakých jazycích můžu hledat?",
+  "kaomojiQuestion": "Kde si můžu prohlédnout kaomoji?",
+  "kaomojiAnswer": "Vymažte hledaný výraz a klikněte na {symbol} nebo přejděte pod vlajky. Nahoře najdete oblíbené a nedávno použité kaomoji. Ve výchozím nastavení jsou kaomoji zapnuté. Vypnout je můžete v Nastavení → Obecné → Výběr emotikonů → Zobrazovat kaomoji.",
   "questionsTitle": "Časté otázky.",
   "questions": [
     ["Jakou zkratkou na Macu otevřu výběr emoji?", "V textovém poli stiskněte Control-Command-mezerník. Moji Moji ve výchozím nastavení používá stejnou zkratku jako výběr emoji od Applu. Napište slovo nebo frázi, šipkami vyberte emoji a klávesou Return ho vložte."],

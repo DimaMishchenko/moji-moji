@@ -39,8 +39,15 @@ Choose a result with the arrow keys and press <kbd>Return</kbd> to insert it.
 Search handles typos like `brithday` and works across languages.
 `coffee`, `Kaffee`, `café` and `コーヒー` all find ☕ without changing settings.
 
-For **kaomoji and ASCII faces**, try `idk`, `happy tears` or `table flip`. Matching emoji come first.
-Click **(ツ)** to jump to text faces or scroll past Flags to browse by mood.
+Find over 4,000 **kaomoji and ASCII faces** by mood, gesture or slang. Matching emoji appear first.
+
+<p align="center">
+  <code>idk</code>&nbsp;→&nbsp;🤷&nbsp;<code>¯\_(ツ)_/¯</code> &nbsp; &nbsp;
+  <code>ASCII&nbsp;smile</code>&nbsp;→&nbsp;😊&nbsp;<code>:)</code>
+</p>
+
+Clear the search and click **(ツ)** or scroll past Flags to browse. Your favorite and recent faces come first.
+Kaomoji are on by default. Turn off **Show kaomoji** in Settings → General → Picker to skip loading them.
 
 ## Features
 

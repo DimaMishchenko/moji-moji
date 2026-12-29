@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { load } from "../../dictionary/tools/load.mjs"
+import { KaomojiDictionary } from "../../dictionary/src/kaomoji.mjs"
+import { load, loadKaomojiPack } from "../../dictionary/tools/load.mjs"
 
 export const root = fileURLToPath(new URL("../", import.meta.url))
 export const repo = "https://github.com/DimaMishchenko/moji-moji"
@@ -46,16 +47,21 @@ const posts = readdirSync(root + "posts", { withFileTypes: true })
   .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
 
 function results(dictionary, query, limit = 6) {
-  return dictionary.search(query, { limit, includeSensitive: false })
+  return dictionary.search(query, { limit, scope: "emoji", includeSensitive: false })
     .filter(hit => hit.group !== "Component")
     .map(({ emoji, name }) => ({ emoji, name }))
 }
 
+let kaomojiPack
+
 export function localize(lang) {
   const strings = content(`locales/${lang}.json`)
+  const faces = new KaomojiDictionary(kaomojiPack ??= loadKaomojiPack(), lang)
+  strings.kaomojiBody = strings.kaomojiBody.replace("{count}", faces.entries.length.toLocaleString(lang))
   const names = new Intl.DisplayNames(lang, { type: "language" })
   const supported = dictionaryCodes.map(code => names.of(code)).sort(new Intl.Collator(lang).compare)
   strings.questions.push([strings.languageQuestion, new Intl.ListFormat(lang).format(supported)])
+  strings.questions.push([strings.kaomojiQuestion, strings.kaomojiAnswer.replace("{symbol}", faces.catalogSymbol)])
   const articles = posts.filter(post => post.translations.includes(lang)).map(post => ({
     ...post,
     ...content(`posts/${post.slug}/${lang}.json`),
@@ -63,6 +69,12 @@ export function localize(lang) {
   }))
   if (!articles.some(post => post.path === introduction)) throw new Error("Missing introduction in " + lang)
   const dictionary = load(lang)
+  const faceExamples = strings.kaomojiQueries.map(query => {
+    const [match] = results(dictionary, faces.unscopedQuery(query), 1)
+    const [face] = faces.search(query, { prefix: false, includeSensitive: false }).entries
+    if (!match || !face) throw new Error(`Missing ${lang} emoji or kaomoji for “${query}”`)
+    return { query, emoji: match.emoji, text: face.text, name: face.name }
+  })
   const searches = strings.examples.map(({ query, reply, apple }) => {
     const moji = results(dictionary, query, 60).map(hit => hit.emoji)
     if (!reply || moji.length < 3 || Math.max(apple.length, moji.length) > 20) {
@@ -79,5 +91,6 @@ export function localize(lang) {
   const sample = coverResults.slice(0, 3)
   if (sample.length !== 3) throw new Error("Missing offline example for " + lang)
   const tones = ["👋", "👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿"].map(emoji => ({ emoji, name: dictionary.lookup(emoji).name }))
-  return { lang, strings, names, articles, sample, coverResults, tones, searches, inputExamples, dir: lang === "ar" ? "rtl" : "ltr" }
+  return { lang, strings, names, articles, sample, coverResults, tones, searches, inputExamples, faceExamples,
+    dir: lang === "ar" ? "rtl" : "ltr" }
 }

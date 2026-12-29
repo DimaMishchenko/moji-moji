@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — Macで絵文字をもっと探しやすく",
-  "description": "Moji Moji は無料のオープンソースの Mac 用絵文字パレットです。Apple の文字ビューアと検索結果を比較。22 言語のオフライン検索と ChatGPT 連携に対応しています。",
+  "description": "Moji Moji は無料のオープンソースの Mac 用絵文字パレットです。Apple の文字ビューアと検索結果を比較。絵文字や顔文字を 22 言語でオフライン検索でき、ChatGPT とも連携できます。",
   "compare": "比較",
   "shortcut": "使い方",
   "languageNav": "対応言語",
@@ -32,6 +32,9 @@
   ],
   "typo": "ポップコン",
   "moreTitle": "絵文字だけじゃない。",
+  "kaomojiTitle": "顔文字とASCIIアート。",
+  "kaomojiBody": "気持ちやしぐさから{count}種類の顔文字を検索。ぴったりの絵文字が先に表示されます。",
+  "kaomojiQueries": ["知らない", "ハグ", "泣く"],
   "formatsTitle": "打ち間違えても大丈夫。",
   "formatsBody": "タイプミスをしても、ショートコードや Unicode のコードポイントでも絵文字を検索できます。",
   "stickersTitle": "ステッカーとジェン文字。",
@@ -54,6 +57,8 @@
   "popcorn": "この騒動、見物するならお供に何を食べよう？",
   "ghost": "1週間やり取りしたのに、急に音信不通。",
   "languageQuestion": "どの言語で検索できますか？",
+  "kaomojiQuestion": "顔文字の一覧はどこにありますか？",
+  "kaomojiAnswer": "検索欄を空にして {symbol} をクリックするか、旗の下までスクロールします。顔文字の一覧では、お気に入りと最近使った顔文字が先頭に並びます。顔文字は初期設定でオンです。非表示にするには、「設定」→「一般」→「絵文字パレット」で「顔文字を表示」をオフにします。",
   "questionsTitle": "よくある質問",
   "questions": [
     ["Macで絵文字を入力するショートカットは？", "入力欄でControl＋Command＋スペースキーを押します。Moji Mojiの標準のショートカットはAppleの文字ビューアと同じです。単語やフレーズを入力し、矢印キーで絵文字を選んでReturnキーを押すと挿入できます。"],

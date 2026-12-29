@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji – Der bessere Emoji-Picker für den Mac",
-  "description": "Moji Moji ist ein kostenloser Open-Source-Emoji-Picker für den Mac. Vergleiche ihn mit Apples Auswahl und suche offline in 22 Sprachen oder mit ChatGPT.",
+  "description": "Moji Moji ist ein kostenloser Open-Source-Picker für Emojis und Kaomoji am Mac. Vergleiche ihn mit Apples Auswahl und suche offline in 22 Sprachen oder mit ChatGPT.",
   "compare": "Vergleich",
   "shortcut": "So geht’s",
   "languageNav": "Sprachen",
@@ -32,6 +32,9 @@
   ],
   "typo": "Gebrutstag",
   "moreTitle": "Mehr als Emojis.",
+  "kaomojiTitle": "Kaomoji & ASCII-Gesichter.",
+  "kaomojiBody": "Durchsuche {count} Textgesichter nach Stimmung oder Geste. Passende Emojis erscheinen zuerst.",
+  "kaomojiQueries": ["keine Ahnung", "Umarmung", "weinen"],
   "formatsTitle": "Vertippt? Kein Problem.",
   "formatsBody": "Finde Emojis auch mit Tippfehlern, per Kurzcode oder Unicode-Codepunkt.",
   "stickersTitle": "Sticker und Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Bin nur fürs Drama hier. Welcher Snack passt dazu?",
   "ghost": "Eine Woche lang geschrieben. Dann Funkstille.",
   "languageQuestion": "In welchen Sprachen kann ich suchen?",
+  "kaomojiQuestion": "Wo finde ich alle Kaomoji?",
+  "kaomojiAnswer": "Leere das Suchfeld und klicke auf {symbol} oder scrolle an den Flaggen vorbei. Oben findest du deine Favoriten und die zuletzt verwendeten Kaomoji. Kaomoji sind standardmäßig aktiviert. Unter Einstellungen → Allgemein → Emoji-Auswahl kannst du „Kaomoji anzeigen“ ausschalten.",
   "questionsTitle": "Häufige Fragen",
   "questions": [
     ["Mit welchem Kurzbefehl öffne ich die Emoji-Auswahl auf dem Mac?", "Drück in einem Textfeld Control-Befehl-Leertaste. Moji Moji nutzt standardmäßig denselben Kurzbefehl wie Apples Emoji-Picker. Gib ein oder mehrere Wörter ein, wähle mit den Pfeiltasten ein Emoji und drück zum Einfügen die Eingabetaste."],

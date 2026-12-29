@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — Cara lebih mudah mencari emoji di Mac",
-  "description": "Moji Moji adalah pemilih emoji gratis dan bersumber terbuka untuk Mac. Bandingkan dengan milik Apple. Cari secara offline dalam 22 bahasa atau hubungkan ChatGPT.",
+  "description": "Moji Moji adalah pemilih emoji dan kaomoji gratis dan bersumber terbuka untuk Mac. Bandingkan dengan milik Apple, cari offline dalam 22 bahasa, atau hubungkan ChatGPT.",
   "compare": "Bandingkan",
   "shortcut": "Cara kerja",
   "languageNav": "Bahasa",
@@ -32,6 +32,9 @@
   ],
   "typo": "ulnag tahun",
   "moreTitle": "Lebih dari emoji.",
+  "kaomojiTitle": "Kaomoji dan wajah ASCII.",
+  "kaomojiBody": "Cari {count} ekspresi teks berdasarkan suasana hati atau gerakan. Emoji yang cocok muncul lebih dulu.",
+  "kaomojiQueries": ["entahlah", "peluk", "nangis"],
   "formatsTitle": "Salah ketik? Tak masalah.",
   "formatsBody": "Temukan emoji meski salah ketik, atau gunakan kode pendek maupun titik kode Unicode.",
   "stickersTitle": "Stiker dan Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Cuma mau nonton dramanya. Enaknya ngemil apa?",
   "ghost": "Seminggu saling kirim pesan, lalu dia menghilang.",
   "languageQuestion": "Bahasa apa saja yang bisa saya gunakan untuk mencari emoji?",
+  "kaomojiQuestion": "Di mana saya bisa melihat semua kaomoji?",
+  "kaomojiAnswer": "Kosongkan kolom pencarian, lalu klik {symbol} atau gulir ke bawah melewati bagian Bendera. Kaomoji favorit dan yang baru dipakai ada di bagian atas daftar. Kaomoji aktif secara default. Untuk menyembunyikannya, matikan Tampilkan kaomoji di Pengaturan → Umum → Pemilih Emoji.",
   "questionsTitle": "Pertanyaan yang sering diajukan",
   "questions": [
     ["Apa pintasan keyboard untuk emoji di Mac?", "Tekan Control-Command-Spasi di kolom teks. Pintasan bawaan Moji Moji sama dengan pintasan pemilih emoji Apple. Ketik kata atau frasa, pilih emoji dengan tombol panah, lalu tekan Return untuk menyisipkannya."],

@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — A better emoji picker for Mac",
-  "description": "Moji Moji is a free, open-source emoji picker for Mac. Compare it with Apple’s picker, search offline in 22 languages and connect ChatGPT for more suggestions.",
+  "description": "Moji Moji is a free, open-source emoji picker for Mac. Search emoji and kaomoji offline in 22 languages, compare with Apple’s picker or connect ChatGPT.",
   "compare": "Compare",
   "shortcut": "How it works",
   "languageNav": "Languages",
@@ -32,6 +32,9 @@
   ],
   "typo": "brithday",
   "moreTitle": "More than emoji.",
+  "kaomojiTitle": "Kaomoji & ASCII faces.",
+  "kaomojiBody": "Search {count} text faces by mood or gesture. Matching emoji come first.",
+  "kaomojiQueries": ["idk", "hug", "cry"],
   "formatsTitle": "Typos welcome.",
   "formatsBody": "Find emoji with a misspelling, a shortcode or a Unicode code point.",
   "stickersTitle": "Stickers & Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Just here for the drama. What’s the right snack?",
   "ghost": "We texted for a week. Then they vanished.",
   "languageQuestion": "Which languages can I search in?",
+  "kaomojiQuestion": "Where can I browse kaomoji?",
+  "kaomojiAnswer": "Clear the search, then click {symbol} or scroll past Flags. The kaomoji list starts with your favorites and recents. Kaomoji are on by default. To hide them, turn off “Show kaomoji” in Settings → General → Picker.",
   "questionsTitle": "Questions, answered.",
   "questions": [
     ["What’s the emoji keyboard shortcut on Mac?", "Press Control-Command-Space in a text field. Moji Moji uses the same shortcut as Apple’s emoji picker by default. Type a word or phrase, choose an emoji with the arrow keys and press Return to insert it."],

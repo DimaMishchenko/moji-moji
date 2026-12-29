@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — Cách tìm emoji dễ hơn trên Mac",
-  "description": "Moji Moji là bộ chọn emoji miễn phí, mã nguồn mở cho Mac. So sánh với bộ chọn của Apple, tìm ngoại tuyến bằng 22 ngôn ngữ hoặc kết nối ChatGPT.",
+  "description": "Moji Moji là bộ chọn emoji và kaomoji miễn phí, mã nguồn mở cho Mac. So sánh với bộ chọn của Apple, tìm ngoại tuyến bằng 22 ngôn ngữ hoặc kết nối ChatGPT.",
   "compare": "So sánh",
   "shortcut": "Cách dùng",
   "languageNav": "Ngôn ngữ",
@@ -32,6 +32,9 @@
   ],
   "typo": "sihn nhật",
   "moreTitle": "Không chỉ có emoji.",
+  "kaomojiTitle": "Kaomoji và mặt cười ASCII.",
+  "kaomojiBody": "Tìm trong {count} biểu cảm bằng ký tự theo tâm trạng hoặc cử chỉ. Emoji phù hợp sẽ hiện trước.",
+  "kaomojiQueries": ["không biết", "ôm", "khóc"],
   "formatsTitle": "Gõ nhầm cũng không sao.",
   "formatsBody": "Tìm emoji ngay cả khi gõ sai, hoặc dùng mã ngắn hay điểm mã Unicode.",
   "stickersTitle": "Nhãn dán và Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Vào hóng drama thôi. Nhâm nhi món gì cho hợp nhỉ?",
   "ghost": "Nhắn tin cả tuần rồi bỗng dưng mất hút.",
   "languageQuestion": "Tôi có thể tìm kiếm bằng những ngôn ngữ nào?",
+  "kaomojiQuestion": "Tôi có thể xem tất cả kaomoji ở đâu?",
+  "kaomojiAnswer": "Xóa nội dung tìm kiếm rồi bấm vào {symbol} hoặc cuộn xuống dưới phần cờ. Kaomoji yêu thích và dùng gần đây nằm ở đầu danh sách. Kaomoji được bật theo mặc định. Để ẩn, hãy tắt Hiển thị kaomoji trong Cài đặt → Cài đặt chung → Bộ chọn emoji.",
   "questionsTitle": "Câu hỏi thường gặp",
   "questions": [
     ["Phím tắt để nhập emoji trên Mac là gì?", "Nhấn Control-Command-Dấu cách trong ô nhập văn bản. Theo mặc định, Moji Moji dùng cùng phím tắt với bộ chọn emoji của Apple. Gõ một từ hoặc cụm từ, dùng các phím mũi tên để chọn emoji rồi nhấn Return để chèn."],

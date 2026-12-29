@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — 更好用的 Mac 表情符號選擇器",
-  "description": "Moji Moji 是一款免費、開放原始碼的 Mac 表情符號選擇器。看看它與 Apple 字元檢視器的搜尋結果有何不同。支援 22 種語言離線搜尋，也能連結 ChatGPT。",
+  "description": "Moji Moji 是一款免費、開放原始碼的 Mac 表情符號選擇器。看看它與 Apple 字元檢視器的搜尋結果有何不同。支援以 22 種語言離線搜尋表情符號和顏文字，也能連結 ChatGPT。",
   "compare": "比較",
   "shortcut": "使用方式",
   "languageNav": "支援語言",
@@ -32,6 +32,9 @@
   ],
   "typo": "生日蛋高",
   "moreTitle": "不只有表情符號。",
+  "kaomojiTitle": "顏文字與 ASCII 表情。",
+  "kaomojiBody": "依心情或動作搜尋 {count} 款顏文字。符合的表情符號會排在前面。",
+  "kaomojiQueries": ["不知道", "抱抱", "哭"],
   "formatsTitle": "打錯字也找得到。",
   "formatsBody": "即使拼錯字，也能找到表情符號。還能用短代碼或 Unicode 碼位搜尋。",
   "stickersTitle": "貼圖和 Genmoji。",
@@ -54,6 +57,8 @@
   "popcorn": "我只是來看熱鬧的，配什麼零食好呢？",
   "ghost": "聊了整整一週，突然就人間蒸發了。",
   "languageQuestion": "可以用哪些語言搜尋？",
+  "kaomojiQuestion": "在哪裡可以瀏覽所有顏文字？",
+  "kaomojiAnswer": "清空搜尋欄位後按一下 {symbol}，或向下捲動到旗幟下方。喜好項目和最近使用的顏文字會排在顏文字列表最上方。顏文字預設為開啟。若要隱藏，請前往「設定」→「一般」→「表情符號選擇器」，關閉「顯示顏文字」。",
   "questionsTitle": "常見問題",
   "questions": [
     ["在 Mac 上輸入表情符號的快速鍵是什麼？", "在文字欄位按下 Control-Command-空白鍵。Moji Moji 的預設快速鍵和 Apple 內建的表情符號選擇器相同。輸入單字或片語，用方向鍵挑選表情符號，再按 Return 鍵就能插入。"],

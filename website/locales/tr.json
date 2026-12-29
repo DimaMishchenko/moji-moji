@@ -1,6 +1,6 @@
 {
   "title": "Moji Moji — Mac için daha akıllı bir emoji seçici",
-  "description": "Moji Moji, Mac için ücretsiz ve açık kaynaklı bir emoji seçici. Apple’ın seçicisiyle karşılaştırın, 22 dilde çevrimdışı arayın veya ChatGPT’yi bağlayın.",
+  "description": "Moji Moji, Mac için ücretsiz ve açık kaynaklı bir emoji ve kaomoji seçici. Apple’ın seçicisiyle karşılaştırın, 22 dilde çevrimdışı arayın veya ChatGPT’yi bağlayın.",
   "compare": "Karşılaştır",
   "shortcut": "Nasıl çalışır?",
   "languageNav": "Diller",
@@ -32,6 +32,9 @@
   ],
   "typo": "doğmu günü",
   "moreTitle": "Emojiden fazlası.",
+  "kaomojiTitle": "Kaomojiler ve ASCII yüzler.",
+  "kaomojiBody": "Duygu veya harekete göre {count} metin ifadesi arasında arama yapın. Önce eşleşen emojiler görünür.",
+  "kaomojiQueries": ["bilmem", "sarıl", "ağlıyorum"],
   "formatsTitle": "Yazım hatası mı?",
   "formatsBody": "Bir harfi yanlış yazsanız bile emojiyi bulun. Kısa kodlar ve Unicode kod noktaları da desteklenir.",
   "stickersTitle": "Çıkartmalar ve Genmoji.",
@@ -54,6 +57,8 @@
   "popcorn": "Ben sadece dramayı izlemeye geldim. Yanına ne atıştırayım?",
   "ghost": "Bir hafta yazıştık. Sonra ortadan kayboldu.",
   "languageQuestion": "Hangi dillerde arama yapabilirim?",
+  "kaomojiQuestion": "Tüm kaomojileri nerede görebilirim?",
+  "kaomojiAnswer": "Arama alanını temizleyip {symbol} simgesine tıklayın veya bayrakların altına kaydırın. Favori ve son kullandığınız kaomojiler listenin başındadır. Kaomojiler varsayılan olarak açıktır. Gizlemek için Ayarlar → Genel → Emoji seçici bölümünde Kaomojileri göster seçeneğini kapatın.",
   "questionsTitle": "Sık sorulan sorular",
   "questions": [
     ["Mac’te emoji seçiciyi hangi kestirmeyle açarım?", "Bir metin alanında Control-Command-Boşluk tuşlarına basın. Moji Moji varsayılan olarak Apple’ın emoji seçicisiyle aynı kestirmeyi kullanır. Bir kelime veya ifade yazın, ok tuşlarıyla bir emoji seçin ve eklemek için Return tuşuna basın."],
