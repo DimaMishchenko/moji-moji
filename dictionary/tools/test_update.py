@@ -13,7 +13,7 @@ import update
 class ReleaseTests(unittest.TestCase):
     def latest(self, emoji, tag, prerelease=False):
         data = {"tag_name": tag, "draft": False, "prerelease": prerelease}
-        with patch.object(update, "download", side_effect=[f"# Version: {emoji}\n".encode(), json.dumps(data)]):
+        with patch("subprocess.check_output", side_effect=[f"# Version: {emoji}\n".encode(), json.dumps(data)]):
             return update.latest()
 
     def test_numeric_updates_are_independent_and_never_downgrade(self):

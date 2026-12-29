@@ -10,10 +10,6 @@ from fetch import LOCALES, RELEASE, RELEASES, ROOT, fetch, write_lock
 from import_sources import OUT, annotations, catalog, key
 
 
-def download(url):
-    return subprocess.check_output(["curl", "-fsSL", "--max-time", "75", "--retry", "3", url])
-
-
 def newer(current, candidate):
     def parts(value):
         return tuple(map(int, value.split(".")))
@@ -22,9 +18,10 @@ def newer(current, candidate):
 
 
 def latest():
-    emoji = download("https://www.unicode.org/Public/emoji/latest/emoji-test.txt")
+    emoji = subprocess.check_output(["curl", "-fsSL", "--max-time", "75", "--retry", "3",
+                                     "https://www.unicode.org/Public/emoji/latest/emoji-test.txt"])
     version = re.search(rb"^# Version: ([0-9]+\.[0-9]+)\s*$", emoji, re.M)
-    cldr = json.loads(download("https://api.github.com/repos/unicode-org/cldr-json/releases/latest"))
+    cldr = json.loads(subprocess.check_output(["gh", "api", "repos/unicode-org/cldr-json/releases/latest"]))
     if not version or cldr["draft"] or cldr["prerelease"] or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", cldr["tag_name"]):
         raise ValueError("Expected stable Unicode Emoji and CLDR JSON releases")
     return {

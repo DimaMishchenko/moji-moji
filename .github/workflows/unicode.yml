@@ -19,11 +19,13 @@ jobs:
     env:
       BRANCH: automation/unicode
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check stable releases and prepare source pins
         id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           report="$RUNNER_TEMP/unicode.md"
           python3 -B dictionary/tools/update.py "$report"
@@ -33,10 +35,11 @@ jobs:
           fi
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
           echo "update=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@v7
         if: steps.releases.outputs.update == 'true'
         with:
-          node-version: 26
+          node-version: 'lts/*'
+          check-latest: true
           package-manager-cache: false
       - name: Regenerate and validate the dictionary
         if: steps.releases.outputs.update == 'true'
@@ -68,7 +71,7 @@ jobs:
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"
           echo "[Linux generation and dictionary checks]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) — $RESULT" >> "$RUNNER_TEMP/unicode.md"
-      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03
+      - uses: peter-evans/create-pull-request@v8
         if: steps.review.outputs.publish == 'true'
         with:
           branch: ${{ env.BRANCH }}
