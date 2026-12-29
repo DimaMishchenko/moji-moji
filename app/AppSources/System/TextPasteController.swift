@@ -6,6 +6,32 @@ import UniformTypeIdentifiers
 enum TextPasteController {
   static let session = Session()
 
+  static func pasteKey(in source: TISInputSource) -> CGKeyCode? {
+    guard let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
+    else { return nil }
+    let data = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue()
+    return withExtendedLifetime(data) {
+      guard let bytes = CFDataGetBytePtr(data) else { return nil }
+      let layout = UnsafeRawPointer(bytes).assumingMemoryBound(to: UCKeyboardLayout.self)
+      let keyboard = UInt32(LMGetKbdType())
+      func producesV(_ key: CGKeyCode) -> Bool {
+        var state: UInt32 = 0
+        var length = 0
+        var character: UniChar = 0
+        let result = UCKeyTranslate(
+          layout, key, UInt16(kUCKeyActionDown), UInt32(cmdKey >> 8), keyboard,
+          OptionBits(kUCKeyTranslateNoDeadKeysMask), &state, 1, &length, &character)
+        guard result == noErr, length == 1, let scalar = UnicodeScalar(character) else {
+          return false
+        }
+        return scalar == "v" || scalar == "V"
+      }
+      let standard = CGKeyCode(kVK_ANSI_V)
+      if producesV(standard) { return standard }
+      return (0..<128).first(where: producesV)
+    }
+  }
+
   /// Only immutable data crosses back to AppKit. Expensive image decoding,
   /// HEIC encoding and PNG/HTML fallbacks run before touching the pasteboard.
   nonisolated struct Payload: Sendable {
@@ -164,11 +190,12 @@ enum TextPasteController {
     struct Dependencies {
       var pasteboard: NSPasteboard
       var write: (NSPasteboard, [NSPasteboardItem]) -> Bool
-      var postPaste: (pid_t) -> Bool
+      var pasteKey: () -> CGKeyCode?
+      var postPaste: (pid_t, CGKeyCode) -> Bool
       var schedule: (TimeInterval, @escaping @MainActor () -> Void) -> Void
       var restoreFocus: (InsertionDestination) -> Bool
       var validate: (InsertionDestination) -> Bool
-      var postRichPaste: (pid_t, () -> Bool) -> RecipientPasteCommand.Result = { _, _ in
+      var pressPaste: (pid_t, () -> Bool) -> RecipientPasteCommand.Result = { _, _ in
         .unavailable
       }
 
@@ -178,14 +205,19 @@ enum TextPasteController {
         Self(
           pasteboard: .general,
           write: { $0.writeObjects($1) },
-          postPaste: { pid in
+          pasteKey: {
+            guard let layout = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()
+            else { return nil }
+            return TextPasteController.pasteKey(in: layout)
+          },
+          postPaste: { pid, pasteKey in
             let source = CGEventSource(stateID: .combinedSessionState)
             guard
               let down = CGEvent(
-                keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true
+                keyboardEventSource: source, virtualKey: pasteKey, keyDown: true
               ),
               let up = CGEvent(
-                keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false
+                keyboardEventSource: source, virtualKey: pasteKey, keyDown: false
               )
             else { return false }
             down.flags = .maskCommand
@@ -199,7 +231,7 @@ enum TextPasteController {
           },
           restoreFocus: { $0.restoreFocus() },
           validate: { $0.isValidForDelivery() },
-          postRichPaste: { RecipientPasteCommand.perform(for: $0, validate: $1) }
+          pressPaste: { RecipientPasteCommand.perform(for: $0, validate: $1) }
         )
       }
     }
@@ -285,10 +317,11 @@ enum TextPasteController {
         validDestination() && owns(token)
       }
       let pid = destination.application.processIdentifier
+      let key = dependencies.pasteKey()
       let result: RecipientPasteCommand.Result
-      if payload.isRich {
+      if payload.isRich || key == nil {
         guard validate() else { restore(token); return .failed }
-        result = dependencies.postRichPaste(pid, validate)
+        result = dependencies.pressPaste(pid, validate)
       } else {
         result = .unavailable
       }
@@ -296,7 +329,8 @@ enum TextPasteController {
       switch result {
       case .performed: performed = true
       case .failed: performed = false
-      case .unavailable: performed = validate() && dependencies.postPaste(pid)
+      case .unavailable:
+        performed = key.map { validate() && dependencies.postPaste(pid, $0) } ?? false
       }
       guard performed else {
         restore(token)

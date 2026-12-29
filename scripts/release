@@ -142,6 +142,12 @@ def format_update_prompts(resources):
 
 
 def sign_app(app, identity):
+    if identity == "-":
+        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+        require(info["CFBundleIdentifier"] == BUNDLE + ".rehearsal", "Only sign a rehearsal ad hoc.")
+        options = ["--timestamp=none"]
+    else:
+        options = ["--options", "runtime", "--timestamp"]
     frameworks = app / "Contents/Frameworks"
     sparkle = frameworks / "Sparkle.framework"
     helpers = sparkle / "Versions/Current"
@@ -150,8 +156,7 @@ def sign_app(app, identity):
     for component in (downloader, helpers / "XPCServices/Installer.xpc", helpers / "Autoupdate",
                       helpers / "Updater.app", sparkle, frameworks / "AccessibilitySupport.framework", app):
         preserve = ["--preserve-metadata=entitlements"] if component == downloader else []
-        timestamp = "--timestamp" if identity != "-" else "--timestamp=none"
-        run("codesign", "--force", "-s", identity, "--options", "runtime", timestamp, *preserve, component)
+        run("codesign", "--force", "-s", identity, *options, *preserve, component)
         if identity != "-":
             info = subprocess.check_output(["codesign", "-dvvv", component], stderr=subprocess.STDOUT, text=True)
             require(f"TeamIdentifier={TEAM}" in info and "Authority=Developer ID Application:" in info and "Timestamp=" in info and
@@ -191,7 +196,7 @@ def make_feed(version, build, bundle, prefix, key, dmg):
     run(TOOLS / "sign_update", *key_args, "--verify", dmg, signature)
 
 
-def create_disk_image(version, app, dmg):
+def create_disk_image(version, app, dmg, *, rehearsal):
     temp = app.parent
     python = os.environ.get("INSTALLER_PYTHON")
     if not python:
@@ -202,7 +207,10 @@ def create_disk_image(version, app, dmg):
     run("swiftc", ROOT / "app/AppSources/Onboarding/OnboardingBackground.swift",
         INSTALLER / "Background.swift", "-o", renderer)
     run(renderer, artwork)
-    subprocess.run([python, "-I", INSTALLER / "package.py", version, app, artwork, dmg], check=True, umask=0o022,
+    command = [python, "-I", INSTALLER / "package.py", version, app, artwork, dmg]
+    if rehearsal:
+        command.append("--verify-launch")
+    subprocess.run(command, check=True, umask=0o022,
                    env={name: os.environ[name] for name in ("PATH", "HOME", "TMPDIR", "DEVELOPER_DIR")
                         if name in os.environ})
 
@@ -256,7 +264,7 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
         if rehearsal or dsn:
             plist.write_bytes(plistlib.dumps(info))
         sign_app(app, identity)
-        create_disk_image(version, app, dmg)
+        create_disk_image(version, app, dmg, rehearsal=rehearsal)
         if not rehearsal:
             notarize(identity, dmg)
         dmg.with_suffix(".md").write_text(notes)

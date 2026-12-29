@@ -1,11 +1,23 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import ImageIO
 import Testing
 
 @testable import MojiMoji
 
 @Suite struct TextPasteControllerTests {
+  @Test(arguments: [
+    ("US", kVK_ANSI_V), ("Dvorak", kVK_ANSI_Period), ("Dvorak-Right", kVK_ANSI_Comma),
+    ("DVORAK-QWERTYCMD", kVK_ANSI_V), ("Turkish", kVK_ANSI_C), ("Russian", kVK_ANSI_V)
+  ])
+  func pasteUsesTheCommandMappingOfTheKeyboardLayout(_ layout: String, _ key: Int) throws {
+    let filter = [kTISPropertyInputSourceID: "com.apple.keylayout." + layout] as CFDictionary
+    let sources = TISCreateInputSourceList(filter, true).takeRetainedValue() as! [TISInputSource]
+    let source = try #require(sources.first)
+    #expect(TextPasteController.pasteKey(in: source) == CGKeyCode(key))
+  }
+
   @Test(arguments: ["😀", "👩🏿‍🚀", "🇨🇿", "❤️", "1️⃣"])
   func copyAsImageWritesOneTransparentRetinaPNGWithoutPasting(_ value: String) async throws {
     let harness = PasteHarness()
@@ -130,14 +142,14 @@ import Testing
     let harness = PasteHarness()
     defer { harness.board.releaseGlobally() }
     let menu = PasteMenuFixture()
-    harness.richPaste = { pid, validate in
+    harness.menuPaste = { pid, validate in
       RecipientPasteCommand.perform(for: pid, validate: validate, dependencies: menu.dependencies)
     }
     let (selection, bytes) = try richSelection()
     #expect(harness.session.paste(selection, data: bytes, to: try destination()))
     #expect(menu.presses == 1)
     #expect(harness.events.isEmpty)
-    #expect(harness.richPasteCalls == 1)
+    #expect(harness.menuPasteCalls == 1)
     #expect(harness.callbacks.count == 1)
     harness.callbacks[0]()
     #expect(harness.board.string(forType: .string) == "original")
@@ -148,7 +160,7 @@ import Testing
     defer { harness.board.releaseGlobally() }
     let menu = PasteMenuFixture()
     menu.pressSucceeds = false
-    harness.richPaste = { pid, validate in
+    harness.menuPaste = { pid, validate in
       RecipientPasteCommand.perform(for: pid, validate: validate, dependencies: menu.dependencies)
     }
     let (selection, bytes) = try richSelection()
@@ -164,7 +176,7 @@ import Testing
     defer { harness.board.releaseGlobally() }
     let menu = PasteMenuFixture()
     menu.command = "x"
-    harness.richPaste = { pid, validate in
+    harness.menuPaste = { pid, validate in
       RecipientPasteCommand.perform(for: pid, validate: validate, dependencies: menu.dependencies)
     }
     let (selection, bytes) = try richSelection()
@@ -172,7 +184,7 @@ import Testing
     #expect(menu.presses == 0)
     #expect(menu.itemRoleReads == 0)
     #expect(harness.events == [NSRunningApplication.current.processIdentifier])
-    #expect(harness.richPasteCalls == 1)
+    #expect(harness.menuPasteCalls == 1)
     #expect(harness.callbacks.count == 1)
   }
 
@@ -183,7 +195,7 @@ import Testing
       let menu = PasteMenuFixture()
       menu.command = available ? "v" : "x"
       menu.onDiscovery = { harness.destinationValid = false }
-      harness.richPaste = { pid, validate in
+      harness.menuPaste = { pid, validate in
         RecipientPasteCommand.perform(for: pid, validate: validate, dependencies: menu.dependencies)
       }
       let (selection, bytes) = try richSelection()
@@ -203,7 +215,7 @@ import Testing
       harness.board.clearContents()
       _ = harness.board.setString("intervening copy", forType: .string)
     }
-    harness.richPaste = { pid, validate in
+    harness.menuPaste = { pid, validate in
       RecipientPasteCommand.perform(for: pid, validate: validate, dependencies: menu.dependencies)
     }
     let (selection, bytes) = try richSelection()
@@ -213,13 +225,34 @@ import Testing
     #expect(harness.board.string(forType: .string) == "intervening copy")
   }
 
-  @Test func plainTextSkipsMenuDiscovery() throws {
+  @Test func plainTextSkipsMenuDiscoveryWhenTheLayoutHasAPasteKey() throws {
     let harness = PasteHarness()
     defer { harness.board.releaseGlobally() }
-    harness.richPaste = { _, _ in .failed }
+    harness.menuPaste = { _, _ in .failed }
     #expect(harness.session.paste(emoji, to: try destination()))
-    #expect(harness.richPasteCalls == 0)
+    #expect(harness.menuPasteCalls == 0)
     #expect(harness.events.count == 1)
+  }
+
+  @Test func unmappedPasteKeyUsesOnlyTheVerifiedMenuCommand() throws {
+    let harness = PasteHarness()
+    defer { harness.board.releaseGlobally() }
+    harness.pasteKey = nil
+    let menu = PasteMenuFixture()
+    harness.menuPaste = { pid, validate in
+      RecipientPasteCommand.perform(for: pid, validate: validate, dependencies: menu.dependencies)
+    }
+    #expect(harness.session.paste(emoji, to: try destination()))
+    #expect(menu.presses == 1)
+    #expect(harness.events.isEmpty)
+    harness.callbacks.first?()
+    #expect(harness.board.string(forType: .string) == "original")
+
+    menu.enabled = false
+    #expect(!harness.session.paste(emoji, to: try destination()))
+    #expect(menu.presses == 1)
+    #expect(harness.events.isEmpty)
+    #expect(harness.board.string(forType: .string) == "original")
   }
 
   @Test func menuRequiresUniqueEnabledPrimaryCommandWithPressAction() {
@@ -823,12 +856,13 @@ private final class PasteHarness {
   var writeFailuresRemaining = 0
   var byteLimit = 32 * 1_024 * 1_024
   var postSucceeds = true
+  var pasteKey: CGKeyCode? = CGKeyCode(kVK_ANSI_V)
   var restoreAllowed = true
   var failValidationOnCall: Int?
   var validationCalls = 0
   var destinationValid = true
-  var richPasteCalls = 0
-  var richPaste: (pid_t, () -> Bool) -> RecipientPasteCommand.Result = { _, _ in .unavailable }
+  var menuPasteCalls = 0
+  var menuPaste: (pid_t, () -> Bool) -> RecipientPasteCommand.Result = { _, _ in .unavailable }
   lazy var session = TextPasteController.Session(
     dependencies: .init(
       pasteboard: board,
@@ -840,7 +874,9 @@ private final class PasteHarness {
         }
         return board.writeObjects(items)
       },
-      postPaste: { [unowned self] pid in
+      pasteKey: { [unowned self] in pasteKey },
+      postPaste: { [unowned self] pid, key in
+        #expect(key == pasteKey)
         guard postSucceeds else { return false }
         events.append(pid)
         return true
@@ -851,9 +887,9 @@ private final class PasteHarness {
         validationCalls += 1
         return destinationValid && validationCalls != failValidationOnCall
       },
-      postRichPaste: { [unowned self] pid, validate in
-        richPasteCalls += 1
-        return richPaste(pid, validate)
+      pressPaste: { [unowned self] pid, validate in
+        menuPasteCalls += 1
+        return menuPaste(pid, validate)
       }, snapshotByteLimit: byteLimit
     )
   )

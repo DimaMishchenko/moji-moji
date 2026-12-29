@@ -14,6 +14,30 @@ import Testing
     try EmojiSearchStore(dictionary: Self.english.get(), catalog: catalog)
   }
 
+  @Test func emojiCodePointsStayLocalWhileOrdinaryWordsStillUseCloudSearch() throws {
+    let search = try installedSearch()
+    let enabled = Set(EmojiSearchProvider.allCases)
+    try withStore { store in
+      func content(_ query: String) -> MojiMojiContent {
+        let route = EmojiSearchRoute(enabled: enabled, query: query)
+        return MojiMojiContent(
+          query: query, searchStore: search, usageStore: store,
+          enabledSearchProviders: route.providers)
+      }
+      for (query, emoji) in [
+        ("U+1F600", "😀"), ("  1f600  ", "😀"), ("1f44d-1f3fc", "👍🏼"),
+        ("U+1F469 U+200D U+1F4BB", "👩‍💻"), ("2764 FE0F", "❤️"), ("0031-fe0f-20e3", "1️⃣")
+      ] {
+        let result = content(query)
+        #expect(result.providersToRequest.isEmpty)
+        #expect(result.sections.flatMap(\.items).map(\.selection.value) == [emoji])
+      }
+      for query in ["face", "cafe", "2026", "a happy face"] {
+        #expect(content(query).providersToRequest == enabled)
+      }
+    }
+  }
+
   @Test func practiceReturnPicksTheFirstVisibleEmojiBeforeNavigation() throws {
     let search = try installedSearch()
     try withStore { store in
@@ -27,6 +51,58 @@ import Testing
         navigation.update(for: content, newQuery: false, navigating: false)
         #expect(navigation.submit(in: content, navigating: false) == first.selection)
       }
+    }
+  }
+
+  @Test func emptyCategoriesKeepTheFirstVisibleReturnTarget() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      for rich in [false, true] {
+        let content = MojiMojiContent(
+          query: "", searchStore: search, usageStore: store, allowsRichContent: rich)
+        let first = try #require(content.navigationLayout.items.first)
+        var navigation = MojiMojiNavigationState()
+        navigation.update(for: content, newQuery: false, navigating: false)
+        let empty = content.categories.filter { $0.firstItemID == nil }
+        #expect(empty.contains { $0.id == "recent" })
+        for category in empty {
+          navigation.selectItemID(content.navigationLayout.items.last?.id)
+          navigation.selectItemID(category.firstItemID)
+          #expect(navigation.returnTargetID(in: content.navigationLayout) == first.id)
+          #expect(navigation.submit(in: content, navigating: false) == first.selection)
+        }
+      }
+    }
+  }
+
+  @Test func textOnlyRecentsSkipRichItemsBeforeApplyingTheDisplayLimit() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      let emoji = EmojiSelection(emoji: "🐙")
+      store.record(emoji, at: Date(timeIntervalSince1970: 1))
+      for index in 0..<12 {
+        let bitmap = try #require(
+          NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: index + 1, pixelsHigh: 2, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0))
+        let sticker = try store.importImage(
+          data: #require(bitmap.representation(using: .png, properties: [:])),
+          typeIdentifier: "public.png", description: "Sticker \(index)")
+        store.record(sticker, at: Date(timeIntervalSince1970: Double(index + 2)))
+      }
+      try #require(store.availableImports.count == 12)
+      try #require(store.suggestions(limit: 13).count == 13)
+      let plain = MojiMojiContent(
+        query: "", searchStore: search, usageStore: store, allowsRichContent: false)
+      let recent = plain.sections.first { $0.id == "recent" }
+      #expect(recent?.items.map(\.selection) == [emoji])
+      #expect(plain.categories.first { $0.id == "recent" }?.firstItemID == "recent:\(emoji.id)")
+      let rich = MojiMojiContent(query: "", searchStore: search, usageStore: store)
+      let items = try #require(rich.sections.first { $0.id == "recent" }?.items)
+      #expect(items.count == 12)
+      #expect(items.allSatisfy { $0.selection.asset != nil })
+      #expect(rich.categories.first { $0.id == "recent" }?.firstItemID == items.first?.id)
     }
   }
 

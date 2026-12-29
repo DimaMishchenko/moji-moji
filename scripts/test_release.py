@@ -70,6 +70,26 @@ class InstallerTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 installer["verify_image"](Path(folder) / "MojiMoji.dmg", "Moji Moji", None, None)
 
+    def test_installer_launch_requires_the_rehearsal_identity_and_startup_response(self):
+        with tempfile.TemporaryDirectory() as folder, patch("subprocess.check_output") as launch:
+            app = Path(folder) / "Moji Moji.app"
+            info = app / "Contents/Info.plist"
+            info.parent.mkdir(parents=True)
+            info.write_bytes(plistlib.dumps({"CFBundleIdentifier": release["BUNDLE"]}))
+            with self.assertRaisesRegex(SystemExit, "rehearsal"):
+                installer["verify_launch"](app)
+            launch.assert_not_called()
+            identifier = release["BUNDLE"] + ".rehearsal"
+            info.write_bytes(plistlib.dumps({"CFBundleIdentifier": identifier}))
+            launch.return_value = ""
+            with self.assertRaisesRegex(SystemExit, "startup"):
+                installer["verify_launch"](app)
+            launch.return_value = identifier + "\n"
+            with patch("builtins.print"):
+                installer["verify_launch"](app)
+            self.assertEqual(launch.call_args.args[0], [app / "Contents/MacOS/MojiMoji", "--verify-launch"])
+            self.assertGreater(launch.call_args.kwargs["timeout"], 0)
+
     def test_finder_files_must_be_readable_outside_the_signing_account(self):
         with tempfile.TemporaryDirectory() as directory:
             disk = Path(directory)
@@ -320,6 +340,35 @@ class DiagnosticReleaseTests(unittest.TestCase):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_only_the_disposable_bundle_can_use_ad_hoc_signing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Moji Moji.app"
+            plist = app / "Contents/Info.plist"
+            plist.parent.mkdir(parents=True)
+            plist.write_bytes(plistlib.dumps({"CFBundleIdentifier": release["BUNDLE"]}))
+            with patch("subprocess.run") as run, self.assertRaisesRegex(SystemExit, "rehearsal"):
+                release["sign_app"](app, "-")
+            run.assert_not_called()
+            plist.write_bytes(plistlib.dumps({"CFBundleIdentifier": release["BUNDLE"] + ".rehearsal"}))
+            with patch("subprocess.run") as run:
+                release["sign_app"](app, "-")
+            commands = [call.args[0] for call in run.call_args_list if "--force" in call.args[0]]
+            self.assertEqual(len(commands), 7)
+            for command in commands:
+                self.assertIn("--timestamp=none", command)
+                self.assertNotIn("runtime", command)
+
+    def test_distribution_requires_timestamp_and_hardened_runtime_on_every_component(self):
+        description = f"TeamIdentifier={release['TEAM']}\nAuthority=Developer ID Application: Example\nTimestamp=now\nruntime"
+        with patch("subprocess.run") as run, patch("subprocess.check_output", return_value=description):
+            release["sign_app"](Path("Example.app"), "example-identity")
+        codesign = [call.args[0] for call in run.call_args_list if "--force" in call.args[0]]
+        self.assertEqual(len(codesign), 7)
+        for command in codesign:
+            self.assertEqual(command[command.index("--options") + 1], "runtime")
+            self.assertIn("--timestamp", command)
+            self.assertEqual(command[command.index("-s") + 1], "example-identity")
+
     def test_a_signed_feed_still_needs_a_disk_signature(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)

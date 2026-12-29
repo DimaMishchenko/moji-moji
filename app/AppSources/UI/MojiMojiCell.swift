@@ -12,6 +12,7 @@ struct MojiMojiRow: NSViewRepresentable {
   let usageStore: EmojiUsageStore
   let onSelect: (EmojiSelection) -> Void
   let onCopy: EmojiCopyAction?
+  let onRequestDeletion: (EmojiSelection) -> Void
   @Binding var variantRequestID: String?
 
   func makeNSView(context: Context) -> MojiMojiRowView {
@@ -49,11 +50,13 @@ final class MojiMojiRowView: NSView {
   fileprivate var usageStore: EmojiUsageStore?
   fileprivate var onSelect: ((EmojiSelection) -> Void)?
   fileprivate var onCopy: EmojiCopyAction?
+  fileprivate var onRequestDeletion: ((EmojiSelection) -> Void)?
 
   func configure(_ row: MojiMojiRow, rightToLeft: Bool, animates: Bool) {
     usageStore = row.usageStore
     onSelect = row.onSelect
     onCopy = row.onCopy
+    onRequestDeletion = row.onRequestDeletion
     if inset != row.horizontalInset || self.rightToLeft != rightToLeft {
       inset = row.horizontalInset
       self.rightToLeft = rightToLeft
@@ -164,6 +167,7 @@ final class MojiMojiRowView: NSView {
     for cell in cells { cell.reset() }
     onSelect = nil
     onCopy = nil
+    onRequestDeletion = nil
     usageStore = nil
   }
 }
@@ -227,7 +231,7 @@ final class MojiMojiCell: NSView {
       view.image = NSImage(
         systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
       view.animates = false
-      toolTip = localized("Unavailable item. Reimport it to repair or choose Delete from Custom.")
+      toolTip = localized("Original image unavailable. You can delete it or import it again.")
     }
   }
 
@@ -348,7 +352,7 @@ final class MojiMojiCell: NSView {
     }
     if usageStore.canDeleteImported(item.selection) {
       menu.addItem(.separator())
-      add(localized("Delete from Custom"), .delete)
+      add(localized("Delete…"), .delete)
     }
     return menu
   }
@@ -364,7 +368,7 @@ final class MojiMojiCell: NSView {
     case .recent: usageStore.removeRecent(selection)
     case .copy: row.onCopy?(selection, .original)
     case .copyImage: row.onCopy?(selection, .image)
-    case .delete: usageStore.deleteImported(selection)
+    case .delete: row.onRequestDeletion?(selection)
     }
   }
 }

@@ -125,6 +125,52 @@ struct EmojiOnlineIsolationTests {
     #expect(model.needsSetup)
   }
 
+  @Test(arguments: [true, false], [true, false])
+  func disconnectStopsOnlyTheSelectedAccountBeforeKeychainCanFail(
+    forget: Bool, enabled: Bool
+  ) async throws {
+    let suite = "MojiMoji.Disconnect.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let fixture = try ChatGPTFixture()
+    let accounts = fixture.store()
+    let selected = try await accounts.signIn(id: nil)
+    fixture.state.withLock { $0.clientID = "oaiapp_fixture_2" }
+    let other = try await accounts.signIn(id: nil)
+    let plan = ChatGPTPlan(accounts: accounts, load: { try fixture.load($0) })
+    let settings = AppSettings(defaults: defaults, chatGPT: plan)
+    settings.configureTestConnections([.anthropic])
+    settings.selectChatGPTAccount(selected.id)
+    settings.confirmedPlanUsage = true
+    settings.chatGPTModel = "fixture-balanced"
+    if enabled { settings.enable(EmojiSearchConnection(chatGPTAccount: selected.id)) }
+    let before = settings.onlineProviders
+    let model = ChatGPTSettingsModel(settings: settings)
+    defer { model.cancel() }
+    await model.refresh()
+
+    model.disconnect(other.id, forget: forget)
+    try await waitForAccountChange(model)
+    #expect(model.message == nil)
+    #expect(settings.onlineProviders == before)
+    #expect(settings.searchProviders(prefilled: true) == before)
+    #expect(settings.chatGPTAccountID == selected.id)
+    #expect(settings.chatGPTModel == "fixture-balanced")
+    #expect(settings.confirmedPlanUsage)
+
+    fixture.state.withLock { $0.throwOnSave = true }
+    model.disconnect(selected.id, forget: forget)
+    #expect(settings.onlineProviders == [.anthropic])
+    #expect(settings.searchProviders(prefilled: true) == [.anthropic])
+    try await waitForAccountChange(model)
+    #expect(model.message != nil)
+    #expect(model.selected?.isSignedIn == true)
+    let reopened = AppSettings(defaults: defaults, chatGPT: plan)
+    #expect(reopened.chatGPTAccountID == selected.id)
+    #expect(reopened.onlineProviders == [.anthropic])
+    #expect(reopened.searchProviders(prefilled: true) == [.anthropic])
+  }
+
   private func waitForAccountChange(_ model: ChatGPTSettingsModel) async throws {
     let deadline = ContinuousClock.now + .seconds(5)
     while model.isBusy && ContinuousClock.now < deadline {

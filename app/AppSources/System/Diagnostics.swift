@@ -40,16 +40,23 @@ final class ReportingSession {
   private static var sessionKey: UInt8 = 0
   private let requests = ReportingRequests()
   private let session: URLSession
+  private weak var options: Options?
 
   init?(options: Options) {
     guard let destination = options.parsedDsn else { return nil }
+    self.options = options
     session = URLSession(configuration: .ephemeral, delegate: requests, delegateQueue: nil)
     options.urlSession = session
     objc_setAssociatedObject(
       destination, &Self.sessionKey, self, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
   }
 
-  func cancelRequests() { requests.cancel() }
+  func stop(closingSDK close: () -> Void) {
+    requests.cancel()
+    close()
+    options?.urlSession = nil
+    options?.parsedDsn = nil
+  }
 
   deinit { session.invalidateAndCancel() }
 }
@@ -105,8 +112,7 @@ final class Diagnostics {
 
   private func stop() {
     if let active {
-      active.session.cancelRequests()
-      SentrySDK.close()
+      active.session.stop(closingSDK: SentrySDK.close)
       self.active = nil
     }
     try? FileManager.default.removeItem(at: Self.cache)
@@ -135,7 +141,7 @@ final class Diagnostics {
     options.sendDefaultPii = false
     options.sendClientReports = false
     options.beforeSendMetric = { metric in
-      guard let since = consent.usage, metric.timestamp >= since,
+      guard let since = consent.usage, metric.timestamp.addingTimeInterval(1) > since,
         metric.timestamp.timeIntervalSince1970.truncatingRemainder(dividingBy: 86400) == 86399,
         UsageMetric(rawValue: metric.name) != nil,
         case .string(let release) = metric.attributes["usage.release"],

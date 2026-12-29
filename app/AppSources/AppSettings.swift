@@ -70,6 +70,10 @@ final class AppSettings {
       guard !isReplayingOnboarding, onboarding != oldValue,
         let data = try? JSONEncoder().encode(onboarding)
       else { return }
+      if oldValue.step == .practice && onboarding.step != .finished {
+        declinedDiagnostics = !shareDiagnostics
+        declinedUsage = !shareUsage
+      }
       defaults.set(data, forKey: prefix + ".onboarding.v1")
     }
   }
@@ -101,9 +105,13 @@ final class AppSettings {
     didSet { defaults.set(prefillSelectedText, forKey: prefix + ".prefill") }
   }
   private(set) var diagnosticsSince: Date?
-  private var declinedDiagnostics: Bool
+  private var declinedDiagnostics: Bool {
+    didSet { defaults.set(declinedDiagnostics, forKey: prefix + ".declinedDiagnostics") }
+  }
   private(set) var usageSince: Date?
-  private var declinedUsage: Bool
+  private var declinedUsage: Bool {
+    didSet { defaults.set(declinedUsage, forKey: prefix + ".declinedUsage") }
+  }
 
   var reporting: ReportingConsent {
     ReportingConsent(reports: diagnosticsSince, usage: usageSince)
@@ -124,7 +132,6 @@ final class AppSettings {
       diagnosticsSince = newValue ? Date() : nil
       declinedDiagnostics = !newValue
       defaults.set(diagnosticsSince, forKey: prefix + ".diagnosticsSince")
-      defaults.set(declinedDiagnostics, forKey: prefix + ".declinedDiagnostics")
     }
   }
 
@@ -135,7 +142,6 @@ final class AppSettings {
       usageSince = newValue ? Date() : nil
       declinedUsage = !newValue
       defaults.set(usageSince, forKey: prefix + ".usageSince")
-      defaults.set(declinedUsage, forKey: prefix + ".declinedUsage")
       if !newValue { defaults.removeObject(forKey: UsageStatistics.storageKey) }
     }
   }

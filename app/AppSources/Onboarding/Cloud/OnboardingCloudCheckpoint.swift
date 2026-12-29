@@ -125,8 +125,9 @@ extension EmojiSearchCredentialModel {
         guard let model, draftModels.contains(model) else { return false }
         choice = model
       }
-      guard await save(newKey, provider: provider, modelID: choice?.id) else { return false }
-      settings.credentialsWillChange(for: provider)
+      guard await save(newKey, provider: provider, modelID: choice?.id, settings: settings) else {
+        return false
+      }
     } else {
       guard let expected = connection, expected.provider == provider, model == nil else {
         return false

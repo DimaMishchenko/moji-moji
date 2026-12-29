@@ -211,8 +211,8 @@ final class ChatGPTSettingsModel {
     dismissPlanUsage()
     cancel()
     isDisconnecting = true
-    let removingSelection = settings.chatGPTAccountID == id
-    if removingSelection {
+    if settings.chatGPTAccountID == id {
+      settings.disable(.chatGPT)
       settings.credentialsWillChange(for: .chatGPT)
     }
     Task {
@@ -220,10 +220,7 @@ final class ChatGPTSettingsModel {
       await plan.invalidate(id)
       do {
         let revoked = try await plan.accounts.disconnect(id: id, forget: forget)
-        if removingSelection {
-          settings.disable(.chatGPT)
-          if forget { settings.selectChatGPTAccount(nil) }
-        }
+        if forget, settings.chatGPTAccountID == id { settings.selectChatGPTAccount(nil) }
         if !revoked { settings.unconfirmedChatGPTSignOut = true }
         accounts = try await plan.accounts.accounts()
       } catch {

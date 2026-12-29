@@ -6,6 +6,35 @@ nonisolated enum AppIdentity {
   static let bundleID = Bundle.main.bundleIdentifier ?? "com.dimasike.mojimoji"
   static let applicationSupport = URL.applicationSupportDirectory
     .appending(path: bundleID, directoryHint: .isDirectory)
+
+  static func lockProfile(at directory: URL) throws -> FileHandle? {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let descriptor = open(
+      directory.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_EXLOCK | O_NONBLOCK)
+    guard descriptor >= 0 else {
+      let code = errno
+      if code == EWOULDBLOCK { return nil }
+      throw NSError(
+        domain: NSPOSIXErrorDomain, code: Int(code), userInfo: [NSFilePathErrorKey: directory.path])
+    }
+    return FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+  }
+
+  #if DEBUG
+    static func verificationDirectory(in arguments: [String]) -> URL? {
+      guard let index = arguments.firstIndex(of: "--verification-directory"),
+        index + 1 < arguments.count
+      else { return nil }
+      let directory = URL(fileURLWithPath: arguments[index + 1]).standardizedFileURL
+        .resolvingSymlinksInPath()
+      let temporary = URL(fileURLWithPath: "/tmp").resolvingSymlinksInPath()
+      guard directory.deletingLastPathComponent().path == temporary.path,
+        directory.lastPathComponent.hasPrefix("moji-moji-"),
+        (try? directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+      else { return nil }
+      return directory
+    }
+  #endif
 }
 
 @main
@@ -28,6 +57,7 @@ struct App: SwiftUI.App {
   @State private var opening: Task<Void, Never>?
   @State private var genmojiCapture: GenmojiCaptureSession?
   private let usesSystemIntegration: Bool
+  private let profileLock: FileHandle?
   private let searchStore = EmojiSearchStore.shared
   private let usageStore: EmojiUsageStore
   private let systemShortcutMonitor = SystemShortcutMonitor()
@@ -38,6 +68,7 @@ struct App: SwiftUI.App {
     @State private var didOpenVerificationWindow = false
     private var verificationLaunch: VerificationLaunch?
     private var verificationAppearance: NSAppearance.Name?
+    private var verificationShortcut = false
 
     private enum VerificationLaunch {
       case settings
@@ -45,12 +76,36 @@ struct App: SwiftUI.App {
     }
   #endif
 
+  private var registersShortcut: Bool {
+    #if DEBUG
+      if verificationShortcut { return true }
+    #endif
+    return usesSystemIntegration
+  }
+
+  private static func openProfile(at directory: URL) -> FileHandle {
+    do {
+      if let lock = try AppIdentity.lockProfile(at: directory) { return lock }
+      FileHandle.standardError.write(Data("Moji Moji is already using this profile.\n".utf8))
+      exit(EXIT_SUCCESS)
+    } catch {
+      NSAlert(error: error).runModal()
+      exit(EX_CANTCREAT)
+    }
+  }
+
   init() {
+    if CommandLine.arguments.dropFirst().elementsEqual(["--verify-launch"]) {
+      guard AppIdentity.bundleID == "com.dimasike.mojimoji.rehearsal" else { exit(EX_USAGE) }
+      print(AppIdentity.bundleID)
+      exit(EXIT_SUCCESS)
+    }
     let environment = ProcessInfo.processInfo.environment
     if environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil {
       let name = "MojiMoji.HostTests." + UUID().uuidString
       let directory = FileManager.default.temporaryDirectory.appending(path: name)
       guard let defaults = UserDefaults(suiteName: name) else { preconditionFailure() }
+      profileLock = nil
       usesSystemIntegration = false
       launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
       _settings = State(
@@ -63,51 +118,51 @@ struct App: SwiftUI.App {
     }
     #if DEBUG
       let arguments = ProcessInfo.processInfo.arguments
-      if let index = arguments.firstIndex(of: "--verification-directory"),
-        index + 1 < arguments.count
-      {
-        let directory = URL(fileURLWithPath: arguments[index + 1]).standardizedFileURL
-          .resolvingSymlinksInPath()
-        if directory.path.hasPrefix("/private/tmp/moji-moji-")
-          || directory.path.hasPrefix("/tmp/moji-moji-")
-        {
-          PickerPerformance.traceToStandardError = arguments.contains("--verification-timing")
-          PickerPerformance.mark("Initialize")
-          NativePickerSupport.enabled = !arguments.contains("--verification-no-native")
-          if let appearanceIndex = arguments.firstIndex(of: "--verification-appearance"),
-            appearanceIndex + 1 < arguments.count
-          {
-            switch arguments[appearanceIndex + 1] {
-            case "light": verificationAppearance = .aqua
-            case "dark": verificationAppearance = .darkAqua
-            case "dark-contrast": verificationAppearance = .accessibilityHighContrastDarkAqua
-            case "light-contrast": verificationAppearance = .accessibilityHighContrastAqua
-            default: break
-            }
-          }
-          if arguments.contains("--verification-open-settings") {
-            verificationLaunch = .settings
-          } else if let queryIndex = arguments.firstIndex(of: "--verification-query"),
-            queryIndex + 1 < arguments.count
-          {
-            verificationLaunch = .picker(arguments[queryIndex + 1])
-          }
-          let suite = AppIdentity.bundleID + ".verification." + directory.lastPathComponent
-          guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure() }
-          usesSystemIntegration = false
-          launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
-          _settings = State(
-            initialValue: AppSettings(
-              defaults: defaults, prefix: "verification.settings",
-              credentialService: suite + ".search", credentialDirectory: directory))
-          usageStore = EmojiUsageStore(
-            defaults: defaults, storageKey: "verification.history",
-            libraryDirectory: directory.appendingPathComponent("library"),
-            preparesInBackground: true)
-          return
+      if arguments.contains(where: { $0.hasPrefix("--verification-") }) {
+        guard let directory = AppIdentity.verificationDirectory(in: arguments) else {
+          FileHandle.standardError.write(
+            Data("Expected an existing /tmp/moji-moji-* directory.\n".utf8))
+          exit(EX_USAGE)
         }
+        profileLock = Self.openProfile(at: directory)
+        verificationShortcut = arguments.contains("--verification-shortcut")
+        PickerPerformance.traceToStandardError = arguments.contains("--verification-timing")
+        PickerPerformance.mark("Initialize")
+        NativePickerSupport.enabled = !arguments.contains("--verification-no-native")
+        if let appearanceIndex = arguments.firstIndex(of: "--verification-appearance"),
+          appearanceIndex + 1 < arguments.count
+        {
+          switch arguments[appearanceIndex + 1] {
+          case "light": verificationAppearance = .aqua
+          case "dark": verificationAppearance = .darkAqua
+          case "dark-contrast": verificationAppearance = .accessibilityHighContrastDarkAqua
+          case "light-contrast": verificationAppearance = .accessibilityHighContrastAqua
+          default: break
+          }
+        }
+        if arguments.contains("--verification-open-settings") {
+          verificationLaunch = .settings
+        } else if let queryIndex = arguments.firstIndex(of: "--verification-query"),
+          queryIndex + 1 < arguments.count
+        {
+          verificationLaunch = .picker(arguments[queryIndex + 1])
+        }
+        let suite = AppIdentity.bundleID + ".verification." + directory.lastPathComponent
+        guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure() }
+        usesSystemIntegration = false
+        launchAtLogin = LaunchAtLogin(verificationDefaults: defaults)
+        _settings = State(
+          initialValue: AppSettings(
+            defaults: defaults, prefix: "verification.settings",
+            credentialService: suite + ".search", credentialDirectory: directory))
+        usageStore = EmojiUsageStore(
+          defaults: defaults, storageKey: "verification.history",
+          libraryDirectory: directory.appendingPathComponent("library"),
+          preparesInBackground: true)
+        return
       }
     #endif
+    profileLock = Self.openProfile(at: AppIdentity.applicationSupport)
     usesSystemIntegration = true
     launchAtLogin = LaunchAtLogin()
     usageStore = EmojiUsageStore(preparesInBackground: true)
@@ -178,7 +233,7 @@ struct App: SwiftUI.App {
           prepareOnboarding()
         #endif
         TextPasteController.session.recoveryChanged = { needsClipboardRecovery = $0 }
-        if usesSystemIntegration {
+        if registersShortcut {
           systemShortcutMonitor.onRegistrationChanged = { settings.registrationError = $0 }
           systemShortcutMonitor.shortcut = settings.openShortcut
           systemShortcutMonitor.onShortcutRestored = { settings.openShortcut = $0 }

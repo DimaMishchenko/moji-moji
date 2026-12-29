@@ -120,7 +120,7 @@ struct MojiMojiView: View {
         followsSelection: gridNavigationActive,
         onSelectItemID: { itemID in
           if !query.isEmpty { updateQuery("") }
-          gridNavigationActive = !itemID.isEmpty
+          gridNavigationActive = itemID != nil
           navigation.selectItemID(itemID)
         },
         onSelectEmoji: onSelectEmoji,
@@ -208,15 +208,16 @@ struct MojiMojiView: View {
       }
     }
     .task(
-      id: SearchInput(
-        query: query, localeIdentifier: locale.identifier, providers: enabledSearchProviders,
-        searchRevision: searchRevision)
+      id: content.providersToRequest.isEmpty
+        ? nil
+        : SearchInput(
+          query: query, localeIdentifier: locale.identifier, searchRevision: searchRevision)
     ) {
       let query = query
       let localeIdentifier = locale.identifier
-      guard !searchModels.isEmpty, !Task.isCancelled, !query.isEmpty else { return }
+      let eligible = content.providersToRequest
+      guard !eligible.isEmpty, !Task.isCancelled else { return }
       let route = route
-      let eligible = eligibleProviders
       await withTaskGroup(of: Void.self) { group in
         for model in searchModels {
           if eligible.contains(model.provider) {
@@ -390,7 +391,7 @@ struct MojiMojiView: View {
   }
 
   private func retry(_ provider: EmojiSearchProvider) {
-    guard eligibleProviders.contains(provider),
+    guard currentContent.providersToRequest.contains(provider),
       let source = searchModels.first(where: { $0.provider == provider })
     else { return }
     let input = query
@@ -519,7 +520,6 @@ struct MojiMojiView: View {
   private struct SearchInput: Hashable {
     let query: String
     let localeIdentifier: String
-    let providers: Set<EmojiSearchProvider>
     let searchRevision: Int
   }
 

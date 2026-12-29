@@ -17,7 +17,10 @@ struct DiagnosticsTests {
     let request = URLRequest(url: try #require(URL(string: "about:blank")))
     let queued = session.dataTask(with: request) { _, _, _ in }
     #expect(queued.state == .suspended)
-    reporting.cancelRequests()
+    reporting.stop {
+      #expect(options.urlSession === session)
+      #expect(options.parsedDsn != nil)
+    }
     let late = session.dataTask(with: request) { _, _, _ in }
     for task in [queued, late] {
       #expect([URLSessionTask.State.canceling, .completed].contains(task.state))
@@ -34,14 +37,31 @@ struct DiagnosticsTests {
         options.dsn = endpoint
         let reporting = try #require(ReportingSession(options: options))
         owner = reporting
-        reporting.cancelRequests()
-        return try #require(options.parsedDsn)
+        let destination = try #require(options.parsedDsn)
+        reporting.stop {}
+        return destination
       }
       withExtendedLifetime(destination) {
         #expect(owner != nil)
       }
     }
     #expect(owner == nil)
+  }
+
+  @Test func retainedStartupOptionsDoNotPinAClosedSession() throws {
+    let options = Options()
+    options.dsn = endpoint
+    weak var owner: ReportingSession?
+    try autoreleasepool {
+      let reporting = try #require(ReportingSession(options: options))
+      owner = reporting
+      reporting.stop {}
+    }
+    withExtendedLifetime(options) {
+      #expect(owner == nil)
+      #expect(options.urlSession == nil)
+      #expect(options.parsedDsn == nil)
+    }
   }
 
   @Test func endpointAcceptsOnlyPublicEUProjectKeys() {
@@ -144,6 +164,19 @@ struct DiagnosticsTests {
     #expect(filter(metric) == nil)
     metric.timestamp = testMetric().timestamp.addingTimeInterval(-86400)
     #expect(filter(metric) == nil)
+  }
+
+  @Test func usageCountsTheLastFractionOfTheConsentDayButNoEarlierDay() throws {
+    let metric = testMetric()
+    let since = metric.timestamp.addingTimeInterval(0.5)
+    let filter = try #require(Diagnostics.options(consent: .init(usage: since)).beforeSendMetric)
+    #expect(filter(metric) != nil)
+    var earlier = metric
+    earlier.timestamp.addTimeInterval(-86400)
+    #expect(filter(earlier) == nil)
+    let midnight = metric.timestamp.addingTimeInterval(1)
+    let next = try #require(Diagnostics.options(consent: .init(usage: midnight)).beforeSendMetric)
+    #expect(next(metric) == nil)
   }
 
   private func testMetric() -> SentryMetric {

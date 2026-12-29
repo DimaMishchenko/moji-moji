@@ -227,6 +227,10 @@ struct EmojiAPIModelCatalogTests {
   }
 
   @Test func restrictedKeyNeedsAnExplicitAlternativeBeforeItCanBeSaved() async throws {
+    let suite = "MojiMoji.RestrictedKey.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let settings = AppSettings(defaults: defaults)
     var saved: String?
     let services = EmojiSearchServices(transport: { request in
       if request.url?.path == "/v1/models" {
@@ -254,11 +258,11 @@ struct EmojiAPIModelCatalogTests {
     let credentials = EmojiSearchCredentials(
       read: { _ in saved }, write: { _, value in saved = value })
     let entry = EmojiSearchCredentialModel(credentials: credentials, validate: services.validate)
-    #expect(!(await entry.save("fixture", provider: .openAI)))
+    #expect(!(await entry.save("fixture", provider: .openAI, settings: settings)))
     #expect(saved == nil)
     let choice = try #require(entry.draftModels.first)
     #expect(entry.draftModels.map(\.id) == ["gpt-6.2-sol"])
-    #expect(await entry.save("fixture", provider: .openAI, modelID: choice.id))
+    #expect(await entry.save("fixture", provider: .openAI, modelID: choice.id, settings: settings))
     #expect(saved == "fixture")
     #expect(entry.draftModels.isEmpty)
   }
@@ -462,6 +466,36 @@ struct EmojiAPIModelCatalogTests {
     await updated.request(query: "pear", localeIdentifier: "en")
     #expect(updated.issue == nil)
     #expect(count.withLock { $0 } == 2)
+  }
+
+  @Test(arguments: [true, false])
+  func planDefaultsToACurrentModelButHonorsAnOlderExplicitChoice(pinned: Bool) async throws {
+    let fixture = try ChatGPTFixture()
+    let accounts = fixture.store()
+    let account = try await accounts.signIn(id: nil)
+    let older = "gpt-6.1-sol"
+    let latest = "gpt-6.3-sol"
+    let plan = ChatGPTPlan(
+      accounts: accounts,
+      load: { request in
+        let entries = [older, latest]
+          .map {
+            ["slug": $0, "visibility": "list", "display_name": $0]
+          }
+        return try OnlineHTTPFixture.response(request, ["models": entries])
+      },
+      stream: { request in
+        let data = try #require(request.httpBody)
+        let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(body["model"] as? String == (pinned ? older : latest))
+        return #"{"emojis":["🍋"]}"#
+      }, mapping: { try EmojiCatalogMapping.test })
+    let models = try await plan.models(for: account.id, reload: true)
+    #expect(CloudModelGroups.current(in: models).map(\.id) == [latest])
+    #expect(CloudSearchModel.preferred(in: models)?.id == latest)
+    let matches = try await plan.matches(
+      query: "fruit", locale: "en", accountID: account.id, model: pinned ? older : nil)
+    #expect(matches.first?.value == "🍋")
   }
 
   @Test func planDefaultsToLunaEvenWhenAnotherModelIsListedFirst() async throws {

@@ -11,7 +11,8 @@ nonisolated struct CloudSearchModel: Identifiable, Equatable, Sendable {
   }
 
   static func preferred(in models: [Self]) -> Self? {
-    recommended(in: models).first ?? models.first
+    let groups = CloudModelGroups(models)
+    return groups.recommended.first ?? groups.other.first
   }
 
   var recommendation: String? {

@@ -513,9 +513,7 @@ private struct APIKeySettings: View {
   private func remove() {
     guard !model.isBusy else { return }
     Task {
-      if await model.remove(provider: provider) {
-        settings.credentialsWillChange(for: provider)
-        settings.disable(provider)
+      if await model.remove(provider: provider, settings: settings) {
         dismiss()
       }
     }
@@ -530,12 +528,11 @@ private struct APIKeySettings: View {
     let activate = !replacing || settings.onlineProviders.contains(provider)
     saveTask = Task {
       defer { saveTask = nil }
-      guard await model.save(draft, provider: provider, modelID: choice?.id),
+      guard await model.save(draft, provider: provider, modelID: choice?.id, settings: settings),
         let connection = model.connection
       else {
         return
       }
-      settings.credentialsWillChange(for: provider)
       if activate { settings.enable(connection) }
       if let choice { settings.selectAPIModel(choice, for: connection) }
       key = ""

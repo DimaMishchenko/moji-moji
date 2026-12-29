@@ -3,7 +3,21 @@ import Testing
 
 @testable import MojiMoji
 
-struct EmojiSearchCredentialTests {
+final class EmojiSearchCredentialTests {
+  private let suite: String
+  private let defaults: UserDefaults
+  private let settings: AppSettings
+
+  init() throws {
+    let suite = "MojiMoji.Credentials.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    self.suite = suite
+    self.defaults = defaults
+    settings = AppSettings(defaults: defaults)
+  }
+
+  isolated deinit { defaults.removePersistentDomain(forName: suite) }
+
   @Test(arguments: [EmojiSearchProvider.openAI, .anthropic])
   func sharingIdentityRequiresASuccessfullySavedOrReadKey(
     provider: EmojiSearchProvider
@@ -14,7 +28,7 @@ struct EmojiSearchCredentialTests {
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
     #expect(model.connection == nil)
-    #expect(await model.save("  fixture-key\n", provider: provider))
+    #expect(await model.save("  fixture-key\n", provider: provider, settings: settings))
     let saved = try #require(model.connection)
     #expect(saved.provider == provider)
     #expect(saved == EmojiSearchConnection(apiKey: "fixture-key", provider: provider))
@@ -32,7 +46,7 @@ struct EmojiSearchCredentialTests {
     await reopened.refresh(provider: provider)
     #expect(reopened.hasSavedKey)
     #expect(reopened.connection == nil)
-    #expect(await reopened.remove(provider: provider))
+    #expect(await reopened.remove(provider: provider, settings: settings))
     #expect(reopened.connection == nil)
   }
 
@@ -63,7 +77,7 @@ struct EmojiSearchCredentialTests {
     let afterChange = remaining == .insufficientPermission ? nil : remaining
     #expect(await gate.block(for: previous) == afterChange)
     #expect(store.writeCount == 0)
-    #expect(await model.save("new-fixture", provider: .anthropic))
+    #expect(await model.save("new-fixture", provider: .anthropic, settings: settings))
     #expect(model.blocked == nil)
     #expect(await gate.block(for: previous) == nil)
     #expect(!model.requiresNewKey)
@@ -81,7 +95,7 @@ struct EmojiSearchCredentialTests {
     let model = EmojiSearchCredentialModel(credentials: store, validate: { _, _, _ in .verified })
     await model.refresh(provider: .openAI)
     #expect(model.connection != nil)
-    #expect(!(await model.save("replacement-key", provider: .openAI)))
+    #expect(!(await model.save("replacement-key", provider: .openAI, settings: settings)))
     #expect(model.connection == nil)
     await model.refresh(provider: .openAI)
     #expect(model.connection != nil)
@@ -95,15 +109,15 @@ struct EmojiSearchCredentialTests {
     let fixture = CredentialsFixture()
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
-    #expect(!(await model.save(" \n", provider: .openAI)))
-    #expect(!(await model.save("mock", provider: .chatGPT)))
+    #expect(!(await model.save(" \n", provider: .openAI, settings: settings)))
+    #expect(!(await model.save("mock", provider: .chatGPT, settings: settings)))
     #expect(fixture.values.isEmpty)
-    #expect(await model.save(" mock-luna \n", provider: .openAI))
+    #expect(await model.save(" mock-luna \n", provider: .openAI, settings: settings))
     #expect(fixture.values[.openAI] == "mock-luna")
-    #expect(await model.save("mock-anthropic", provider: .anthropic))
-    await model.remove(provider: .openAI)
+    #expect(await model.save("mock-anthropic", provider: .anthropic, settings: settings))
+    await model.remove(provider: .openAI, settings: settings)
     #expect(fixture.values == [.anthropic: "mock-anthropic"])
-    await model.remove(provider: .anthropic)
+    await model.remove(provider: .anthropic, settings: settings)
     #expect(fixture.values.isEmpty)
   }
 
@@ -111,14 +125,14 @@ struct EmojiSearchCredentialTests {
     let fixture = CredentialsFixture()
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
-    #expect(await model.save("mock-luna", provider: .openAI))
+    #expect(await model.save("mock-luna", provider: .openAI, settings: settings))
     fixture.readCount = 0
     fixture.writeCount = 0
     await model.refresh(provider: .chatGPT)
     #expect(!model.hasSavedKey)
     #expect(model.message == nil)
-    #expect(!(await model.save("mock", provider: .chatGPT)))
-    await model.remove(provider: .chatGPT)
+    #expect(!(await model.save("mock", provider: .chatGPT, settings: settings)))
+    await model.remove(provider: .chatGPT, settings: settings)
     #expect(fixture.readCount == 0)
     #expect(fixture.writeCount == 0)
     #expect(fixture.values[.openAI] == "mock-luna")
@@ -131,7 +145,7 @@ struct EmojiSearchCredentialTests {
     for (provider, key) in [
       (EmojiSearchProvider.openAI, "sk-ant-fixture"), (.anthropic, "sk-proj-fixture")
     ] {
-      #expect(!(await model.save(key, provider: provider)))
+      #expect(!(await model.save(key, provider: provider, settings: settings)))
       #expect(model.message != nil)
       #expect(model.message?.contains(key) == false)
       let api = EmojiAPIKeySearchProvider(
@@ -162,7 +176,7 @@ struct EmojiSearchCredentialTests {
     }
     await model.refresh(provider: .openAI)
     let original = try #require(model.connection)
-    #expect(!(await model.save("  unverified-fixture  ", provider: .openAI)))
+    #expect(!(await model.save("  unverified-fixture  ", provider: .openAI, settings: settings)))
     #expect(fixture.values[.openAI] == "working-fixture")
     #expect(model.connection == original)
     #expect(model.validationIssue == issue)
@@ -178,7 +192,7 @@ struct EmojiSearchCredentialTests {
       await withCheckedContinuation { waiting = $0 }
       return .verified
     }
-    let task = Task { await model.save("fixture", provider: .openAI) }
+    let task = Task { await model.save("fixture", provider: .openAI, settings: settings) }
     let deadline = ContinuousClock.now + .seconds(2)
     while waiting == nil && .now < deadline { await Task.yield() }
     task.cancel()
@@ -190,17 +204,79 @@ struct EmojiSearchCredentialTests {
     #expect(!model.hasSavedKey)
   }
 
+  @Test(arguments: [EmojiSearchProvider.openAI, .anthropic], [true, false])
+  func cancelledKeychainWriteCannotReportSuccessForActivation(
+    provider: EmojiSearchProvider, replacing: Bool
+  ) async throws {
+    let other: EmojiSearchProvider = provider == .openAI ? .anthropic : .openAI
+    let previous = try #require(EmojiSearchConnection(apiKey: "previous", provider: provider))
+    settings.enable(try #require(EmojiSearchConnection(apiKey: "unrelated", provider: other)))
+    if replacing { settings.enable(previous) }
+    let services = EmojiSearchServices()
+    let searches = services.models(settings: settings)
+    let gate = services.apiGate(for: provider)
+    let admission = try await gate.waitToDispatch(credential: "previous")
+    let fixture = CredentialsFixture()
+    if replacing { fixture.values[provider] = "previous" }
+    var store = fixture.store
+    store.write = { source, key in
+      fixture.values[source] = key
+      withUnsafeCurrentTask { $0?.cancel() }
+    }
+    let model = EmojiSearchCredentialModel(credentials: store, gate: gate) { _, _, _ in .verified }
+    await model.refreshConnection(provider, settings: settings)
+    let saving = Task { await model.save("fixture", provider: provider, settings: settings) }
+    #expect(!(await saving.value))
+    #expect(!model.isBusy && !model.isValidating)
+    #expect(fixture.values[provider] == "fixture")
+    await gate.record(EmojiSearchIssue(.rejectedCredential), admission: admission)
+    #expect(await gate.block(for: previous) == nil)
+    #expect(searches.filter { !$0.invalidated }.map(\.provider) == [other])
+    let reopened = AppSettings(defaults: defaults)
+    #expect(reopened.searchProviders(prefilled: false) == [other])
+    #expect(reopened.searchProviders(prefilled: true) == [other])
+    #expect(!(await model.refreshConnection(provider, settings: reopened)))
+    #expect(model.connection == EmojiSearchConnection(apiKey: "fixture", provider: provider))
+  }
+
+  @Test(arguments: [EmojiSearchProvider.openAI, .anthropic], [true, false])
+  func removingAKeyStopsOnlyItsSearchBeforeKeychainCanFail(
+    provider: EmojiSearchProvider, enabled: Bool
+  ) async throws {
+    let other: EmojiSearchProvider = provider == .openAI ? .anthropic : .openAI
+    settings.configureTestConnections(enabled ? [provider, other] : [other])
+    let searches = EmojiSearchServices().models(settings: settings)
+    let credentials = EmojiSearchCredentials(
+      read: { _ in "fixture-key" },
+      write: { [settings] source, key in
+        #expect(source == provider)
+        #expect(key == nil)
+        #expect(settings.onlineProviders == [other])
+        #expect(searches.filter { !$0.invalidated }.map(\.provider) == [other])
+        throw CredentialFixtureError.privateDetail
+      })
+    let model = EmojiSearchCredentialModel(credentials: credentials) { _, _, _ in .verified }
+    await model.refreshConnection(provider, settings: settings)
+    #expect(!(await model.remove(provider: provider, settings: settings)))
+    #expect(model.message != nil)
+    #expect(model.hasSavedKey)
+    let reopened = AppSettings(defaults: defaults)
+    #expect(reopened.searchProviders(prefilled: false) == [other])
+    #expect(reopened.searchProviders(prefilled: true) == [other])
+    #expect(!(await model.refreshConnection(provider, settings: reopened)))
+  }
+
   @Test func emptySavePreservesExistingKey() async {
     let fixture = CredentialsFixture()
     let model = EmojiSearchCredentialModel(
       credentials: fixture.store, validate: { _, _, _ in .verified })
-    #expect(await model.save("mock-luna", provider: .openAI))
-    #expect(!(await model.save(" \n", provider: .openAI)))
+    #expect(await model.save("mock-luna", provider: .openAI, settings: settings))
+    #expect(!(await model.save(" \n", provider: .openAI, settings: settings)))
     #expect(fixture.values[.openAI] == "mock-luna")
     #expect(model.hasSavedKey)
     await model.refresh(provider: .openAI)
     #expect(model.hasSavedKey)
-    await model.remove(provider: .openAI)
+    await model.remove(provider: .openAI, settings: settings)
     #expect(!model.hasSavedKey)
   }
 
@@ -213,11 +289,11 @@ struct EmojiSearchCredentialTests {
     await model.refresh(provider: .openAI)
     #expect(!model.hasSavedKey)
     #expect(model.readFailed)
-    #expect(!(await model.save("private-key", provider: .openAI)))
+    #expect(!(await model.save("private-key", provider: .openAI, settings: settings)))
     #expect(!model.hasSavedKey)
     #expect(model.readFailed)
     #expect(model.message?.contains("private") == false)
-    await model.remove(provider: .openAI)
+    await model.remove(provider: .openAI, settings: settings)
     #expect(model.message == "Couldn’t remove the saved key from Keychain.")
   }
 }

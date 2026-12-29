@@ -47,14 +47,15 @@ enum RichContentImport {
             attributes, _, _ in
             if let glyph = attributes[.adaptiveImageGlyph] as? NSAdaptiveImageGlyph {
               contents.append(.adaptiveGlyph(glyph))
-            } else if let attachment = attributes[.attachment] as? NSTextAttachment,
-              let bytes = attachment.fileWrapper?.regularFileContents ?? attachment.contents,
-              let source = CGImageSourceCreateWithData(bytes as CFData, nil),
-              let type = CGImageSourceGetType(source) as String?,
-              isValidImage(bytes, typeIdentifier: type)
-            {
-              let description =
-                attachment.fileWrapper?.preferredFilename ?? localized("Imported image")
+            } else if let attachment = attributes[.attachment] as? NSTextAttachment {
+              let wrapper = attachment.fileWrapper
+              guard wrapper?.isRegularFile != false,
+                let bytes = wrapper?.regularFileContents ?? attachment.contents,
+                let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+                let type = CGImageSourceGetType(source) as String?,
+                isValidImage(bytes, typeIdentifier: type)
+              else { return }
+              let description = wrapper?.preferredFilename ?? localized("Imported image")
               contents.append(.image(data: bytes, typeIdentifier: type, description: description))
             }
           }

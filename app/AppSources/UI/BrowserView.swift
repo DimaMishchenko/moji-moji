@@ -15,7 +15,7 @@ struct BrowserView: View {
   let expandedProviders: Set<EmojiSearchProvider>
   let onToggleExpansion: (EmojiSearchProvider) -> Void
   let followsSelection: Bool
-  let onSelectItemID: (String) -> Void
+  let onSelectItemID: (String?) -> Void
   let onSelectEmoji: (EmojiSelection, PickerSource) -> Void
   let onCopySelection: PickerCopyAction?
   let onCloudShown: (() -> Void)?
@@ -30,6 +30,7 @@ struct BrowserView: View {
   @Environment(\.colorScheme) private var colorScheme
   @State private var visibleSectionIDs: [String] = []
   @State private var activeCategoryID: String?
+  @State private var pendingDeletion: EmojiSelection?
   @State private var scrollPosition = ScrollPosition()
   @State private var scrolledAwayFromTop = false
   @State private var manuallyScrolled = false
@@ -52,6 +53,7 @@ struct BrowserView: View {
         for: .scrollContent
       )
       .scrollPosition($scrollPosition)
+      .id(isSearching)
       .onScrollGeometryChange(for: Bool.self) { geometry in
         geometry.contentOffset.y + geometry.contentInsets.top > 0.5
       } action: { _, scrolled in
@@ -66,7 +68,7 @@ struct BrowserView: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         VStack(spacing: 0) {
           footer
-          categoryBar(proxy: proxy)
+          categoryBar
             .padding(.horizontal, categoryPage == 1 ? 12 : 8)
             .frame(width: contentWidth, height: EmojiPickerMetrics.categoryBarHeight)
         }
@@ -77,16 +79,18 @@ struct BrowserView: View {
       }
       .onChange(of: categoryPage) { oldPage, newPage in
         let section = newPage > oldPage ? content.categories.first : content.categories.last
-        selectCategory(section, proxy: proxy)
+        selectCategory(section)
       }
-      .onChange(of: searchQuery) { _, newQuery in
+      .onChange(of: searchQuery) {
         manuallyScrolled = false
-        guard scrolledAwayFromTop, !newQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else { return }
-        scrollPosition.scrollTo(edge: .top)
+        guard isSearching else { return }
+        if activeCategoryID != nil || scrolledAwayFromTop { scrollPosition.scrollTo(edge: .top) }
+        activeCategoryID = nil
       }
       .onChange(of: scrollTarget) { previous, target in
         guard let target else { return }
+        if target.row.section == activeCategoryID, target.row.index == 0 { return }
+        activeCategoryID = nil
         if previous?.item == target.item {
           if !manuallyScrolled { reveal(target.row, using: proxy) }
           return
@@ -98,6 +102,19 @@ struct BrowserView: View {
       }
     }
     .frame(width: contentWidth, height: Self.preferredHeight)
+    .confirmationDialog(
+      localized("Delete saved items?"),
+      isPresented: Binding(
+        get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+      titleVisibility: .visible, presenting: pendingDeletion
+    ) { item in
+      Button(localized("Delete Item"), role: .destructive) { usageStore.deleteImported(item) }
+      Button(localized("Cancel"), role: .cancel) {}
+    } message: { _ in
+      Text(
+        localized(
+          "Removes the selected copies from Moji Moji, including favorites and recent history."))
+    }
   }
 
   private func reveal(_ row: MojiMojiNavigationLayout.RowID, using proxy: ScrollViewProxy) {
@@ -127,6 +144,12 @@ struct BrowserView: View {
 
   private var isSearching: Bool {
     !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  private var highlightedCategoryID: String? {
+    guard !isSearching else { return nil }
+    if !manuallyScrolled, let scrollTarget { return scrollTarget.row.section }
+    return visibleSectionIDs.first
   }
 
   private var animatedPlaceholder: String? {
@@ -179,7 +202,8 @@ struct BrowserView: View {
               onSelect: { selection in
                 onSelectEmoji(selection, content.source(for: selection, in: section))
               },
-              onCopy: copyAction(in: section), variantRequestID: $variantRequestID
+              onCopy: copyAction(in: section), onRequestDeletion: { pendingDeletion = $0 },
+              variantRequestID: $variantRequestID
             )
             .frame(width: contentWidth, height: EmojiPickerMetrics.selectionSize.height)
             .id(MojiMojiNavigationLayout.RowID(section: section.id, index: row))
@@ -238,30 +262,30 @@ struct BrowserView: View {
     }
   }
 
-  private func selectCategory(_ section: MojiMojiContent.Category?, proxy: ScrollViewProxy) {
+  private func selectCategory(_ section: MojiMojiContent.Category?) {
     guard let section else { return }
-    activeCategoryID = section.id
-    onSelectItemID(section.firstItemID ?? "")
-    Task { @MainActor in
-      await Task.yield()
-      withAnimation(reduceMotion ? nil : .snappy(duration: .ds.motion.quick)) {
-        if section.firstItemID == nil {
-          scrollPosition.scrollTo(edge: .top)
-        } else {
-          proxy.scrollTo(section.id, anchor: .top)
-        }
+    manuallyScrolled = false
+    activeCategoryID = section.firstItemID == nil ? nil : section.id
+    onSelectItemID(section.firstItemID)
+    withAnimation(reduceMotion || isSearching ? nil : .snappy(duration: .ds.motion.quick)) {
+      if let activeCategoryID {
+        scrollPosition.scrollTo(id: activeCategoryID, anchor: .top)
+      } else {
+        scrollPosition.scrollTo(edge: .top)
       }
     }
   }
 
-  private func categoryBar(proxy: ScrollViewProxy) -> some View {
-    HStack(spacing: .zero) {
+  private var categoryBar: some View {
+    let highlighted = highlightedCategoryID
+    return HStack(spacing: .zero) {
       if categoryPage == 1 {
         pageButton(forward: false)
       }
       ForEach(content.categories) { section in
+        let isSelected = highlighted == section.id
         Button {
-          selectCategory(section, proxy: proxy)
+          selectCategory(section)
         } label: {
           Group {
             if let image = catalog.categoryImages[section.id] {
@@ -276,10 +300,7 @@ struct BrowserView: View {
             height: EmojiPickerMetrics.categoryButtonSize
           )
           .background {
-            Circle()
-              .fill(
-                (activeCategoryID ?? visibleSectionIDs.first) == section.id
-                  ? Color.ds.textPrimary.opacity(0.12) : .clear)
+            Circle().fill(isSelected ? Color.ds.textPrimary.opacity(0.12) : .clear)
           }
           .frame(width: categoryPage == 1 ? 26 : nil)
           .frame(maxWidth: categoryPage == 0 ? .infinity : nil)
@@ -288,6 +309,7 @@ struct BrowserView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .help(section.title)
       }
       if categoryPage == 0 && !catalog.symbolSections.isEmpty {

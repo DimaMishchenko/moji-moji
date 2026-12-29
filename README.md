@@ -40,8 +40,12 @@ open moji-moji.xcworkspace
 ```
 
 Build the `MojiMoji` scheme. The project selects a local development certificate for stable
-Accessibility permissions. For a build without that identity, override `CODE_SIGN_IDENTITY=-`.
+Accessibility permissions. For Debug builds without that identity, override `CODE_SIGN_IDENTITY=-`.
 Ordinary development builds have no update feed and hide update controls.
+
+Run `scripts/release --rehearse` to test the installer locally. It verifies startup from the
+mounted DMG with a separate bundle identifier and checks the update feed with a disposable key.
+Only distribute the signed, notarized build from the [release workflow](app/Documentation/Releases.md).
 
 ## Check changes
 
@@ -52,10 +56,11 @@ Ordinary development builds have no update feed and hide update controls.
 - Test the `MojiMoji`, `AccessibilitySupport` and `DesignSystem` schemes in Xcode. The hosted app uses a temporary profile.
 
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
-`mktemp -d /tmp/moji-moji-XXXXXX`. Other prefixes can open your regular profile.
+`mktemp -d /tmp/moji-moji-XXXXXX`. Invalid verification paths stop the Debug launch.
 Use `--verification-query green` for a synthetic search or `--verification-open-settings`.
 Repeat with `--verification-no-native` to check the CharacterPicker fallback.
-Isolated launches skip shortcut registration and login setup. The clipboard and system permissions remain shared.
+Isolated launches skip login setup and shortcut registration by default. Pass `--verification-shortcut`
+to test insertion with the real shortcut. The clipboard and system permissions remain shared.
 
 For insertion changes, inspect the actual text or glyph in a disposable document. Repeat after a focus
 change or a new copy. Check for duplicate pastes and verify that the latest clipboard contents survive.

@@ -37,3 +37,4 @@
 | Add stickers | Settings → Stickers → Add Images |
 | Import from the clipboard | Settings → Stickers or Genmoji → Import from Clipboard |
 | Rename or delete saved items | Settings → Stickers or Genmoji → right-click an item |
+| Delete a saved item from the picker | Right-click a sticker or Genmoji → Delete… → Delete Item |

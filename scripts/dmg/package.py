@@ -1,7 +1,8 @@
+import argparse
+import plistlib
 import re
 import stat
 import subprocess
-import sys
 from pathlib import Path
 
 APP = "Moji Moji.app"
@@ -57,18 +58,33 @@ def verify_contents(target, volume, artwork, icon):
     subprocess.run(["codesign", "--verify", "--deep", "--strict", target / APP], check=True)
 
 
-def verify_image(dmg, volume, artwork, icon):
+def verify_launch(app):
+    contents = app / "Contents"
+    info = plistlib.loads((contents / "Info.plist").read_bytes())
+    if info["CFBundleIdentifier"] != "com.dimasike.mojimoji.rehearsal":
+        raise SystemExit("Only launch the rehearsal bundle during packaging.")
+    identifier = subprocess.check_output(
+        [contents / "MacOS/MojiMoji", "--verify-launch"], text=True, timeout=30
+    ).strip()
+    if identifier != info["CFBundleIdentifier"]:
+        raise SystemExit("The mounted rehearsal did not reach app startup.")
+    print("Verified launch of the mounted rehearsal app.")
+
+
+def verify_image(dmg, volume, artwork, icon, *, launch=False):
     target = dmg.parent / "mounted"
     target.mkdir()
     subprocess.run(["diskutil", "image", "attach", "--readOnly", "--nobrowse",
                     "--mountPoint", target, dmg], check=True)
     try:
         verify_contents(target, volume, artwork, icon)
+        if launch:
+            verify_launch(target / APP)
     finally:
         subprocess.run(["diskutil", "eject", target], check=True)
 
 
-def package(version, app, artwork, dmg):
+def package(version, app, artwork, dmg, *, launch):
     from dmgbuild import build_dmg
 
     volume = f"Moji Moji {version}"
@@ -85,9 +101,16 @@ def package(version, app, artwork, dmg):
         "icon_size": ICON_SIZE,
         "text_size": 14,
     }, lookForHiDPI=False)
-    verify_image(dmg, volume, artwork, icon)
+    verify_image(dmg, volume, artwork, icon, launch=launch)
     print(f"Verified the Finder window, icons and background for {volume}.")
 
 
 if __name__ == "__main__":
-    package(sys.argv[1], *map(Path, sys.argv[2:]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("version")
+    parser.add_argument("app", type=Path)
+    parser.add_argument("artwork", type=Path)
+    parser.add_argument("dmg", type=Path)
+    parser.add_argument("--verify-launch", action="store_true")
+    args = parser.parse_args()
+    package(args.version, args.app, args.artwork, args.dmg, launch=args.verify_launch)

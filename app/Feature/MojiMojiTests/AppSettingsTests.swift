@@ -5,6 +5,41 @@ import Testing
 @testable import MojiMoji
 
 struct AppSettingsTests {
+  @Test func aProfileHasOneOwnerUntilItIsClosed() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let first = root.appending(path: "first")
+    let second = root.appending(path: "second")
+    let owner = try #require(try AppIdentity.lockProfile(at: first))
+    let other = try #require(try AppIdentity.lockProfile(at: second))
+    #expect(try AppIdentity.lockProfile(at: first) == nil)
+    try owner.close()
+    let reopened = try #require(try AppIdentity.lockProfile(at: first))
+    #expect(try AppIdentity.lockProfile(at: second) == nil)
+    try reopened.close()
+    try other.close()
+  }
+
+  #if DEBUG
+    @Test func verificationRequiresAnExistingIsolatedDirectory() throws {
+      let flag = "--verification-directory"
+      let directory = URL(fileURLWithPath: "/tmp/moji-moji-\(UUID().uuidString)")
+      let file = directory.appending(path: "moji-moji-file")
+      let child = directory.appending(path: "moji-moji-child")
+      #expect(AppIdentity.verificationDirectory(in: [flag]) == nil)
+      #expect(AppIdentity.verificationDirectory(in: [flag, "/tmp"]) == nil)
+      #expect(AppIdentity.verificationDirectory(in: [flag, directory.path]) == nil)
+      try FileManager.default.createDirectory(at: child, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: directory) }
+      try Data().write(to: file)
+      #expect(AppIdentity.verificationDirectory(in: [flag, file.path]) == nil)
+      #expect(AppIdentity.verificationDirectory(in: [flag, child.path]) == nil)
+      #expect(
+        AppIdentity.verificationDirectory(in: [flag, directory.path])?.path
+          == directory.resolvingSymlinksInPath().path)
+    }
+  #endif
+
   @Test func settingsCredentialsAndLibraryUseTheAppIdentity() throws {
     let identifier = "com.dimasike.mojimoji"
     #expect(Bundle.main.bundleIdentifier == identifier)
@@ -132,7 +167,14 @@ struct AppSettingsTests {
       let returning = reopen()
       returning.onboarding.step = .diagnostics
       #expect(!returning.diagnosticsSetupSelection)
-      returning.onboarding.finish()
+      #expect(!returning.usageSetupSelection)
+      returning.onboarding.step = .cloud
+      let resumed = reopen()
+      resumed.onboarding.step = .diagnostics
+      #expect(!resumed.diagnosticsSetupSelection)
+      #expect(!resumed.usageSetupSelection)
+      #expect(resumed.reporting == ReportingConsent())
+      resumed.onboarding.finish()
       let completed = reopen()
       completed.beginOnboardingReplay()
       completed.onboarding.step = .diagnostics

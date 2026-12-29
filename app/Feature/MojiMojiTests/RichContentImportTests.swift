@@ -201,6 +201,38 @@ import Testing
     #expect(preservedGlyph.imageContent == glyph.imageContent)
   }
 
+  @Test func rtfdImportSkipsDirectoryAttachmentsAndKeepsSiblingImages() throws {
+    _ = NSApplication.shared
+    let directory = FileWrapper(directoryWithFileWrappers: [
+      "notes.txt": FileWrapper(regularFileWithContents: Data("notes".utf8))
+    ])
+    directory.preferredFilename = "Folder"
+    let text = NSMutableAttributedString(attachment: NSTextAttachment(fileWrapper: directory))
+    let image = try #require(
+      Data(base64Encoded: "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"))
+    text.append(
+      NSAttributedString(attachment: NSTextAttachment(data: image, ofType: "com.compuserve.gif")))
+    let bytes = try text.data(
+      from: NSRange(location: 0, length: text.length),
+      documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
+    let decoded = try NSAttributedString(
+      data: bytes, options: [.documentType: NSAttributedString.DocumentType.rtfd],
+      documentAttributes: nil)
+    try #require(decoded.length > 0)
+    let first = decoded.attribute(.attachment, at: 0, effectiveRange: nil) as? NSTextAttachment
+    try #require(first?.fileWrapper?.isDirectory == true)
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    try #require(board.setData(bytes, forType: .rtfd))
+    let imported = try RichContentImport.read(from: board)
+    #expect(imported.count == 1)
+    guard case .image(let restored, _, _) = imported.first else {
+      Issue.record("Expected an image after the folder")
+      return
+    }
+    #expect(restored == image)
+  }
+
   @Test func rtfdImportRetainsOrdinaryAttachmentAlongsideGlyphWithoutDocumentText() throws {
     _ = NSApplication.shared
     let image = try #require(
@@ -282,7 +314,8 @@ private func copySession(_ board: NSPasteboard) -> TextPasteController.Session {
   TextPasteController.Session(
     dependencies: .init(
       pasteboard: board, write: { $0.writeObjects($1) },
-      postPaste: { _ in
+      pasteKey: { nil },
+      postPaste: { _, _ in
         Issue.record("Copy must not post events")
         return false
       },

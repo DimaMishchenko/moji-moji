@@ -66,7 +66,7 @@ actor ChatGPTPlan {
       connections[id, default: Connection()].revision = UUID()
       connections[id]?.models = []
       if let kind = connections[id]?.blocked?.kind,
-        kind == .planConfiguration || kind == .modelUnavailable
+        kind == .planConfiguration || kind == .modelUnavailable || kind == .planRestricted
       {
         connections[id]?.blocked = nil
       }

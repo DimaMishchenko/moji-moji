@@ -284,8 +284,11 @@ final class EmojiUsageStore {
     normalizeAndPersist()
   }
 
-  func suggestions(limit: Int = Constants.suggestionsLimit) -> [EmojiUsageEntry] {
-    records.filter { isAvailable($0.selection) }.prefix(max(0, limit))
+  func suggestions(
+    limit: Int = Constants.suggestionsLimit, allowsRichContent: Bool = true
+  ) -> [EmojiUsageEntry] {
+    records.filter { (allowsRichContent || $0.selection.asset == nil) && isAvailable($0.selection) }
+      .prefix(max(0, limit))
       .map(EmojiUsageEntry.init(record:))
   }
 

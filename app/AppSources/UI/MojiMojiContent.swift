@@ -26,6 +26,7 @@ final class MojiMojiContent {
   let sections: [Section]
   let categories: [Category]
   private(set) var isPreparing = false
+  private(set) var providersToRequest: Set<EmojiSearchProvider> = []
   private var completedDictionary: EmojiDictionary?
 
   private(set) lazy var navigationLayout = MojiMojiNavigationLayout(
@@ -87,8 +88,11 @@ final class MojiMojiContent {
     providerResults: [EmojiSearchProviderResult] = []
   ) {
     let catalog = searchStore.catalog
+    let recents =
+      page == 0 ? usageStore.suggestions(allowsRichContent: allowsRichContent).map(\.selection) : []
     categories = Self.categories(
-      catalog: catalog, usageStore: usageStore, page: page, allowsRichContent: allowsRichContent)
+      catalog: catalog, usageStore: usageStore, page: page, allowsRichContent: allowsRichContent,
+      firstRecent: recents.first)
     guard let query = EmojiSearchQuery.normalized(query) else {
       sections = []
       return
@@ -99,6 +103,7 @@ final class MojiMojiContent {
       if response.isComplete { completedDictionary = searchStore.dictionary }
       let hits = response.matches
       let literal = hits.first?.kind == "emoji"
+      if !isPreparing && !literal { providersToRequest = enabledSearchProviders }
       let hasWholeMatch = hits.contains { $0.via == nil }
 
       func item(
@@ -173,7 +178,6 @@ final class MojiMojiContent {
     }
     var sections: [Section] = []
     func append(_ id: String, _ title: String, _ selections: [EmojiSelection]) {
-      let selections = selections.filter { allowsRichContent || $0.asset == nil }
       guard !selections.isEmpty else { return }
       sections.append(
         Section(
@@ -184,10 +188,10 @@ final class MojiMojiContent {
               accessibilityLabel: catalog.name(for: selection))
           }))
     }
-    append("favorites", localized("Favorites"), usageStore.favorites)
     append(
-      "recent", localized(.pickerRecentSectionTitle),
-      usageStore.suggestions().map(\.selection))
+      "favorites", localized("Favorites"),
+      usageStore.favorites.filter { allowsRichContent || $0.asset == nil })
+    append("recent", localized(.pickerRecentSectionTitle), recents)
     let imports = allowsRichContent ? usageStore.availableImports : []
     append(
       "imported", localized("Stickers"),
@@ -222,7 +226,8 @@ final class MojiMojiContent {
   }
 
   private static func categories(
-    catalog: EmojiBrowserCatalog, usageStore: EmojiUsageStore, page: Int, allowsRichContent: Bool
+    catalog: EmojiBrowserCatalog, usageStore: EmojiUsageStore, page: Int, allowsRichContent: Bool,
+    firstRecent: EmojiSelection?
   ) -> [Category] {
     let catalogCategories = (page == 1 ? catalog.symbolSections : catalog.sections)
       .map {
@@ -234,8 +239,6 @@ final class MojiMojiContent {
     let imported = allowsRichContent ? usageStore.availableImports : []
     let stickers = imported.first { !usageStore.isGenmoji($0) }
     let genmoji = imported.first(where: usageStore.isGenmoji)
-    let recent = usageStore.suggestions().first { allowsRichContent || $0.selection.asset == nil }?
-      .selection
     var categories: [Category] = []
     if allowsRichContent {
       categories.append(
@@ -250,7 +253,7 @@ final class MojiMojiContent {
     categories.append(
       Category(
         id: "recent", title: localized(.pickerRecentSectionTitle),
-        symbolName: "clock", firstItemID: recent.map { "recent:\($0.id)" }))
+        symbolName: "clock", firstItemID: firstRecent.map { "recent:\($0.id)" }))
     return categories + catalogCategories
   }
 }

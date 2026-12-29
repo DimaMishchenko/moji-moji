@@ -222,7 +222,9 @@ final class EmojiSearchCredentialModel {
   }
 
   @discardableResult
-  func save(_ key: String, provider: EmojiSearchProvider, modelID: String? = nil) async -> Bool {
+  func save(
+    _ key: String, provider: EmojiSearchProvider, modelID: String? = nil, settings: AppSettings
+  ) async -> Bool {
     let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !isBusy, !readFailed, provider.usesAPIKey, !key.isEmpty, !Task.isCancelled else {
       return false
@@ -266,6 +268,11 @@ final class EmojiSearchCredentialModel {
       hasSavedKey = true
       connection = saved
       clearDraftModels()
+      settings.credentialsWillChange(for: provider)
+      guard !Task.isCancelled else {
+        settings.disable(provider, userInitiated: false)
+        return false
+      }
       return true
     } catch {
       message = localized("Couldn’t save the key in Keychain.")
@@ -321,13 +328,15 @@ final class EmojiSearchCredentialModel {
   }
 
   @discardableResult
-  func remove(provider: EmojiSearchProvider) async -> Bool {
+  func remove(provider: EmojiSearchProvider, settings: AppSettings) async -> Bool {
     guard !isBusy, provider.usesAPIKey else { return false }
     isBusy = true
     defer { isBusy = false }
+    settings.disable(provider)
     do {
       try await credentials.write(provider, nil)
       await gate.credentialsDidChange()
+      settings.credentialsWillChange(for: provider)
       blocked = nil
       hasSavedKey = false
       connection = nil

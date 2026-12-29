@@ -240,6 +240,39 @@ struct ChatGPTInferenceTests {
     #expect(await plan.recovery(for: other.id) == nil)
   }
 
+  @Test func reloadingModelsCanRecoverFromARestrictedPlanWithoutRetryingSearches() async throws {
+    let fixture = try ChatGPTFixture()
+    let accounts = fixture.store()
+    let account = try await accounts.signIn(id: nil)
+    let loads = Mutex(0)
+    let plan = ChatGPTPlan(
+      accounts: accounts,
+      load: { request in
+        let attempt = loads.withLock {
+          $0 += 1
+          return $0
+        }
+        if attempt == 1 { return try OnlineHTTPFixture.response(request, nil, status: 403) }
+        return try fixture.load(request)
+      },
+      stream: { _ in
+        Issue.record("A model refresh must not send a search")
+        throw CancellationError()
+      }, mapping: { try EmojiCatalogMapping.test })
+    for _ in 0..<2 {
+      do {
+        _ = try await plan.matches(query: "fruit", locale: "en", accountID: account.id, model: nil)
+        Issue.record("Search must remain paused until access is checked again")
+      } catch let issue as EmojiSearchIssue {
+        #expect(issue.kind == .planRestricted)
+      }
+    }
+    #expect(loads.withLock { $0 } == 1)
+    let models = try await plan.models(for: account.id, reload: true)
+    #expect(models.map(\.id) == ["fixture-fast", "fixture-balanced"])
+    #expect(loads.withLock { $0 } == 2)
+  }
+
   @Test func malformedModelCatalogAndMissingGrantCannotTriggerInference() async throws {
     let fixture = try ChatGPTFixture()
     let store = fixture.store()
