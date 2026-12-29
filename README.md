@@ -55,6 +55,13 @@ Only distribute the signed, notarized build from the [release workflow](app/Docu
 - `scripts/check-emoji-data` verifies the imported data against pinned Unicode and CLDR sources.
 - Test the `MojiMoji`, `AccessibilitySupport` and `DesignSystem` schemes in Xcode. The hosted app uses a temporary profile.
 
+[Update Unicode emoji data](.github/workflows/unicode.yml) checks stable Emoji and CLDR JSON
+releases each Monday at 06:17 UTC or on manual dispatch from `main`. It refreshes one PR on
+`automation/unicode` and leaves manual commits alone. Ubuntu builds and validates the data
+and Swift resources. If that fails, the workflow leaves a draft with a link to the run.
+Mac CI on the PR compares Swift and JavaScript searches. GitHub may ask a maintainer to
+approve that run. Review translations, editorial coverage, licenses and checks before merging.
+
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
 `mktemp -d /tmp/moji-moji-XXXXXX`. Invalid verification paths stop the Debug launch.
 Use `--verification-query green` for a synthetic search or `--verification-open-settings`.

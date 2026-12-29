@@ -1,8 +1,17 @@
 import EmojiDictionary
 import EmojiDictionaryDescriptions
+import Foundation
 import Testing
 
 @Test func nativeResources() throws {
+  struct Release: Decodable {
+    let emoji: String
+    let entries: Int
+    let bases: Int
+  }
+  let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+  let manifest = source.appendingPathComponent("../../data/releases.json")
+  let release = try JSONDecoder().decode(Release.self, from: Data(contentsOf: manifest))
   let languages = [
     "ar", "bn", "cs", "de", "en", "es", "fil", "fr", "hi", "id", "it",
     "ja", "ko", "nl", "pl", "pt", "ru", "th", "tr", "uk", "vi", "zh"
@@ -10,13 +19,13 @@ import Testing
   #expect(EmojiDictionary.availableLanguages == languages)
   for tag in languages {
     let dictionary = try EmojiDictionary(locale: tag)
-    #expect(dictionary.count == 3972)
+    #expect(dictionary.count == release.entries)
     let entries = dictionary.entries
     #expect(entries.count == dictionary.count)
     #expect(entries.first?.emoji == "😀")
-    #expect(entries.filter { $0.emoji == $0.base }.count == 1932)
+    #expect(entries.filter { $0.emoji == $0.base }.count == release.bases)
     #expect(entries.allSatisfy { dictionary.lookup($0.emoji) == $0 })
-    #expect(dictionary.unicodeVersion == "18.0")
+    #expect(dictionary.unicodeVersion == release.emoji)
     #expect(dictionary.locale == tag)
     let otter = try #require(dictionary.lookup("🦦"))
     #expect(dictionary.search(otter.name).first?.emoji == "🦦")

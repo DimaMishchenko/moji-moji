@@ -47,8 +47,25 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: jdx/mise-action@v5
+        with:
+          cache: false
+          minimum_release_age: 0s
+          install_args: tuist@latest
       - run: scripts/ci-tuist
       - run: scripts/check
+      - uses: actions/setup-node@v7
+        if: github.head_ref == 'automation/unicode'
+        with:
+          node-version: 'lts/*'
+          check-latest: true
+          package-manager-cache: false
+      - name: Compare Swift and JavaScript searches for the Unicode update
+        if: github.head_ref == 'automation/unicode'
+        working-directory: dictionary
+        run: |
+          npm run build
+          node tests/parity.mjs
       - run: |
           tuist generate --no-open
           git diff --exit-code -- .package.resolved
@@ -80,6 +97,8 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - run: scripts/ci-prepare-signing
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Verify the DMG and update feed with a disposable key
         run: scripts/release --verify-archive --bump "$BUMP"
       - name: Confirm the release commit before sending symbols
@@ -94,5 +113,6 @@ jobs:
           github.workflow_ref == 'DimaMishchenko/moji-moji/.github/workflows/release.yml@refs/heads/main' &&
           runner.environment == 'github-hosted'
         env:
+          GH_TOKEN: ${{ github.token }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: python3 -I scripts/ci-symbols.py

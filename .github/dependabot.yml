@@ -9,3 +9,21 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: daily
+    groups:
+      website:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directory: /scripts/dmg
+    schedule:
+      interval: daily
+    groups:
+      installer:
+        patterns: ['*']
+  - package-ecosystem: cargo
+    directory: /dictionary/tools/ift
+    schedule:
+      interval: daily

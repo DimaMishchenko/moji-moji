@@ -8,8 +8,6 @@ import tempfile
 from pathlib import Path
 
 
-CLI = "https://github.com/getsentry/sentry-cli/releases/download/3.8.4/sentry-cli-Darwin-arm64"
-SHA256 = "fb14923cff95ee5192459e56169b1278bcea575817702b549d3f9c34c25e09f4"
 ORG = "dimasike"
 
 
@@ -49,9 +47,11 @@ def symbols(archive):
 def upload(files, token):
     with tempfile.TemporaryDirectory() as directory:
         cli = Path(directory) / "sentry-cli"
-        subprocess.run(["curl", "--fail", "--location", "--retry", "3", "--proto", "=https",
-                        "--proto-redir", "=https", CLI, "-o", cli], check=True)
-        if hashlib.sha256(cli.read_bytes()).hexdigest() != SHA256:
+        release = json.loads(subprocess.check_output(["gh", "api", "repos/getsentry/sentry-cli/releases/latest"]))
+        asset, = [item for item in release["assets"] if item["name"] == "sentry-cli-Darwin-arm64"]
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "--proto", "=https", "--proto-redir", "=https",
+                        asset["browser_download_url"], "-o", cli], check=True)
+        if "sha256:" + hashlib.sha256(cli.read_bytes()).hexdigest() != asset["digest"]:
             raise SystemExit("Unexpected Sentry CLI checksum.")
         cli.chmod(0o700)
         for file in files:

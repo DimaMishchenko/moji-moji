@@ -29,7 +29,8 @@
     "build": "node tools/build.mjs",
     "build-swift": "node tools/swift-pack.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm run build && npm test && node tools/swift-pack.mjs --check && node tests/package.mjs",
+    "check": "npm run build && npm run check-packs",
+    "check-packs": "npm test && node tools/swift-pack.mjs --check && node tests/package.mjs",
     "check-swift": "swift test -c release && node tests/parity.mjs",
     "prepack": "npm run build",
     "search": "node tools/search.mjs"

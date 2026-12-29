@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync 
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
-import { catalog, editorialKinds, glyphs, inheritance, languages, locales, readEntries, rows, split } from "./entries.mjs"
+import { catalog, editorialKinds, glyphs, inheritance, languages, locales, readEntries, release, rows, split } from "./entries.mjs"
 import { wordIndex } from "./relevance.mjs"
 import { notices } from "./bundle.mjs"
 import { family as familyKey, normalized, profiles } from "./family.mjs"
@@ -674,7 +674,7 @@ function byLanguage(locale) {
   const indexed = exactPostings()
   const [singleWords, expressions] = descriptors[locale]
   const pack = {
-    format: packFormat, regional, kinds, unicode: "18.0", locale, groups, entries, codes, emoticons, symbols, keycaps,
+    format: packFormat, regional, kinds, unicode: release.emoji, locale, groups, entries, codes, emoticons, symbols, keycaps,
     aliases, explicit, completions: completions(indexed, entries, kinds),
     context: unique(hanForm(spelling(context[locale][0]), han).split(" ")),
     tones: toneWords, fillers: [...stop], negators, negativeSpellings,

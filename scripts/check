@@ -11,6 +11,7 @@ swift format lint --strict -r -p Workspace.swift app scripts/dmg/Background.swif
   dictionary/{Package.swift,Sources,tests}
 python3 -B -m unittest discover -s benchmark
 python3 -B -m unittest discover -s scripts
+python3 -B -m unittest discover -s dictionary/tools
 
 cd dictionary
 if [[ ${1:-} == --full ]]; then

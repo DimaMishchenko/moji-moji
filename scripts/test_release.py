@@ -290,6 +290,13 @@ class DiagnosticReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Moji Moji"):
                 symbols["symbols"](root)
 
+    def cli_release(self, data):
+        return json.dumps({"assets": [{
+            "name": "sentry-cli-Darwin-arm64",
+            "browser_download_url": "https://example.org/sentry-cli",
+            "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+        }]})
+
     def test_cli_is_hash_checked_before_it_runs(self):
         def fake_run(command, **kwargs):
             if command[0] == "curl":
@@ -297,7 +304,8 @@ class DiagnosticReleaseTests(unittest.TestCase):
 
         upload = symbols["upload"]
         files = [Path("/fixture/MojiMoji"), Path("/fixture/AccessibilitySupport")]
-        with patch("subprocess.run", side_effect=fake_run) as invoke, \
+        with patch("subprocess.check_output", return_value=self.cli_release(b"different")), \
+                patch("subprocess.run", side_effect=fake_run) as invoke, \
                 self.assertRaisesRegex(SystemExit, "checksum"):
             upload(files, "fake")
         self.assertEqual(invoke.call_count, 1)
@@ -314,8 +322,8 @@ class DiagnosticReleaseTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, code, stdout, "sensitive")
 
         upload = symbols["upload"]
-        with patch.dict(upload.__globals__, SHA256=hashlib.sha256(b"fixture").hexdigest(),
-                        binary_uuid=lambda file: self.uuid if file == files[0] else self.uuid.replace("1", "2")), \
+        with patch("subprocess.check_output", return_value=self.cli_release(b"fixture")), \
+                patch.dict(upload.__globals__, binary_uuid=lambda file: self.uuid if file == files[0] else self.uuid.replace("1", "2")), \
                 patch("subprocess.run", side_effect=fake_run) as invoke:
             upload(files, "fake")
         self.assertEqual(invoke.call_count, 3)

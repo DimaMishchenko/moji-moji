@@ -8,8 +8,10 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache"
 LOCK = ROOT / "data" / "sources.json"
-EMOJI = "18.0.0"
-CLDR = "49.0.0"
+RELEASES = ROOT / "data" / "releases.json"
+RELEASE = json.loads(RELEASES.read_bytes())
+EMOJI = RELEASE["emoji"] + ".0"
+CLDR = RELEASE["cldr"]
 LOCALES = {
     "en": ["en-001", "en-GB", "en-IN", "en-AU"],
     "es": ["es-419", "es-MX"],
@@ -42,10 +44,10 @@ def sections(tag):
         yield "annotations-derived", "annotationsDerived"
 
 
-def sources():
-    base = f"https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/{CLDR}"
-    yield "emoji-test.txt", f"https://unicode.org/Public/{EMOJI}/emoji/emoji-test.txt"
-    yield "Unihan.zip", f"https://unicode.org/Public/{EMOJI}/ucd/Unihan.zip"
+def sources(emoji, cldr):
+    base = f"https://raw.githubusercontent.com/unicode-org/cldr-json/refs/tags/{cldr}"
+    yield "emoji-test.txt", f"https://unicode.org/Public/{emoji}/emoji/emoji-test.txt"
+    yield "Unihan.zip", f"https://unicode.org/Public/{emoji}/ucd/Unihan.zip"
     yield "Unicode-Data.txt", "https://www.unicode.org/license.txt"
     yield "Unicode-LICENSE.txt", f"{base}/LICENSE"
     yield "parentLocales.json", f"{base}/cldr-json/cldr-core/supplemental/parentLocales.json"
@@ -73,7 +75,7 @@ def download(source, lock, refresh):
     else:
         data = path.read_bytes()
     record = {"url": url, "sha256": hashlib.sha256(data).hexdigest()}
-    if not refresh and prior and record != prior:
+    if prior and prior["url"] == url and record != prior:
         raise ValueError(f"{name} does not match the recorded release")
     if not data or data.startswith(b"version https://git-lfs."):
         raise ValueError(f"{name} did not return the source data")
@@ -86,20 +88,26 @@ def download(source, lock, refresh):
     return name, record
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--lock", action="store_true")
-    args = parser.parse_args()
+def fetch(emoji, cldr, refresh):
     CACHE.mkdir(exist_ok=True)
     lock = json.loads(LOCK.read_bytes()) if LOCK.exists() else {}
-    if not args.lock and dict(sources()) != {k: v["url"] for k, v in lock.items()}:
+    inputs = list(sources(emoji, cldr))
+    if not refresh and dict(inputs) != {k: v["url"] for k, v in lock.items()}:
         raise ValueError("Check the configured sources against the manifest")
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
-        records = dict(pool.map(lambda item: download(item, lock, args.lock), sources()))
-    if args.lock:
-        LOCK.write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")
+        records = dict(pool.map(lambda item: download(item, lock, refresh), inputs))
     print(f"{len(records)} project inputs ready")
+    return records
+
+
+def write_lock(records):
+    LOCK.write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lock", action="store_true")
+    args = parser.parse_args()
+    records = fetch(EMOJI, CLDR, args.lock)
+    if args.lock:
+        write_lock(records)
