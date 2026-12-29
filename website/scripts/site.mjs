@@ -57,7 +57,8 @@ let kaomojiPack
 export function localize(lang) {
   const strings = content(`locales/${lang}.json`)
   const faces = new KaomojiDictionary(kaomojiPack ??= loadKaomojiPack(), lang)
-  strings.kaomojiBody = strings.kaomojiBody.replace("{count}", faces.entries.length.toLocaleString(lang))
+  const faceCount = Math.floor(faces.entries.length / 1_000) * 1_000
+  strings.kaomojiTitle = strings.kaomojiTitle.replace("{count}", faceCount.toLocaleString(lang))
   const names = new Intl.DisplayNames(lang, { type: "language" })
   const supported = dictionaryCodes.map(code => names.of(code)).sort(new Intl.Collator(lang).compare)
   strings.questions.push([strings.languageQuestion, new Intl.ListFormat(lang).format(supported)])

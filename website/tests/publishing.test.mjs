@@ -31,6 +31,7 @@ test("the launch article includes a real local example and the measured comparis
 
 test("all locale sources match the product and have three offline matches for each phrase", () => {
   const pack = loadKaomojiPack()
+  const faceCount = pack.faces.length - pack.faces.length % 1_000
   const emoji = new Set(load("en").entries.map(entry => entry.emoji))
   const shape = Object.keys(localize("en").strings).sort()
   const supported = readdirSync(new URL("../locales", import.meta.url)).map(file => file.slice(0, -5))
@@ -45,7 +46,7 @@ test("all locale sources match the product and have three offline matches for ea
     assert.equal(t.questions.at(-2)[0], t.languageQuestion)
     assert.equal(t.questions.at(-1)[0], t.kaomojiQuestion)
     assert.ok(t.questions.at(-1)[1].includes(pack.catalogSymbol), lang)
-    assert.ok(t.kaomojiBody.includes(pack.faces.length.toLocaleString(lang)), lang)
+    assert.ok(t.kaomojiTitle.includes(faceCount.toLocaleString(lang)), lang)
     assert.deepEqual(faceExamples.map(item => item.query), t.kaomojiQueries, lang)
     assert.equal(faceExamples.length, 3, lang)
     assert.equal(new Set(faceExamples.map(item => item.text)).size, 3, lang)
@@ -133,7 +134,8 @@ test("all published pages, language links, anchors, structured data and feeds ag
           query: row.querySelector("dt bdi").textContent, emoji: row.querySelector("dd span").textContent,
           text: row.querySelector('dd bdi[dir="ltr"]').textContent, name: row.querySelector("dd bdi").getAttribute("aria-label")
         })),
-        features: all(".gallery article > p").map(feature => feature.textContent),
+        kaomojiBody: doc.querySelector(".kaomoji > p")?.textContent,
+        features: all(".gallery .kaomoji > h3, .gallery article:not(.kaomoji) > p").map(feature => feature.textContent),
         navigation: all(".full-nav a").map(link => link.getAttribute("href").split("#")[1]),
         faqLinks: all(".questions a").length,
         documents: all(".foot a[data-document]").map(a => [a.dataset.document, a.getAttribute("href"), a.hreflang, a.textContent]),
@@ -200,7 +202,8 @@ test("all published pages, language links, anchors, structured data and feeds ag
       assert.deepEqual(page.terms, Array(3).fill(searches[0].query), lang)
       assert.deepEqual(page.formats, inputExamples.map(({ query, emoji }) => [query, emoji]), lang)
       assert.deepEqual(page.faceExamples, faceExamples, lang)
-      assert.deepEqual(page.features, [strings.kaomojiBody, strings.selectionBody, strings.formatsBody, strings.tonesBody,
+      assert.equal(page.kaomojiBody, strings.kaomojiBody, lang)
+      assert.deepEqual(page.features, [strings.kaomojiTitle, strings.selectionBody, strings.formatsBody, strings.tonesBody,
         strings.stickersBody, strings.collectionBody, strings.imageBody])
       assert.equal(schema.mainEntity.license, absolute("licenses/"))
       assert.equal(schema.mainEntity.downloadUrl, download)

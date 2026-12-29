@@ -31,9 +31,9 @@
     { "query": "get well soon", "reply": "Feel better soon", "apple": [] }
   ],
   "typo": "brithday",
-  "moreTitle": "More than emoji.",
-  "kaomojiTitle": "Kaomoji & ASCII faces.",
-  "kaomojiBody": "Search {count} text faces by mood or gesture. Matching emoji come first.",
+  "moreTitle": "Not just emoji.",
+  "kaomojiTitle": "Search {count}+ kaomoji.",
+  "kaomojiBody": "Find a shrug, a hug or a classic ASCII smiley.",
   "kaomojiQueries": ["idk", "hug", "cry"],
   "formatsTitle": "Typos welcome.",
   "formatsBody": "Find emoji with a misspelling, a shortcode or a Unicode code point.",

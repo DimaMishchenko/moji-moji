@@ -1325,7 +1325,7 @@ html:has(.reader[open]) { overflow: hidden }
   .arrows { gap: 7px }
   .arrows button { width: 36px; height: 36px }
   .gallery article { min-height: 438px; padding: 28px 25px; width: min(84vw,428px) }
-  .gallery h3 { font-size: clamp(1.52rem,7vw,1.85rem) }
+  .gallery h3 { font-size: clamp(1.45rem,6.6vw,1.85rem) }
   .gallery p { font-size: 1rem }
   .collection .capture { width: 100% }
 

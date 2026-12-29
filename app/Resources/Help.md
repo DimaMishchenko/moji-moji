@@ -6,7 +6,7 @@ Change the shortcut or turn off **Search selected text** in Settings → General
 
 **Kaomoji and ASCII faces**
 
-Try **shrug**, **happy tears**, **table flip** or **ASCII smile**. Matching emoji come first. Scroll down to the text faces or click **(ツ)** to jump to them. With search empty, you can also scroll past Flags to browse by mood.
+Try **shrug**, **happy tears**, **table flip** or **ASCII smile**. Click **(ツ)** to jump to the text faces or scroll past the emoji. To browse by mood, clear the search and scroll past Flags.
 
 Click a face or press Return to insert it as text. Right-click to copy it or add it to Favorites. **Favorite Kaomoji** and **Recent Kaomoji** appear at the start of the kaomoji list, separate from emoji favorites and recents.
 
