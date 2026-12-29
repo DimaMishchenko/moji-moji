@@ -17,6 +17,7 @@ try {
   const [archive] = JSON.parse(npm(root, "pack", "--pack-destination", scratch, "--json"))
   const files = archive.files.map(entry => entry.path)
   const packs = languages.flatMap(locale => ["build/" + locale + ".json.gz", "build/" + locale + ".entries.json.gz"])
+  packs.push("build/kaomoji.json.gz")
   assert.deepEqual(files.filter(name => name.endsWith(".gz")).sort(), packs.sort())
   assert.ok(files.every(name => /^(src|licenses|build)\/|^(tools\/(load|search)\.mjs|package\.json|LICENSE|NOTICE)$/.test(name)), files)
   assert.deepEqual(files.filter(name => name.startsWith("build/") && !name.endsWith(".gz")), ["build/NOTICES.txt"])

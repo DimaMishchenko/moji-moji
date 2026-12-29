@@ -430,7 +430,7 @@ struct App: SwiftUI.App {
 
   private func feature(for selection: EmojiSelection) -> UsageMetric {
     if selection.asset != nil { return usageStore.isGenmoji(selection) ? .genmoji : .sticker }
-    return selection.isSymbol ? .symbol : .emoji
+    return selection.isSymbol || selection.isKaomoji ? .symbol : .emoji
   }
 
   private func createGenmoji(

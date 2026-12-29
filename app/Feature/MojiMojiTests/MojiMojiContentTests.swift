@@ -200,7 +200,9 @@ import Testing
         }))
       let catalog = search.catalog
       let emoji = MojiMojiContent(query: "", searchStore: search, usageStore: store)
-      #expect(emoji.categories.count == 3 + catalog.sections.count)
+      #expect(emoji.categories.count == 4 + catalog.sections.count)
+      #expect(emoji.categories.last?.id == "kaomoji")
+      #expect(emoji.categories.last?.firstItemID == emoji.navigationLayout.firstKaomoji?.id)
       #expect(emoji.categories.prefix(3).map(\.id) == ["imported", "genmoji", "recent"])
       #expect(emoji.categories.prefix(3).allSatisfy { $0.firstItemID == nil })
       let symbols = MojiMojiContent(query: "", searchStore: search, usageStore: store, page: 1)
@@ -216,6 +218,166 @@ import Testing
         query: "hand", searchStore: search, usageStore: store, page: 1)
       #expect(symbolSearch.categories.map(\.id) == symbols.categories.map(\.id))
       #expect(symbolSearch.navigationLayout.items.contains { $0.selection.value == "✋" })
+    }
+  }
+
+  @Test func kaomojiFollowEveryEmojiCategoryAndKeepTheirOwnHistory() throws {
+    let search = try installedSearch()
+    let catalog = try #require(search.kaomoji)
+    try withStore { store in
+      let face = EmojiSelection(kaomoji: #"¯\_(ツ)_/¯"#)
+      let emoji = EmojiSelection(emoji: "🐙")
+      for selection in [emoji, face] {
+        store.toggleFavorite(selection)
+        store.record(selection)
+      }
+      let browse = MojiMojiContent(
+        query: "", searchStore: search, usageStore: store, allowsRichContent: false)
+      let ids =
+        ["favorites", "recent"] + search.catalog.sections.map(\.id)
+        + ["kaomoji:favorites", "kaomoji:recent"] + catalog.sections.map(\.id)
+      #expect(browse.sections.map(\.id) == ids)
+      #expect(browse.sections.prefix(2).flatMap(\.items).map(\.selection) == [emoji, emoji])
+      let layout = browse.navigationLayout
+      let favorite = try #require(layout.firstKaomoji)
+      #expect(favorite.selection == face)
+      #expect(browse.source(for: favorite.id) == .favorites)
+      #expect(browse.source(for: "recent:\(face.id)") == .recents)
+      #expect(layout.items.filter { $0.selection == face }.count == 3)
+      #expect(Set(layout.items.map(\.id)).count == layout.items.count)
+      #expect(
+        layout.items.suffix(catalog.dictionary.entries.count).allSatisfy { $0.selection.isKaomoji })
+      var navigation = MojiMojiNavigationState()
+      navigation.selectItemID(favorite.id)
+      let up = navigation.move(.up, in: layout)
+      #expect(up)
+      #expect(navigation.resolvedSelection(in: layout)?.isKaomoji == false)
+      let down = navigation.move(.down, in: layout)
+      #expect(down)
+      #expect(navigation.submit(in: browse, navigating: true) == face)
+    }
+  }
+
+  @Test func hidingKaomojiRemovesTheShortcutAndFacesButPreservesSavedItems() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      let face = EmojiSelection(kaomoji: "ಠ_ಠ")
+      let emoji = EmojiSelection(emoji: "🐙")
+      for selection in [emoji, face] {
+        try #require(store.toggleFavorite(selection))
+        store.record(selection)
+      }
+      func content(_ query: String, showKaomoji: Bool) -> MojiMojiContent {
+        MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, showKaomoji: showKaomoji)
+      }
+      for query in ["", "shrug", "kaomoji", "ASCII smile", face.value] {
+        let visible = content(query, showKaomoji: true)
+        let hidden = content(query, showKaomoji: false)
+        #expect(visible.navigationLayout.firstKaomoji != nil)
+        #expect(hidden.navigationLayout.firstKaomoji == nil)
+        #expect(!hidden.categories.contains { $0.id == "kaomoji" })
+        #expect(!hidden.sections.contains { $0.id.hasPrefix("kaomoji") })
+        #expect(
+          hidden.navigationLayout.items
+            == visible.navigationLayout.items.filter {
+              !$0.selection.isKaomoji
+            })
+      }
+      let restored = content("", showKaomoji: true)
+      #expect(restored.navigationLayout.firstKaomoji?.id == "favorites:\(face.id)")
+      #expect(restored.source(for: "recent:\(face.id)") == .recents)
+      #expect(restored.sections.prefix(2).flatMap(\.items).map(\.selection) == [emoji, emoji])
+    }
+  }
+
+  @Test func hidingKaomojiKeepsExplicitFaceQueriesOffline() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      func hidden(_ query: String) -> MojiMojiContent {
+        MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, showKaomoji: false,
+          enabledSearchProviders: [.openAI])
+      }
+      for query in [#"¯\_(ツ)_/¯"#, "kaomoji", "ASCII smile", ":)"] {
+        let content = hidden(query)
+        #expect(content.providersToRequest.isEmpty)
+        #expect(content.navigationLayout.firstKaomoji == nil)
+      }
+      #expect(hidden("shrug").providersToRequest == [.openAI])
+    }
+  }
+
+  @Test func removingTheSelectedSavedFaceKeepsNavigationInKaomoji() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      let face = EmojiSelection(kaomoji: "ಠ_ಠ")
+      let other = EmojiSelection(kaomoji: "(⌐■_■)")
+      func layout() -> MojiMojiNavigationLayout {
+        MojiMojiContent(query: "", searchStore: search, usageStore: store).navigationLayout
+      }
+      store.record(face)
+      store.toggleFavorite(face)
+      store.toggleFavorite(other)
+      var navigation = MojiMojiNavigationState()
+      let favorite = try #require(layout().firstKaomoji)
+      navigation.selectItemID(favorite.id)
+      store.toggleFavorite(favorite.selection)
+      let remaining = layout()
+      navigation.clampSelection(in: remaining)
+      let last = try #require(remaining.firstKaomoji)
+      #expect(navigation.selectedItemID == last.id)
+      store.toggleFavorite(last.selection)
+      let recent = layout()
+      navigation.clampSelection(in: recent)
+      #expect(navigation.selectedItemID == "recent:\(face.id)")
+      store.removeRecent(face)
+      let catalog = layout()
+      navigation.clampSelection(in: catalog)
+      #expect(navigation.selectedItemID == catalog.firstKaomoji?.id)
+    }
+  }
+
+  @Test func textFacesUseOrdinarySearchAndExplicitSearchStaysLocal() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      func searchFor(_ term: String) -> MojiMojiContent {
+        MojiMojiContent(
+          query: term, searchStore: search, usageStore: store,
+          enabledSearchProviders: [.openAI])
+      }
+      let shrug = #"¯\_(ツ)_/¯"#
+      for term in ["shrug", shrug, ":)"] {
+        let result = searchFor(term)
+        let layout = result.navigationLayout
+        let first = try #require(layout.firstLocalItem)
+        let face = try #require(layout.firstKaomoji)
+        #expect(first.familyBase != nil)
+        #expect(face.selection.value == (term == ":)" ? term : shrug))
+        #expect(result.sections.last?.title == "Kaomoji")
+        #expect(result.providersToRequest == (term == "shrug" ? [.openAI] : []))
+        #expect(
+          layout.items.drop(while: { !$0.selection.isKaomoji })
+            .allSatisfy { $0.selection.isKaomoji })
+        var navigation = MojiMojiNavigationState()
+        navigation.update(for: result, newQuery: true, navigating: false)
+        #expect(navigation.submit(in: result, navigating: false) == first.selection)
+        navigation.selectItemID(face.id)
+        #expect(navigation.submit(in: result, navigating: true) == face.selection)
+      }
+      let table = searchFor("(╯°□°）╯︵ ┻━┻")
+      #expect(table.navigationLayout.firstItem?.selection.value == "😤")
+      #expect(table.navigationLayout.firstKaomoji?.selection.value == "(╯°□°）╯︵ ┻━┻")
+      let literal = "(づ◡﹏◡)づ(˘̩╭╮˘̩)"
+      let standalone = searchFor(literal)
+      #expect(standalone.providersToRequest.isEmpty)
+      #expect(standalone.sections.map(\.title) == [""])
+      #expect(standalone.navigationLayout.firstItem?.selection == EmojiSelection(kaomoji: literal))
+      let catalog = try #require(search.kaomoji)
+      let all = searchFor("kaomoji")
+      #expect(all.providersToRequest.isEmpty)
+      #expect(all.sections.suffix(catalog.sections.count).map(\.id) == catalog.sections.map(\.id))
+      #expect(all.navigationLayout.firstKaomoji?.selection.value == shrug)
     }
   }
 

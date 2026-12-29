@@ -4,6 +4,14 @@ Click in a text field and press **Control-Command-Space**, or choose **Open Moji
 
 Change the shortcut or turn off **Search selected text** in Settings → General. If you’re still setting up, choose **Continue Setup** in the menu bar. To take the tour again, open Settings → General → Onboarding → Replay.
 
+**Kaomoji and ASCII faces**
+
+Try **shrug**, **happy tears**, **table flip** or **ASCII smile**. Matching emoji come first. Scroll down to the text faces or click **(ツ)** to jump to them. With search empty, you can also scroll past Flags to browse by mood.
+
+Click a face or press Return to insert it as text. Right-click to copy it or add it to Favorites. **Favorite Kaomoji** and **Recent Kaomoji** appear at the start of the kaomoji list, separate from emoji favorites and recents.
+
+Kaomoji are on by default. Turn off **Show kaomoji** in Settings → General → Picker to hide them from browsing and search. Turning them back on restores your saved faces and recents.
+
 **If the picker doesn’t open or paste**
 
 Try opening it from the menu bar. If that works, check the shortcut in Settings → General. Check that Moji Moji has full access in System Settings → Privacy & Security. Depending on your macOS version, look under Accessibility or Device Control and Data Access. On newer systems, use Restore Access in General if your access is limited.

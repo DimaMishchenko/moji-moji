@@ -44,14 +44,14 @@ export function fold(value) {
     .normalize("NFD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").normalize("NFC")
 }
 
-export function unwrap(text, frames) {
+export function unwrap(text, frames, stopAt) {
   const separator = continuous.test(text) ? "" : " "
   for (let i = 0; i < 3; i++) {
     const prefix = frames[0].find(term => text.length > term.length && text.startsWith(term + separator))
     if (prefix) text = text.slice(prefix.length).trim()
     const suffix = frames[1].find(term => text.length > term.length && text.endsWith(separator + term))
     if (suffix) text = text.slice(0, -suffix.length).trim()
-    if (!prefix && !suffix) break
+    if (!prefix && !suffix || stopAt?.(text)) break
   }
   return text
 }
@@ -301,4 +301,34 @@ export function localeTag(input, language, parents) {
   const root = traditional ? language + "-Hant" : language
   const tag = root + "-" + territory
   return Object.hasOwn(parents, tag) ? tag : root
+}
+
+function sameSuffix(a, b, i, j) {
+  while (i < a.length) if (a[i++] !== b[j++]) return false
+  return true
+}
+
+export function correctionCost(a, b, title = false) {
+  if (a.length > b.length) return correctionCost(b, a, title)
+  if (a.length < 3 || b.length - a.length > 1) return 0
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  if (a.length !== b.length) {
+    if (!sameSuffix(a, b, i, i + 1)) return 0
+    if (b[i] === b[i - 1]) return 19
+    return a.length >= (title ? 3 : 4) ? 29 : 0
+  }
+  if (i === a.length) return 0
+  if (a[i] === b[i + 1] && a[i + 1] === b[i] && sameSuffix(a, b, i + 2, i + 2)) return 22
+  if (!title && a.length >= 6 && i >= 1 && a.at(-1) === b.at(-1)) {
+    if (a.replace(/(.)\1/g, "$1") === b.replace(/(.)\1/g, "$1")) return 36
+    let end = a.length - 1
+    while (end > i && a[end] === b[end]) end--
+    if (end - i === 2) {
+      const segment = a.slice(i, end + 1)
+      const other = b.slice(i, end + 1)
+      if (segment.split("").sort().join("") === other.split("").sort().join("")) return 35
+    }
+  }
+  return a.length >= (title ? 4 : 5) && sameSuffix(a, b, i + 1, i + 1) ? 34 : 0
 }

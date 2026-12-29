@@ -2,7 +2,7 @@ import { contrast } from "./contrast.mjs"
 import { lowerBound, posting, tokenize, retrieve, fuse } from "./retrieval.mjs"
 import { matchFlagDesign, pigments } from "./flags.mjs"
 import { symbolEntries, withSymbols } from "./symbols.mjs"
-import { continuous, exactInput, unspaced, fold, hanForm, localeTag, normalize, notation, numberForms, phraseForms, spelling, unwrap, variations } from "./language.mjs"
+import { continuous, correctionCost, exactInput, unspaced, fold, hanForm, localeTag, normalize, notation, numberForms, phraseForms, spelling, unwrap, variations } from "./language.mjs"
 
 export { normalize }
 
@@ -20,36 +20,6 @@ const visualModifiers = new Set([...pigments, "one", "two", "three", "four", "fi
 const modifiers = /[🏻-🏿]/gu
 const baseForm = value => value.replace(/[\uFE0E\uFE0F]/g, "")
 const literal = value => value.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " ")
-
-function sameSuffix(a, b, i, j) {
-  while (i < a.length) if (a[i++] !== b[j++]) return false
-  return true
-}
-
-function correctionCost(a, b, title = false) {
-  if (a.length > b.length) return correctionCost(b, a, title)
-  if (a.length < 3 || b.length - a.length > 1) return 0
-  let i = 0
-  while (i < a.length && a[i] === b[i]) i++
-  if (a.length !== b.length) {
-    if (!sameSuffix(a, b, i, i + 1)) return 0
-    if (b[i] === b[i - 1]) return 19
-    return a.length >= (title ? 3 : 4) ? 29 : 0
-  }
-  if (i === a.length) return 0
-  if (a[i] === b[i + 1] && a[i + 1] === b[i] && sameSuffix(a, b, i + 2, i + 2)) return 22
-  if (!title && a.length >= 6 && i >= 1 && a.at(-1) === b.at(-1)) {
-    if (a.replace(/(.)\1/g, "$1") === b.replace(/(.)\1/g, "$1")) return 36
-    let end = a.length - 1
-    while (end > i && a[end] === b[end]) end--
-    if (end - i === 2) {
-      const segment = a.slice(i, end + 1)
-      const other = b.slice(i, end + 1)
-      if (segment.split("").sort().join("") === other.split("").sort().join("")) return 35
-    }
-  }
-  return a.length >= (title ? 4 : 5) && sameSuffix(a, b, i + 1, i + 1) ? 34 : 0
-}
 
 const titleScripts = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Arabic}\p{Script=Bengali}\p{Script=Devanagari}]/u
 

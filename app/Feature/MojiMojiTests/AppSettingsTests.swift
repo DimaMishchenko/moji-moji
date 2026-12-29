@@ -511,6 +511,20 @@ struct AppSettingsTests {
     }
   }
 
+  @Test func kaomojiAreVisibleByDefaultAndRememberTheChoicePerProfile() throws {
+    try withDefaults { defaults in
+      func load() -> AppSettings { AppSettings(defaults: defaults, prefix: "settings") }
+      let initial = load()
+      #expect(initial.showKaomoji)
+      initial.showKaomoji = false
+      let reopened = load()
+      #expect(!reopened.showKaomoji)
+      #expect(AppSettings(defaults: defaults, prefix: "other").showKaomoji)
+      reopened.showKaomoji = true
+      #expect(load().showKaomoji)
+    }
+  }
+
   @Test func persistsShortcutAndPrefill() throws {
     let suite = "MojiMoji.SettingsTests.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))

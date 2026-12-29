@@ -17,6 +17,7 @@ final class EmojiSearchStore {
   var isPreparing: Bool { preparation != nil }
   private(set) var loadError: String?
   private(set) var revision: UInt = 0
+  private(set) var kaomoji: KaomojiCatalog?
   var dictionary: EmojiDictionary? { catalog.dictionary }
   private var preparation: Task<Void, Never>?
   @ObservationIgnored private var preferences: [String] = []
@@ -33,6 +34,7 @@ final class EmojiSearchStore {
   ) {
     self.init(catalog: catalog)
     catalog.install(dictionary)
+    kaomoji = try? KaomojiCatalog(locale: dictionary.locale)
   }
 
   func prepare(preferred: [String] = SearchLanguages.preferred) {
@@ -46,15 +48,17 @@ final class EmojiSearchStore {
       do {
         async let directory = Self.languageIndex(preferred)
         async let warmed = try? loader.load(Array(preferred.dropFirst().prefix(1)))
+        async let faces = try? Self.loadKaomoji(preferred.first ?? "en")
         let dictionary = try await Self.load(preferred.first ?? "en")
         try Task.checkCancellation()
         self?.catalog.install(dictionary)
         self?.index = nil
         self?.otherLanguages.removeAll()
-        let (index, secondary) = try await (directory, warmed)
+        let (index, secondary, kaomoji) = try await (directory, warmed, faces)
         try Task.checkCancellation()
         self?.index = index
         self?.otherLanguages = secondary ?? [:]
+        self?.kaomoji = kaomoji
         PickerPerformance.mark("IndexPublished")
       } catch {
         guard !Task.isCancelled else { return }
@@ -145,6 +149,15 @@ final class EmojiSearchStore {
   {
     try Task.checkCancellation()
     return try EmojiDictionary(locale: locale)
+  }
+
+  @concurrent nonisolated private static func loadKaomoji(
+    _ locale: String
+  ) async throws
+    -> KaomojiCatalog
+  {
+    try Task.checkCancellation()
+    return try KaomojiCatalog(locale: locale)
   }
 }
 

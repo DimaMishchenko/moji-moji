@@ -5,27 +5,24 @@ import SwiftUI
 
 struct BrowserView: View {
   static let preferredHeight = EmojiPickerMetrics.browserHeight
-  private static let cloudHeadingHeight: CGFloat = 16
 
   let contentWidth: CGFloat
   let horizontalContentInset: CGFloat
   let usageStore: EmojiUsageStore
   let searchQuery: String
   let selectedItemID: String?
-  let expandedProviders: Set<EmojiSearchProvider>
-  let onToggleExpansion: (EmojiSearchProvider) -> Void
   let followsSelection: Bool
-  let onSelectItemID: (String?) -> Void
+  let onSelectCategory: (MojiMojiContent.Category) -> String?
   let onSelectEmoji: (EmojiSelection, PickerSource) -> Void
   let onCopySelection: PickerCopyAction?
   let onCloudShown: (() -> Void)?
   let content: MojiMojiContent
   let footer: PickerFooter
-  @Binding var categoryPage: Int
+  let showsSymbols: Bool
+  let onToggleSymbols: () -> Void
   @Binding var variantRequestID: String?
 
   private let catalog = EmojiBrowserCatalog.shared
-  @Environment(\.mojiMojiPresentation) private var presentation
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var colorScheme
   @State private var visibleSectionIDs: [String] = []
@@ -69,17 +66,13 @@ struct BrowserView: View {
         VStack(spacing: 0) {
           footer
           categoryBar
-            .padding(.horizontal, categoryPage == 1 ? 12 : 8)
+            .padding(.horizontal, showsSymbols ? 12 : 5)
             .frame(width: contentWidth, height: EmojiPickerMetrics.categoryBarHeight)
         }
         .background(.ultraThinMaterial)
       }
       .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.01) {
         visibleSectionIDs = $0
-      }
-      .onChange(of: categoryPage) { oldPage, newPage in
-        let section = newPage > oldPage ? content.categories.first : content.categories.last
-        selectCategory(section)
       }
       .onChange(of: searchQuery) {
         manuallyScrolled = false
@@ -92,12 +85,12 @@ struct BrowserView: View {
         if target.row.section == activeCategoryID, target.row.index == 0 { return }
         activeCategoryID = nil
         if previous?.item == target.item {
-          if !manuallyScrolled { reveal(target.row, using: proxy) }
+          if !manuallyScrolled { proxy.scrollTo(target.row) }
           return
         }
         manuallyScrolled = false
         withAnimation(reduceMotion ? nil : .snappy(duration: .ds.motion.quick)) {
-          reveal(target.row, using: proxy)
+          proxy.scrollTo(target.row)
         }
       }
     }
@@ -117,14 +110,6 @@ struct BrowserView: View {
     }
   }
 
-  private func reveal(_ row: MojiMojiNavigationLayout.RowID, using proxy: ScrollViewProxy) {
-    if content.sections.first(where: { $0.id == row.section })?.cloudProvider != nil {
-      proxy.scrollTo(row.section)
-    } else {
-      proxy.scrollTo(row)
-    }
-  }
-
   private struct ScrollTarget: Equatable {
     let item: String
     let row: MojiMojiNavigationLayout.RowID
@@ -133,11 +118,14 @@ struct BrowserView: View {
   }
 
   private var scrollTarget: ScrollTarget? {
-    guard followsSelection, let selectedItemID,
-      let row = MojiMojiNavigationLayout.rowID(containing: selectedItemID, in: content.sections)
+    guard followsSelection || (isSearching && content.sections.first?.cloudProvider != nil),
+      let selectedItemID,
+      let row = content.navigationLayout.rowID(containing: selectedItemID)
     else { return nil }
     let preceding = content.sections.prefix { $0.id != row.section }
-    let rowsAbove = preceding.reduce(0) { $0 + $1.visibleRowCount(expanding: expandedProviders) }
+    let rowsAbove = preceding.reduce(0) {
+      $0 + max(1, content.navigationLayout.rows(in: $1.id).count)
+    }
     return ScrollTarget(
       item: selectedItemID, row: row, rowsAboveSection: rowsAbove, hints: footer.hints)
   }
@@ -147,9 +135,11 @@ struct BrowserView: View {
   }
 
   private var highlightedCategoryID: String? {
-    guard !isSearching else { return nil }
-    if !manuallyScrolled, let scrollTarget { return scrollTarget.row.section }
-    return visibleSectionIDs.first
+    let selected = manuallyScrolled ? nil : scrollTarget?.row.section
+    guard !isSearching || selected != nil, let sectionID = selected ?? visibleSectionIDs.first
+    else { return nil }
+    if content.navigationLayout.rows(in: sectionID).first?.isKaomoji == true { return "kaomoji" }
+    return isSearching ? nil : sectionID
   }
 
   private var animatedPlaceholder: String? {
@@ -159,26 +149,21 @@ struct BrowserView: View {
 
   private func sectionView(_ section: MojiMojiContent.Section) -> some View {
     VStack(alignment: .leading, spacing: .ds.spacing.xs) {
-      let items = section.items
+      let rows = content.navigationLayout.rows(in: section.id)
       let cloud = section.cloudProvider
       if !section.title.isEmpty {
-        HStack(spacing: .ds.spacing.xxs) {
+        Group {
           if let cloud {
             Text(cloud.sourceName)
               .accessibilityHint(cloud.disclosure)
               .help(cloud.disclosure)
-              .accessibilityAddTraits(.isHeader)
           } else {
-            Text(section.title).accessibilityAddTraits(.isHeader)
-          }
-          Spacer()
-          if let cloud, items.count > EmojiPickerMetrics.columnCount {
-            disclosureButton(for: cloud)
+            Text(section.title)
           }
         }
+        .accessibilityAddTraits(.isHeader)
         .font(.ds.caption.weight(.semibold))
         .foregroundStyle(colorScheme == .light ? Color.ds.raw.black : Color.ds.textPrimary)
-        .frame(height: cloud == nil ? nil : Self.cloudHeadingHeight)
         .padding(.horizontal, .ds.spacing.xs)
       }
       if section.isLoading {
@@ -189,15 +174,11 @@ struct BrowserView: View {
           }
           .accessibilityHidden(section.isPending)
       }
-      if !items.isEmpty {
-        let columns = EmojiPickerMetrics.columnCount
-        let extraHeight = EmojiPickerMetrics.selectionSize.height - EmojiPickerMetrics.emojiCellSize
-        LazyVStack(spacing: EmojiPickerMetrics.rowSpacing - extraHeight) {
-          ForEach(0..<section.visibleRowCount(expanding: expandedProviders), id: \.self) { row in
-            let first = row * columns
-            let end = min(first + columns, items.endIndex)
+      if let first = rows.first {
+        LazyVStack(spacing: first.spacing) {
+          ForEach(rows) { row in
             let pickerRow = MojiMojiRow(
-              items: items[first..<end], horizontalInset: horizontalContentInset,
+              layout: row, horizontalInset: horizontalContentInset,
               selectedItemID: selectedItemID, usageStore: usageStore,
               onSelect: { selection in
                 onSelectEmoji(selection, content.source(for: selection, in: section))
@@ -205,8 +186,8 @@ struct BrowserView: View {
               onCopy: copyAction(in: section), onRequestDeletion: { pendingDeletion = $0 },
               variantRequestID: $variantRequestID
             )
-            .frame(width: contentWidth, height: EmojiPickerMetrics.selectionSize.height)
-            .id(MojiMojiNavigationLayout.RowID(section: section.id, index: row))
+            .frame(width: contentWidth, height: row.height)
+            .id(row.id)
             if cloud != nil, let onCloudShown {
               pickerRow.onScrollVisibilityChange { visible in
                 if visible { onCloudShown() }
@@ -217,7 +198,7 @@ struct BrowserView: View {
           }
         }
         .padding(.horizontal, -horizontalContentInset)
-        .padding(.vertical, -extraHeight / 2)
+        .padding(.vertical, -first.selectionOverhang)
       }
     }
   }
@@ -229,31 +210,6 @@ struct BrowserView: View {
     }
   }
 
-  private func disclosureButton(for provider: EmojiSearchProvider) -> some View {
-    let expanded = expandedProviders.contains(provider)
-    let label =
-      expanded
-      ? localized("Show fewer \(provider.sourceName) results")
-      : localized("Show more \(provider.sourceName) results")
-    return Button {
-      onToggleExpansion(provider)
-      presentation?.restoreSearchFocus()
-    } label: {
-      HStack(spacing: .ds.spacing.xxs) {
-        Text(expanded ? localized("Less") : localized("More"))
-        Image(systemName: expanded ? "chevron.down" : "chevron.forward")
-          .font(.ds.caption2.weight(.bold))
-      }
-      .fixedSize()
-      .frame(minWidth: EmojiPickerMetrics.emojiCellSize, alignment: .trailing)
-      .frame(height: EmojiPickerMetrics.actionSize)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(label)
-    .help(label)
-  }
-
   @ViewBuilder private func categoryArtwork(_ symbol: String) -> some View {
     if let image = NativeCategoryArtwork.images[symbol] {
       Image(nsImage: image).renderingMode(.template)
@@ -262,11 +218,9 @@ struct BrowserView: View {
     }
   }
 
-  private func selectCategory(_ section: MojiMojiContent.Category?) {
-    guard let section else { return }
+  private func selectCategory(_ section: MojiMojiContent.Category) {
     manuallyScrolled = false
-    activeCategoryID = section.firstItemID == nil ? nil : section.id
-    onSelectItemID(section.firstItemID)
+    activeCategoryID = onSelectCategory(section)
     withAnimation(reduceMotion || isSearching ? nil : .snappy(duration: .ds.motion.quick)) {
       if let activeCategoryID {
         scrollPosition.scrollTo(id: activeCategoryID, anchor: .top)
@@ -279,16 +233,24 @@ struct BrowserView: View {
   private var categoryBar: some View {
     let highlighted = highlightedCategoryID
     return HStack(spacing: .zero) {
-      if categoryPage == 1 {
+      if showsSymbols {
         pageButton(forward: false)
       }
       ForEach(content.categories) { section in
         let isSelected = highlighted == section.id
+        let isKaomoji = section.id == "kaomoji"
+        let fixedWidth = showsSymbols || isKaomoji
         Button {
           selectCategory(section)
         } label: {
           Group {
-            if let image = catalog.categoryImages[section.id] {
+            if isKaomoji {
+              Text(verbatim: "(ツ)")
+                .font(.system(size: 12, weight: .medium))
+                .tracking(-0.7)
+                .fixedSize()
+                .environment(\.layoutDirection, .leftToRight)
+            } else if let image = catalog.categoryImages[section.id] {
               Image(nsImage: image).renderingMode(.template)
             } else {
               categoryArtwork(section.symbolName)
@@ -302,8 +264,8 @@ struct BrowserView: View {
           .background {
             Circle().fill(isSelected ? Color.ds.textPrimary.opacity(0.12) : .clear)
           }
-          .frame(width: categoryPage == 1 ? 26 : nil)
-          .frame(maxWidth: categoryPage == 0 ? .infinity : nil)
+          .frame(width: fixedWidth ? 26 : nil)
+          .frame(maxWidth: fixedWidth ? nil : .infinity)
           .frame(height: EmojiPickerMetrics.categoryBarHeight)
           .contentShape(Rectangle())
         }
@@ -312,17 +274,15 @@ struct BrowserView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .help(section.title)
       }
-      if categoryPage == 0 && !catalog.symbolSections.isEmpty {
+      if !showsSymbols && !catalog.symbolSections.isEmpty {
         pageButton(forward: true)
       }
-      if categoryPage == 1 { Spacer(minLength: 0) }
+      if showsSymbols { Spacer(minLength: 0) }
     }
   }
 
   private func pageButton(forward: Bool) -> some View {
-    Button {
-      categoryPage = forward ? 1 : 0
-    } label: {
+    Button(action: onToggleSymbols) {
       categoryArtwork(forward ? "chevron.forward" : "chevron.backward")
         .foregroundStyle(Color.ds.textPrimary)
         .frame(
@@ -334,14 +294,6 @@ struct BrowserView: View {
     .buttonStyle(.plain)
     .accessibilityLabel(localized(forward ? "Forward" : "Back"))
     .help(localized(forward ? .emojiCategorySymbols : "Emoji"))
-  }
-}
-
-private extension MojiMojiContent.Section {
-  func visibleRowCount(expanding providers: Set<EmojiSearchProvider>) -> Int {
-    if let cloudProvider, !providers.contains(cloudProvider) { return 1 }
-    guard !items.isEmpty else { return 1 }
-    return 1 + (items.count - 1) / EmojiPickerMetrics.columnCount
   }
 }
 

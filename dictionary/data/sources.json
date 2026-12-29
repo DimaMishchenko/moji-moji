@@ -3,6 +3,46 @@
     "sha256": "4897e5eed2166b5317038ef5ddfbdfe694507e4308461b8c4cb4cbff637ad45c",
     "url": "https://raw.githubusercontent.com/abushoeb/EmoTag/37d27757d90965d9a9b8a4ff712fe6533e9bb544/LICENSE"
   },
+  "Emoticon-LICENSE.txt": {
+    "sha256": "9966260ba3ea9d6a5f839297dca80ddc99735a34b4ae82811cac7b956d2e3afd",
+    "url": "https://raw.githubusercontent.com/wooorm/emoticon/5b43e4c3e6fe43601790cc888a5e655fa9c1ffc4/license"
+  },
+  "Emoticon.js": {
+    "sha256": "f701675bd5a88cce1a7a671332b917af0effc2fa071a1ede6b4502dfa4bdf5c7",
+    "url": "https://raw.githubusercontent.com/wooorm/emoticon/5b43e4c3e6fe43601790cc888a5e655fa9c1ffc4/index.js"
+  },
+  "Kaomojidict-LICENSE.txt": {
+    "sha256": "15a8007007266510f490128a7b6f3558a2edcaf80d755c98aa116961f85f08c0",
+    "url": "https://raw.githubusercontent.com/netromdk/kaomojidict/c4f408c11e0c61ff8f036e794e431e0ff304eb35/LICENSE"
+  },
+  "Kaomojidict.json": {
+    "sha256": "bbc032308577996bd09c2c36a816bb6b50e8ec96bb9e35154855c699189105bf",
+    "url": "https://raw.githubusercontent.com/netromdk/kaomojidict/c4f408c11e0c61ff8f036e794e431e0ff304eb35/kaomoji.json"
+  },
+  "Kaomojikan-LICENSE.txt": {
+    "sha256": "08cb2c981c94a80ef0b80be68cdec72e54faa8d81c96e3476a23955eb9ba8a3b",
+    "url": "https://raw.githubusercontent.com/kaomojikan/kaomoji-data/60c92ea4e85279ad42ff525e9a40464ebeb1003e/LICENSE"
+  },
+  "Kaomojikan.json": {
+    "sha256": "22721e1b31d60fee5a9bd9f26c8639ab4efee2e6c01cec3f674f0e0d1d3aea2b",
+    "url": "https://raw.githubusercontent.com/kaomojikan/kaomoji-data/60c92ea4e85279ad42ff525e9a40464ebeb1003e/kaomoji.json"
+  },
+  "Kaomojiya-LICENSE.txt": {
+    "sha256": "6caa0b409bc5bbbd06875c3b98ce4224da875e5d85409de2a3d3f12b25ecaae2",
+    "url": "https://raw.githubusercontent.com/kaomojiya-collection/kaomoji-collection/2ca1b394345a437bbec9e9b9445d1dd75ae3f7d4/LICENSE"
+  },
+  "Kaomojiya.json": {
+    "sha256": "7373e5dabd04fdc91cfb452af6f65950fa6953a613c804cbcd790d3ed4ef738d",
+    "url": "https://raw.githubusercontent.com/kaomojiya-collection/kaomoji-collection/2ca1b394345a437bbec9e9b9445d1dd75ae3f7d4/kaomoji.json"
+  },
+  "Mozc-LICENSE.txt": {
+    "sha256": "44cdd923b91ea9199293abecc2762c70c87dbf1e581c027a94c416368d1a648c",
+    "url": "https://raw.githubusercontent.com/google/mozc/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb/LICENSE"
+  },
+  "Mozc.tsv": {
+    "sha256": "366558b380bef07dda26822c9100d1efabee539f7961b2c6363d4614c4a762c4",
+    "url": "https://raw.githubusercontent.com/google/mozc/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb/src/data/emoticon/emoticon.tsv"
+  },
   "Script_emoji.riegeli": {
     "sha256": "3f0a48208bbb398663effa0332084059409421558b22d7aade84f13456718a7a",
     "url": "https://raw.githubusercontent.com/w3c/ift-encoder-data/a15cad060886e84073d48d3b7617ba4a7b7aca8a/data/unigram/Script_emoji.riegeli"

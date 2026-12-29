@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/dictionary.mjs",
     "./multilingual": "./src/multilingual.mjs",
+    "./kaomoji": "./src/kaomoji.mjs",
     "./node": "./tools/load.mjs",
     "./packs/*.json.gz": "./build/*.json.gz",
     "./notices": "./build/NOTICES.txt"
@@ -19,6 +20,7 @@
     "build/???.json.gz",
     "build/??.entries.json.gz",
     "build/???.entries.json.gz",
+    "build/kaomoji.json.gz",
     "build/NOTICES.txt",
     "NOTICE",
     "LICENSE",

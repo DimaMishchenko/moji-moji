@@ -1,6 +1,16 @@
 import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { EmojiDictionary } from "../src/dictionary.mjs"
+import { KaomojiDictionary } from "../src/kaomoji.mjs"
+
+export function loadKaomojiPack() {
+  const file = new URL("../build/kaomoji.json.gz", import.meta.url)
+  return JSON.parse(gunzipSync(readFileSync(file)))
+}
+
+export function loadKaomoji(locale = "en") {
+  return new KaomojiDictionary(loadKaomojiPack(), locale)
+}
 
 export function loadPack(locale, suffix = "") {
   const language = locale.toLowerCase().split(/[-_]/)[0]

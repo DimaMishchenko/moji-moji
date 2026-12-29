@@ -81,7 +81,11 @@ final class EmojiUsageStore {
   }
 
   var favorites: [EmojiSelection] {
-    library.favorites.filter(isAvailable)
+    library.favorites.filter { !$0.isKaomoji && isAvailable($0) }
+  }
+
+  var kaomojiFavorites: [EmojiSelection] {
+    library.favorites.filter { $0.isKaomoji && isAvailable($0) }
   }
 
   var importedSelections: [EmojiSelection] {
@@ -129,13 +133,17 @@ final class EmojiUsageStore {
   }
 
   func explicitPreferredSelection(for base: EmojiSelection) -> EmojiSelection? {
-    guard let selection = library.preferences[base.id], isAvailable(selection) else { return nil }
+    guard !base.isKaomoji, let selection = library.preferences[base.id],
+      !selection.isKaomoji, isAvailable(selection)
+    else { return nil }
     return selection
   }
 
   @discardableResult
   func setPreferredSelection(_ selection: EmojiSelection, for base: EmojiSelection) -> Bool {
-    guard Self.isValid(base), Self.isValid(selection), isAvailable(selection) else { return false }
+    guard !base.isKaomoji, !selection.isKaomoji, Self.isValid(base), Self.isValid(selection),
+      isAvailable(selection)
+    else { return false }
     return library.setPreferredSelection(selection, for: base)
   }
 
@@ -287,11 +295,20 @@ final class EmojiUsageStore {
   func suggestions(
     limit: Int = Constants.suggestionsLimit, allowsRichContent: Bool = true
   ) -> [EmojiUsageEntry] {
-    records.filter { (allowsRichContent || $0.selection.asset == nil) && isAvailable($0.selection) }
+    suggestions(limit: limit) { !$0.isKaomoji && (allowsRichContent || $0.asset == nil) }
+  }
+
+  func kaomojiSuggestions(limit: Int = Constants.suggestionsLimit) -> [EmojiUsageEntry] {
+    suggestions(limit: limit, matching: \.isKaomoji)
+  }
+
+  private func suggestions(
+    limit: Int, matching matches: (EmojiSelection) -> Bool
+  ) -> [EmojiUsageEntry] {
+    records.filter { matches($0.selection) && isAvailable($0.selection) }
       .prefix(max(0, limit))
       .map(EmojiUsageEntry.init(record:))
   }
-
 }
 
 private extension EmojiUsageStore {
@@ -360,10 +377,10 @@ private extension EmojiUsageStore {
       }
     }
 
-    return merged.values
-      .sorted(by: Self.isHigherPriority(_:than:))
-      .prefix(historyLimit)
-      .map { $0 }
+    let ranked = merged.values.sorted(by: Self.isHigherPriority(_:than:))
+    let emoji = ranked.filter { !$0.selection.isKaomoji }.prefix(historyLimit)
+    let kaomoji = ranked.filter { $0.selection.isKaomoji }.prefix(historyLimit)
+    return Array(emoji) + kaomoji
   }
 
   nonisolated static func isValid(_ selection: EmojiSelection) -> Bool {

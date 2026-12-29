@@ -89,9 +89,12 @@ struct OnboardingView: View {
         OnboardingShortcutView(controller: controller)
       }
     case .finished:
-      if let emoji = controller.selectedEmoji {
+      if let selection = controller.practiceSelection {
+        let face =
+          selection.isKaomoji ? controller.searchStore.kaomoji?.item(for: selection.value) : nil
         OnboardingCompletionView(
-          emoji: emoji, shortcut: settings.openShortcut,
+          selection: selection, selectionLabel: face?.accessibilityLabel ?? selection.value,
+          shortcut: settings.openShortcut,
           showsSelectionTip: settings.prefillSelectedText, departing: controller.motion != nil,
           onDone: controller.done)
       }

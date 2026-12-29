@@ -24,14 +24,22 @@ struct EmojiSelection: Identifiable, Codable, Sendable {
   let asset: EmojiAssetReference?
 
   var isSymbol: Bool { id.hasPrefix("symbol:") }
+  nonisolated var isKaomoji: Bool { id.hasPrefix("kaomoji:") }
 
   var canCopyAsImage: Bool {
-    asset == nil && !isSymbol && EmojiBrowserCatalog.supports(value)
+    asset == nil && !isSymbol && !isKaomoji && EmojiBrowserCatalog.supports(value)
   }
 
   nonisolated init(emoji: String, displayedAs value: String? = nil) {
-    let code = emoji.unicodeScalars.map { String($0.value, radix: 16, uppercase: true) }
-    self.init(id: code.joined(separator: "-"), value: value ?? emoji)
+    self.init(id: Self.scalarID(emoji), value: value ?? emoji)
+  }
+
+  nonisolated init(kaomoji: String) {
+    self.init(id: "kaomoji:" + Self.scalarID(kaomoji), value: kaomoji)
+  }
+
+  private nonisolated static func scalarID(_ value: String) -> String {
+    value.unicodeScalars.map { String($0.value, radix: 16, uppercase: true) }.joined(separator: "-")
   }
 
   nonisolated init(symbol: String) {

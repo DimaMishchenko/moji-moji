@@ -9,23 +9,18 @@ enum MojiMojiNavigationDirection {
 
 struct MojiMojiNavigationState: Equatable, Sendable {
   private(set) var selectedItemID: String?
-  private(set) var expandedProviders: Set<EmojiSearchProvider> = []
+  private var horizontalPosition: CGFloat?
   private var preservesTarget = false
   private var waitingForLocalResult = false
 
   mutating func update(for content: MojiMojiContent, newQuery: Bool, navigating: Bool) {
     let layout = content.navigationLayout
     if newQuery || navigating { waitingForLocalResult = false }
-    if newQuery {
-      expandedProviders.removeAll()
-    } else if !expandedProviders.isEmpty {
-      expandedProviders.formIntersection(layout.additionalCloudRows.values)
-    }
     let keepsSelection = !newQuery && (navigating || preservesTarget)
     if keepsSelection {
       clampSelection(in: layout)
     } else {
-      selectedItemID = defaultItem(in: layout)?.id
+      selectItemID(defaultItem(in: layout)?.id)
     }
     preservesTarget =
       selectedItemID != nil
@@ -34,41 +29,33 @@ struct MojiMojiNavigationState: Equatable, Sendable {
 
   mutating func selectItemID(_ selectedItemID: String?) {
     self.selectedItemID = selectedItemID
+    horizontalPosition = nil
   }
 
   mutating func resetSelection(in layout: MojiMojiNavigationLayout) {
-    selectedItemID = layout.items.first?.id
+    selectItemID(layout.firstItem?.id)
   }
 
   private func defaultItem(in layout: MojiMojiNavigationLayout) -> MojiMojiItem? {
-    layout.firstLocalItem ?? layout.items.first
+    guard let local = layout.firstLocalItem, !local.selection.isKaomoji else {
+      return layout.firstItem
+    }
+    return local
   }
 
   mutating func clampSelection(in layout: MojiMojiNavigationLayout) {
-    guard let position = layout.position(of: selectedItemID) else {
+    guard layout.position(of: selectedItemID) == nil else { return }
+    if let selectedItemID,
+      let section = ["favorites", "recent"]
+        .first(where: {
+          selectedItemID.hasPrefix("\($0):kaomoji:")
+        }),
+      let next = layout.rows(in: "kaomoji:\(section)").first?.items.first ?? layout.firstKaomoji
+    {
+      selectItemID(next.id)
+    } else {
       resetSelection(in: layout)
-      return
     }
-    if let provider = layout.additionalCloudRows[position.row] {
-      expandedProviders.insert(provider)
-    }
-  }
-
-  mutating func toggleExpansion(
-    for provider: EmojiSearchProvider, in layout: MojiMojiNavigationLayout
-  ) {
-    guard layout.additionalCloudRows.values.contains(provider) else { return }
-    guard expandedProviders.remove(provider) != nil else {
-      expandedProviders.insert(provider)
-      return
-    }
-    guard let position = layout.position(of: selectedItemID),
-      layout.additionalCloudRows[position.row] == provider
-    else { return }
-    var firstRow = position.row
-    while layout.additionalCloudRows[firstRow] == provider { firstRow -= 1 }
-    selectedItemID = layout.rows[firstRow][position.column].id
-    preservesTarget = true
   }
 
   mutating func move(
@@ -79,20 +66,32 @@ struct MojiMojiNavigationState: Equatable, Sendable {
       resetSelection(in: layout)
       return selectedItemID != nil
     }
-    let next = layout.position(
-      moving: direction, from: current, expandedProviders: expandedProviders)
-    let nextID = layout.rows[next.row][next.column].id
-    if let provider = layout.additionalCloudRows[next.row] {
-      expandedProviders.insert(provider)
+    let row = layout.rows[current.row]
+    let next: MojiMojiItem
+    switch direction {
+    case .left, .right:
+      let column = current.column + (direction == .left ? -1 : 1)
+      guard (0..<row.items.count).contains(column) else { return false }
+      horizontalPosition = nil
+      next = row.item(at: column)
+    case .up, .down:
+      let index = current.row + (direction == .up ? -1 : 1)
+      guard layout.rows.indices.contains(index) else { return false }
+      let position = horizontalPosition ?? row.center(of: current.column)
+      horizontalPosition = position
+      next = layout.rows[index].item(nearest: position)
     }
-    let didMove = nextID != selectedItemID
-    selectedItemID = nextID
-    return didMove
+    selectedItemID = next.id
+    return true
   }
 
   mutating func submit(in content: MojiMojiContent, navigating: Bool) -> EmojiSelection? {
     waitingForLocalResult = content.isPreparing && !navigating
     return waitingForLocalResult ? nil : resolvedSelection(in: content.navigationLayout)
+  }
+
+  mutating func cancelPendingSubmission() {
+    waitingForLocalResult = false
   }
 
   mutating func takePendingSelection(in content: MojiMojiContent) -> EmojiSelection? {
@@ -106,114 +105,104 @@ struct MojiMojiNavigationState: Equatable, Sendable {
   }
 
   func resolvedSelection(in layout: MojiMojiNavigationLayout) -> EmojiSelection? {
-    guard let position = layout.position(of: returnTargetID(in: layout)) else { return nil }
-    guard layout.isVisible(row: position.row, expanding: expandedProviders) else { return nil }
-    return layout.rows[position.row][position.column].selection
+    layout.item(for: returnTargetID(in: layout))?.selection
   }
 }
 
 struct MojiMojiNavigationLayout: Equatable, Sendable {
-  let rows: [[MojiMojiItem]]
-  let items: [MojiMojiItem]
-  let firstLocalItem: MojiMojiItem?
-  private(set) var additionalCloudRows: [Int: EmojiSearchProvider] = [:]
-
-  func isVisible(row: Int, expanding providers: Set<EmojiSearchProvider>) -> Bool {
-    guard let provider = additionalCloudRows[row] else { return true }
-    return providers.contains(provider)
-  }
-
-  init(rows: [[MojiMojiItem]]) {
-    self.rows = rows.filter { !$0.isEmpty }
-    items = self.rows.flatMap { $0 }
-    firstLocalItem = items.first
-  }
-
-  init(sections: [MojiMojiContent.Section], columnCount: Int) {
-    var rows: [[MojiMojiItem]] = []
-    var firstLocal: MojiMojiItem?
-    for section in sections where !section.items.isEmpty {
-      let sectionRows = Self.rows(for: section.items, columnCount: columnCount)
-      if let provider = section.cloudProvider {
-        for offset in sectionRows.indices.dropFirst() {
-          additionalCloudRows[rows.count + offset] = provider
-        }
-      } else if firstLocal == nil {
-        firstLocal = sectionRows.first?.first
-      }
-      rows += sectionRows
-    }
-    self.rows = rows
-    items = rows.flatMap { $0 }
-    firstLocalItem = firstLocal
-  }
-
-  init(items: [MojiMojiItem], columnCount: Int) {
-    self.rows = Self.rows(for: items, columnCount: columnCount)
-    self.items = columnCount > 0 ? items : []
-    firstLocalItem = self.items.first
-  }
-
   struct RowID: Hashable {
     let section: String
     let index: Int
   }
 
-  static func rowID(containing id: String, in sections: [MojiMojiContent.Section]) -> RowID? {
-    for section in sections {
-      if let index = section.items.firstIndex(where: { $0.id == id }) {
-        return RowID(section: section.id, index: index / EmojiPickerMetrics.columnCount)
-      }
+  struct Row: Identifiable, Equatable, Sendable {
+    let id: RowID
+    let items: ArraySlice<MojiMojiItem>
+    let columnCount: Int
+
+    var isKaomoji: Bool { items.first?.selection.isKaomoji == true }
+
+    func center(of column: Int) -> CGFloat {
+      (CGFloat(column) + 0.5) / CGFloat(columnCount)
     }
-    return nil
-  }
 
-  private static func rows(for items: [MojiMojiItem], columnCount: Int) -> [[MojiMojiItem]] {
-    guard columnCount > 0 else { return [] }
-    return stride(from: 0, to: items.count, by: columnCount)
-      .map { start in
-        Array(items[start..<min(start + columnCount, items.count)])
-      }
-  }
-}
-
-private extension MojiMojiNavigationLayout {
-  func position(of itemID: String?) -> (row: Int, column: Int)? {
-    guard let itemID else { return nil }
-    for (rowIndex, row) in rows.enumerated() {
-      if let columnIndex = row.firstIndex(where: { $0.id == itemID }) {
-        return (rowIndex, columnIndex)
-      }
+    func item(at column: Int) -> MojiMojiItem {
+      items[items.startIndex + column]
     }
-    return nil
+
+    func item(nearest position: CGFloat) -> MojiMojiItem {
+      let column = Int(ceil(position * CGFloat(columnCount))) - 1
+      return item(at: min(max(column, 0), items.count - 1))
+    }
   }
 
-  func position(
-    moving direction: MojiMojiNavigationDirection,
-    from position: (row: Int, column: Int), expandedProviders: Set<EmojiSearchProvider>
-  ) -> (row: Int, column: Int) {
-    let (row, column) = position
-    switch direction {
-    case .left:
-      if column == 0, additionalCloudRows[row] != nil {
-        return (row - 1, rows[row - 1].count - 1)
-      }
-      return (row, max(0, column - 1))
-    case .right:
-      if column == rows[row].count - 1, additionalCloudRows[row + 1] != nil {
-        return (row + 1, 0)
-      }
-      return (row, min(rows[row].count - 1, column + 1))
-    case .up, .down:
-      let step = direction == .up ? -1 : 1
-      var next = row + step
-      while rows.indices.contains(next) {
-        if isVisible(row: next, expanding: expandedProviders) {
-          return (next, min(column, rows[next].count - 1))
+  fileprivate struct Position: Equatable {
+    let row: Int
+    let column: Int
+  }
+
+  let rows: [Row]
+  let firstLocalItem: MojiMojiItem?
+  private let sectionRanges: [String: Range<Int>]
+  private let positions: [String: Position]
+
+  init(sections: [MojiMojiContent.Section], columnCount: Int) {
+    var rows: [Row] = []
+    var ranges: [String: Range<Int>] = [:]
+    var positions: [String: Position] = [:]
+    positions.reserveCapacity(sections.reduce(0) { $0 + $1.items.count })
+    var firstLocal: MojiMojiItem?
+    for section in sections where columnCount > 0 && !section.items.isEmpty {
+      let items = section.items
+      if section.cloudProvider == nil, firstLocal == nil { firstLocal = items.first }
+      let firstRow = rows.count
+      let isKaomoji = items[0].selection.isKaomoji
+      var start = 0
+      while start < items.endIndex {
+        let columns: Int
+        if isKaomoji {
+          let pair = start + 1 < items.endIndex && !items[start].isWide && !items[start + 1].isWide
+          columns = pair ? 2 : 1
+        } else {
+          columns = columnCount
         }
-        next += step
+        let end = min(start + columns, items.endIndex)
+        let id = RowID(section: section.id, index: rows.count - firstRow)
+        let row = Row(id: id, items: items[start..<end], columnCount: columns)
+        for (column, item) in row.items.enumerated() {
+          positions[item.id] = Position(row: rows.count, column: column)
+        }
+        rows.append(row)
+        start = end
       }
-      return position
+      ranges[section.id] = firstRow..<rows.count
     }
+    self.rows = rows
+    self.positions = positions
+    sectionRanges = ranges
+    firstLocalItem = firstLocal
+  }
+
+  var items: [MojiMojiItem] { rows.flatMap(\.items) }
+  var firstItem: MojiMojiItem? { rows.first?.items.first }
+
+  var firstKaomoji: MojiMojiItem? {
+    rows.first(where: \.isKaomoji)?.items.first
+  }
+
+  func rows(in section: String) -> ArraySlice<Row> {
+    rows[sectionRanges[section] ?? 0..<0]
+  }
+
+  func rowID(containing itemID: String) -> RowID? {
+    positions[itemID].map { rows[$0.row].id }
+  }
+
+  func item(for itemID: String?) -> MojiMojiItem? {
+    position(of: itemID).map { rows[$0.row].item(at: $0.column) }
+  }
+
+  fileprivate func position(of itemID: String?) -> Position? {
+    itemID.flatMap { positions[$0] }
   }
 }

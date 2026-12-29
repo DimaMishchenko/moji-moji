@@ -8,7 +8,7 @@ import { normalize, packFormat } from "../src/dictionary.mjs"
 import { spelling } from "../src/language.mjs"
 import { notices } from "./bundle.mjs"
 import { languages } from "./entries.mjs"
-import { loadPack } from "./load.mjs"
+import { loadKaomojiPack, loadPack } from "./load.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const { values, positionals } = parseArgs({
@@ -92,8 +92,35 @@ function writer() {
   }
   const texts = items => list(items, text)
   const ids = items => list(items, short)
+  const phrasings = rules => map(rules ?? {}, forms => list(forms, ([scope, tokens, options]) => {
+    text(scope)
+    texts(tokens)
+    texts(options)
+  }))
   const finish = () => bytes.subarray(0, offset)
-  return { byte, signed, short, count, text, texts, ids, list, map, index, finish }
+  return { byte, signed, short, count, text, texts, ids, list, map, index, phrasings, finish }
+}
+
+function kaomoji(pack) {
+  const { byte, short, text, texts, list, ids, index, phrasings, finish } = writer()
+  texts(pack.keys)
+  texts(pack.restricted)
+  list(Object.entries(pack.labels), ([locale, names]) => {
+    text(locale)
+    texts(names)
+    const wording = pack.phrasing[locale.split("-")[0]]
+    texts(wording.stop)
+    list(wording.frames, texts)
+    phrasings(wording.rules)
+  })
+  list(pack.faces, face => {
+    text(face.text)
+    ids(face.meanings)
+    short(face.section)
+    byte(Number(face.wide))
+  })
+  index(pack.index)
+  return finish()
 }
 
 function catalog(pack) {
@@ -139,7 +166,7 @@ function catalog(pack) {
 }
 
 function language(pack) {
-  const { byte, short, count, text, texts, ids, list, map, index, finish } = writer()
+  const { byte, short, count, text, texts, ids, list, map, index, phrasings, finish } = writer()
   const tokens = value => texts([value].flat().map(String))
   text(pack.locale)
   text(pack.revision)
@@ -181,11 +208,7 @@ function language(pack) {
   }))
   map(pack.spellings, ids)
   map(pack.lemmas, text)
-  map(pack.phrasings ?? {}, forms => list(forms, ([scope, tokens, options]) => {
-    text(scope)
-    texts(tokens)
-    texts(options)
-  }))
+  phrasings(pack.phrasings)
   map(pack.tightNames, texts)
   map(pack.nearby, ids, short)
   map(pack.wordSpellings?.choices ?? {}, byte)
@@ -323,6 +346,7 @@ for (const locale of locales) {
   resources.set(locale + ".entries.edp", Buffer.concat([fingerprint, details(entries)]))
 }
 resources.set("catalog.edp", Buffer.concat([fingerprint, shared]))
+resources.set("kaomoji.edp", Buffer.concat([fingerprint, kaomoji(loadKaomojiPack())]))
 resources.set("NOTICES.txt", Buffer.from(notices()))
 const changed = [...resources.keys()].filter(name => !current(name, resources.get(name)))
 if (values.check && changed.length) throw new Error("Regenerate " + changed.join(", ") + " with node tools/swift-pack.mjs")

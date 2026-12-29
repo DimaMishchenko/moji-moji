@@ -8,7 +8,7 @@ struct EmojiSearchFeedbackTests {
   @Test func dictionaryMatchesAreAvailableWhileCloudSearchIsPending() throws {
     try withStore { search, store in
       let immediate = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
-      #expect(immediate.sections.map(\.title) == [""])
+      #expect(immediate.sections.map(\.title) == ["", "Kaomoji"])
       #expect(immediate.sections.first?.isLoading == false)
       #expect(immediate.sections.first?.isPending == false)
       let pending = EmojiSearchProviderResult(provider: .openAI, matches: [], isPending: true)
@@ -85,7 +85,7 @@ struct EmojiSearchFeedbackTests {
       let local = MojiMojiContent(query: "coffee", searchStore: search, usageStore: store)
       #expect(content.navigationLayout.items == local.navigationLayout.items)
       #expect(content.navigationLayout.items.first?.selection.value == "☕")
-      #expect(content.sections.map(\.title) == [""])
+      #expect(content.sections.map(\.title) == ["", "Kaomoji"])
     }
   }
 

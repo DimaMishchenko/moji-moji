@@ -4,7 +4,7 @@ private let similarSeries: Set<String> = [
   "clock", "moon", "circle", "square", "heart", "book", "diamond", "banknote"
 ]
 
-private let exactInput = regex(#"^[\p{L}\p{M}\p{N}]+(?:[- '’ʼ][\p{L}\p{M}\p{N}]+)*\+?$"#)
+let exactInput = regex(#"^[\p{L}\p{M}\p{N}]+(?:[- '’ʼ][\p{L}\p{M}\p{N}]+)*\+?$"#)
 
 extension SearchIndex {
   func supported(_ id: Int, _ maxVersion: Double) -> Bool {

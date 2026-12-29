@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import DesignSystem
 import SwiftUI
 import Synchronization
@@ -6,7 +7,7 @@ import Synchronization
 /// SwiftUI scrolls by row. One bridge per visible row keeps search edits
 /// independent of the number of gestures, menus and actions on each item.
 struct MojiMojiRow: NSViewRepresentable {
-  let items: ArraySlice<MojiMojiItem>
+  let layout: MojiMojiNavigationLayout.Row
   let horizontalInset: CGFloat
   let selectedItemID: String?
   let usageStore: EmojiUsageStore
@@ -43,6 +44,7 @@ struct MojiMojiRow: NSViewRepresentable {
 final class MojiMojiRowView: NSView {
   override var isFlipped: Bool { true }
   private var cells: [MojiMojiCell] = []
+  private var rowLayout: MojiMojiNavigationLayout.Row?
   private var inset: CGFloat = 0
   fileprivate var rightToLeft = false
   private var selectedColumn: Int?
@@ -57,20 +59,24 @@ final class MojiMojiRowView: NSView {
     onSelect = row.onSelect
     onCopy = row.onCopy
     onRequestDeletion = row.onRequestDeletion
-    if inset != row.horizontalInset || self.rightToLeft != rightToLeft {
+    if rowLayout?.columnCount != row.layout.columnCount
+      || rowLayout?.isKaomoji != row.layout.isKaomoji
+      || inset != row.horizontalInset || self.rightToLeft != rightToLeft
+    {
       inset = row.horizontalInset
       self.rightToLeft = rightToLeft
       needsLayout = true
       needsDisplay = true
     }
-    while cells.count > row.items.count {
+    rowLayout = row.layout
+    while cells.count > row.layout.items.count {
       needsDisplay = true
       let cell = cells.removeLast()
       cell.reset()
       cell.removeFromSuperview()
     }
     var selected: Int?
-    for (column, item) in row.items.enumerated() {
+    for (column, item) in row.layout.items.enumerated() {
       if column == cells.count {
         let cell = MojiMojiCell()
         cells.append(cell)
@@ -94,34 +100,38 @@ final class MojiMojiRowView: NSView {
     cells.first { $0.item?.id == id }
   }
 
-  private func centerX(_ column: Int) -> CGFloat {
-    let count = EmojiPickerMetrics.columnCount
-    let index = rightToLeft ? count - 1 - column : column
-    return inset + (CGFloat(index) + 0.5) * (bounds.width - 2 * inset) / CGFloat(count)
+  private func frame(for column: Int, selected: Bool = false) -> NSRect {
+    guard let rowLayout else { return .zero }
+    let rect = rowLayout.frame(
+      for: column, in: bounds, inset: inset, rightToLeft: rightToLeft, selected: selected)
+    return backingAlignedRect(rect, options: .alignAllEdgesNearest)
   }
 
   override func layout() {
     super.layout()
-    let side = EmojiPickerMetrics.emojiCellSize
     for (column, cell) in cells.enumerated() {
-      cell.frame = backingAlignedRect(
-        NSRect(
-          x: centerX(column) - side / 2, y: bounds.midY - side / 2,
-          width: side, height: side), options: .alignAllEdgesNearest)
+      cell.frame = frame(for: column)
     }
   }
 
   override func viewDidChangeBackingProperties() {
     super.viewDidChangeBackingProperties()
+    needsLayout = true
+    needsDisplay = true
+  }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
     needsDisplay = true
   }
 
   private var selectionRect: NSRect? {
-    guard let selectedColumn else { return nil }
-    let size = EmojiPickerMetrics.selectionSize
-    return NSRect(
-      x: centerX(selectedColumn) - size.width / 2, y: bounds.midY - size.height / 2,
-      width: size.width, height: size.height)
+    selectedColumn.map { frame(for: $0, selected: true) }
+  }
+
+  private var cornerRadius: CGFloat {
+    rowLayout?.isKaomoji == true
+      ? EmojiPickerMetrics.kaomojiCornerRadius : EmojiPickerMetrics.selectionSize.height / 2
   }
 
   func setSelectionPulse(_ active: Bool) {
@@ -133,7 +143,7 @@ final class MojiMojiRowView: NSView {
     guard pulse == nil else { return }
     let ring = CALayer()
     ring.frame = rect
-    ring.cornerRadius = rect.height / 2
+    ring.cornerRadius = cornerRadius
     ring.borderColor = NSColor.controlAccentColor.cgColor
     ring.borderWidth = 3
     ring.opacity = 0
@@ -149,10 +159,18 @@ final class MojiMojiRowView: NSView {
   }
 
   override func draw(_ dirtyRect: NSRect) {
-    if let rect = selectionRect {
-      NSColor.labelColor.withAlphaComponent(EmojiPickerMetrics.selectionOpacity).setFill()
-      NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
+    if rowLayout?.isKaomoji == true {
+      let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+      for (column, cell) in cells.enumerated() where cell.frame.intersects(dirtyRect) {
+        guard let item = cell.item else { continue }
+        let opacity =
+          column == selectedColumn ? EmojiPickerMetrics.selectionOpacity : dark ? 0.07 : 0.05
+        fill(cell.frame, opacity: opacity)
+        KaomojiGlyph.draw(item.selection.value, in: cell.frame)
+      }
+      return
     }
+    if let rect = selectionRect { fill(rect, opacity: EmojiPickerMetrics.selectionOpacity) }
     // A Core Animation display list can have a 1:1 transform on a Retina
     // window. Use the actual backing size for a pixel-aligned cached image.
     let scale = window?.backingScaleFactor ?? convertToBacking(NSSize(width: 1, height: 1)).width
@@ -162,8 +180,14 @@ final class MojiMojiRowView: NSView {
     }
   }
 
+  private func fill(_ rect: NSRect, opacity: CGFloat) {
+    NSColor.labelColor.withAlphaComponent(opacity).setFill()
+    NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+  }
+
   func reset() {
     setSelectionPulse(false)
+    rowLayout = nil
     for cell in cells { cell.reset() }
     onSelect = nil
     onCopy = nil
@@ -199,7 +223,9 @@ final class MojiMojiCell: NSView {
       reset()
       self.item = item
       setAccessibilityLabel(item.accessibilityLabel)
-      if EmojiBrowserCatalog.shared.hasVariants(for: item.selection) {
+      if item.selection.isKaomoji {
+        toolTip = item.accessibilityLabel
+      } else if EmojiBrowserCatalog.shared.hasVariants(for: item.selection) {
         hasVariants = true
         setAccessibilityCustomActions([
           NSAccessibilityCustomAction(name: localized("Variants")) { [weak self] in
@@ -238,6 +264,7 @@ final class MojiMojiCell: NSView {
   func reset() {
     press = nil
     item = nil
+    toolTip = nil
     if let anchor {
       anchor.cancel()
       anchor.removeFromSuperview()
@@ -251,7 +278,6 @@ final class MojiMojiCell: NSView {
       artwork.animates = false
       artwork.removeFromSuperview()
       self.artwork = nil
-      toolTip = nil
     }
   }
 
@@ -370,6 +396,36 @@ final class MojiMojiCell: NSView {
     case .copyImage: row.onCopy?(selection, .image)
     case .delete: row.onRequestDeletion?(selection)
     }
+  }
+}
+
+private enum KaomojiGlyph {
+  private static let attributes: [NSAttributedString.Key: Any] = [
+    .font: NSFont.systemFont(ofSize: EmojiPickerMetrics.kaomojiFontSize),
+    .ligature: 0,
+    .writingDirection: [
+      NSWritingDirection.leftToRight.rawValue | NSWritingDirectionFormatType.override.rawValue
+    ],
+    kCTForegroundColorFromContextAttributeName as NSAttributedString.Key: true
+  ]
+
+  static func draw(_ value: String, in frame: NSRect) {
+    guard let context = NSGraphicsContext.current?.cgContext else { return }
+    let line = CTLineCreateWithAttributedString(
+      NSAttributedString(string: value, attributes: attributes))
+    let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+    guard !bounds.isEmpty else { return }
+    let scale = min(
+      1, (frame.width - 2 * EmojiPickerMetrics.kaomojiTextInset) / bounds.width,
+      (frame.height - 4) / bounds.height)
+    context.saveGState()
+    context.setFillColor(NSColor.labelColor.cgColor)
+    context.translateBy(x: frame.midX, y: frame.midY)
+    context.scaleBy(x: scale, y: -scale)
+    context.textMatrix = .identity
+    context.textPosition = CGPoint(x: -bounds.midX, y: -bounds.midY)
+    CTLineDraw(line, context)
+    context.restoreGState()
   }
 }
 

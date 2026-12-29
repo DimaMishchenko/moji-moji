@@ -6,136 +6,168 @@ import Testing
 
 @Suite struct MojiMojiNavigationStateTests {
   @Test(arguments: [1, 5, 6, 7, 10, EmojiCatalogMapping.maximumOnlineMatches])
-  func horizontalMovementRevealsExtraCloudMatchesAndKeepsTheFirstRow(count: Int) {
-    let items = makeLayout(rowCounts: [count]).items
-    let sections = [
-      MojiMojiContent.Section(
-        id: "luna", title: "", items: items, cloudProvider: .openAI)
-    ]
-    let layout = MojiMojiNavigationLayout(sections: sections, columnCount: 6)
-    #expect(layout.rows.count == (count > 6 ? 2 : 1))
-    #expect(layout.rows.first == Array(items.prefix(6)))
-    var state = MojiMojiNavigationState()
-    state.resetSelection(in: layout)
-    for (index, item) in items.enumerated() {
-      if index > 0 {
-        let moved = state.move(.right, in: layout)
-        #expect(moved)
-      }
-      #expect(state.expandedProviders.contains(.openAI) == (index >= 6))
-      #expect(layout.isVisible(row: 0, expanding: state.expandedProviders))
-      #expect(layout.isVisible(row: index / 6, expanding: state.expandedProviders))
-      #expect(state.resolvedSelection(in: layout) == item.selection)
-      #expect(
-        MojiMojiNavigationLayout.rowID(containing: item.id, in: sections)?.index == index / 6)
-    }
-    let atEnd = state.move(.right, in: layout)
-    #expect(!atEnd)
-    for item in items.dropLast().reversed() {
-      let moved = state.move(.left, in: layout)
-      #expect(moved)
-      #expect(state.expandedProviders.contains(.openAI) == (count > 6))
-      #expect(state.resolvedSelection(in: layout) == item.selection)
-    }
-    let atStart = state.move(.left, in: layout)
-    #expect(!atStart)
-    state.toggleExpansion(for: .openAI, in: layout)
-    #expect(state.expandedProviders.isEmpty)
-    #expect(state.selectedItemID == items.first?.id)
-  }
-
-  @Test func collapsingMovesOnlyAHiddenSelectionToTheSameColumnAbove() {
-    let items = makeLayout(rowCounts: [10]).items
+  func allProviderResultsHaveVisibleRowsAndReturnTargets(count: Int) throws {
+    let items = makeItems(count)
     let layout = MojiMojiNavigationLayout(
       sections: [.init(id: "luna", title: "", items: items, cloudProvider: .openAI)],
       columnCount: 6)
+    #expect(layout.rows.count == (count + 5) / 6)
+    #expect(layout.rows(in: "luna").flatMap(\.items) == items)
     var state = MojiMojiNavigationState()
     for (index, item) in items.enumerated() {
-      state.selectItemID(items[index % 6].id)
-      state.toggleExpansion(for: .openAI, in: layout)
-      #expect(state.selectedItemID == items[index % 6].id)
       state.selectItemID(item.id)
-      state.toggleExpansion(for: .openAI, in: layout)
-      #expect(state.expandedProviders.isEmpty)
-      #expect(state.selectedItemID == items[index % 6].id)
-      #expect(state.resolvedSelection(in: layout) == items[index % 6].selection)
+      #expect(state.resolvedSelection(in: layout) == item.selection)
+      let row = try #require(layout.rowID(containing: item.id))
+      #expect(row == .init(section: "luna", index: index / 6))
     }
+    let atEnd = state.move(.down, in: layout)
+    #expect(!atEnd)
   }
 
-  @Test func returnUsesTheVisibleDefaultAndCannotSubmitAHiddenOrMissingItem() {
-    let rows = makeLayout(rowCounts: [9, 3]).rows
+  @Test func returnUsesLocalByDefaultAndCannotSubmitAMissingItem() {
+    let items = makeItems(12)
     let layout = MojiMojiNavigationLayout(
       sections: [
-        .init(id: "luna", title: "", items: rows[0], cloudProvider: .openAI),
-        .init(id: "local", title: "", items: rows[1])
+        .init(id: "luna", title: "", items: Array(items.prefix(9)), cloudProvider: .openAI),
+        .init(id: "local", title: "", items: Array(items.suffix(3)))
       ], columnCount: 6)
     var state = MojiMojiNavigationState()
-    #expect(state.returnTargetID(in: layout) == rows[1][0].id)
-    #expect(state.resolvedSelection(in: layout) == rows[1][0].selection)
-    state.selectItemID(rows[0][7].id)
-    #expect(state.resolvedSelection(in: layout) == nil)
-    state.clampSelection(in: layout)
-    #expect(state.expandedProviders == [.openAI])
-    #expect(state.resolvedSelection(in: layout) == rows[0][7].selection)
+    #expect(state.returnTargetID(in: layout) == items[9].id)
+    #expect(state.resolvedSelection(in: layout) == items[9].selection)
+    state.selectItemID(items[7].id)
+    #expect(state.resolvedSelection(in: layout) == items[7].selection)
     state.selectItemID("removed")
     #expect(state.resolvedSelection(in: layout) == nil)
   }
 
-  @Test func verticalMovementFollowsVisibleRowsAcrossIndependentDisclosures() {
-    let rows = makeLayout(rowCounts: [10, 12, 8]).rows
-    let sections = [
-      MojiMojiContent.Section(
-        id: "plan", title: "", items: rows[0], cloudProvider: .chatGPT),
-      .init(id: "luna", title: "", items: [], cloudProvider: .openAI, isLoading: true),
-      .init(id: "haiku", title: "", items: rows[1], cloudProvider: .anthropic),
-      .init(id: "local", title: "", items: rows[2])
-    ]
-    let layout = MojiMojiNavigationLayout(sections: sections, columnCount: 6)
-    #expect(layout.rows.map(\.count) == [6, 4, 6, 6, 6, 2])
+  @Test func defaultReturnPrioritizesEmojiAndExplicitSelectionCanStillChooseTheFace() {
+    let items = makeItems(2)
+    let text = face("ಠ_ಠ")
+    let cloud = MojiMojiContent.Section(
+      id: "luna", title: "", items: [items[0]], cloudProvider: .openAI)
+    let local = MojiMojiContent.Section(id: "search", title: "", items: [items[1]])
+    let faces = MojiMojiContent.Section(id: "kaomoji", title: "", items: [text])
+    for (sections, expected) in [
+      ([cloud, local, faces], items[1]), ([cloud, faces], items[0]), ([faces], text)
+    ] {
+      var state = MojiMojiNavigationState()
+      let layout = MojiMojiNavigationLayout(sections: sections, columnCount: 6)
+      #expect(state.resolvedSelection(in: layout) == expected.selection)
+      state.selectItemID(layout.firstKaomoji?.id)
+      #expect(state.resolvedSelection(in: layout) == text.selection)
+    }
+  }
+
+  @Test func verticalMovementVisitsEveryProviderRowAndSkipsPlaceholders() {
+    let items = makeItems(30)
+    let layout = MojiMojiNavigationLayout(
+      sections: [
+        .init(id: "plan", title: "", items: Array(items[..<10]), cloudProvider: .chatGPT),
+        .init(id: "luna", title: "", items: [], cloudProvider: .openAI, isLoading: true),
+        .init(id: "haiku", title: "", items: Array(items[10..<22]), cloudProvider: .anthropic),
+        .init(id: "local", title: "", items: Array(items[22...]))
+      ], columnCount: 6)
+    #expect(layout.rows.map { $0.items.count } == [6, 4, 6, 6, 6, 2])
+    #expect(layout.rows(in: "luna").isEmpty)
     var state = MojiMojiNavigationState()
-    state.selectItemID(rows[2][5].id)
-    state.toggleExpansion(for: .chatGPT, in: layout)
-    state.toggleExpansion(for: .openAI, in: layout)
-    #expect(state.selectedItemID == rows[2][5].id)
-    #expect(state.expandedProviders == [.chatGPT])
+    state.selectItemID(items[5].id)
+    for index in [9, 15, 21, 27, 29] {
+      let moved = state.move(.down, in: layout)
+      #expect(moved)
+      #expect(state.selectedItemID == items[index].id)
+    }
+    for index in [27, 21, 15, 9, 5] {
+      let moved = state.move(.up, in: layout)
+      #expect(moved)
+      #expect(state.selectedItemID == items[index].id)
+    }
+  }
+
+  @Test func kaomojiRowsPreserveRankingAndMapEachItemToItsVisualRow() {
+    let saved = face("ಠ_ಠ")
+    let matches = [
+      face("T_T"), face("(╯°□°）╯︵ ┻━┻", wide: true), face("(^_^)"), face("(づ｡◕‿‿◕｡)づ"),
+      face("┬─┬ノ( º _ ºノ)", wide: true), face("¯\\_(ツ)_/¯")
+    ]
+    let layout = MojiMojiNavigationLayout(
+      sections: [
+        .init(id: "flags", title: "", items: makeItems(7)),
+        .init(id: "kaomoji:favorites", title: "", items: [saved]),
+        .init(id: "kaomoji", title: "", items: matches)
+      ], columnCount: 6)
+    #expect(layout.firstKaomoji == saved)
+    let rows = layout.rows(in: "kaomoji")
+    #expect(rows.flatMap(\.items) == matches)
+    #expect(rows.map(\.columnCount) == [1, 1, 2, 1, 1])
+    for (index, row) in rows.enumerated() {
+      #expect(row.id == .init(section: "kaomoji", index: index))
+      for item in row.items {
+        #expect(layout.rowID(containing: item.id) == row.id)
+        #expect(layout.item(for: item.id) == item)
+      }
+    }
+  }
+
+  @Test(arguments: 0..<6)
+  func arrowsPreserveHorizontalPositionAcrossTextAndEmojiRows(column: Int) {
+    let flags = makeItems(6)
+    let pair = [face("(⌒▽⌒)"), face("(＾▽＾)")]
+    let wide = face("(╯°□°）╯︵ ┻━┻", wide: true)
+    let next = [face("(T_T)"), face("(>_<)")]
+    let layout = MojiMojiNavigationLayout(
+      sections: [
+        .init(id: "flags", title: "", items: flags),
+        .init(id: "kaomoji", title: "", items: pair + [wide]),
+        .init(id: "kaomoji:sad", title: "", items: next)
+      ], columnCount: 6)
+    var state = MojiMojiNavigationState()
+    state.selectItemID(flags[column].id)
+    let side = column / 3
     for (direction, expected) in [
-      (MojiMojiNavigationDirection.up, rows[1][5]), (.up, rows[0][9]),
-      (.up, rows[0][3]), (.down, rows[0][9]), (.down, rows[1][3]),
-      (.down, rows[2][3]), (.down, rows[2][7])
+      (MojiMojiNavigationDirection.down, pair[side]), (.down, wide), (.down, next[side]),
+      (.up, wide), (.up, pair[side]), (.up, flags[column])
     ] {
       let moved = state.move(direction, in: layout)
       #expect(moved)
       #expect(state.selectedItemID == expected.id)
-    }
-    state.toggleExpansion(for: .anthropic, in: layout)
-    #expect(state.expandedProviders == [.chatGPT, .anthropic])
-    state.toggleExpansion(for: .chatGPT, in: layout)
-    #expect(state.expandedProviders == [.anthropic])
-    state.resetSelection(in: layout)
-    #expect(state.selectedItemID == rows[0][0].id)
-    for expected in [rows[1][0], rows[1][6], rows[2][0]] {
-      let moved = state.move(.down, in: layout)
-      #expect(moved)
       #expect(state.resolvedSelection(in: layout) == expected.selection)
+      if expected.id == wide.id {
+        let blocked = state.move(side == 0 ? .left : .right, in: layout)
+        #expect(!blocked)
+      }
     }
+    _ = state.move(.down, in: layout)
+    _ = state.move(side == 0 ? .right : .left, in: layout)
+    _ = state.move(.up, in: layout)
+    #expect(state.selectedItemID == flags[side == 0 ? 4 : 1].id)
   }
 
-  @Test func verticalMovementAtTheBottomStopsBeforeCollapsedResults() {
-    let items = makeLayout(rowCounts: [7]).items
+  @Test func kaomojiHitTargetsMatchSelectionAndMirrorWithoutChangingTheText() {
     let layout = MojiMojiNavigationLayout(
-      sections: [.init(id: "plan", title: "", items: items, cloudProvider: .chatGPT)],
-      columnCount: 6)
-    var state = MojiMojiNavigationState()
-    state.selectItemID(items[5].id)
-    let moved = state.move(.down, in: layout)
-    #expect(!moved)
-    #expect(state.selectedItemID == items[5].id)
-    state.toggleExpansion(for: .chatGPT, in: layout)
-    let advanced = state.move(.down, in: layout)
-    #expect(advanced)
-    #expect(state.selectedItemID == items[6].id)
-    let atBottom = state.move(.down, in: layout)
-    #expect(!atBottom)
+      sections: [
+        .init(
+          id: "kaomoji", title: "",
+          items: [face("ಠ_ಠ"), face("T_T"), face("(╯°□°）╯︵ ┻━┻", wide: true)])
+      ], columnCount: 6)
+    let pair = layout.rows[0]
+    let wide = layout.rows[1]
+    let bounds = CGRect(x: 0, y: 0, width: EmojiPickerMetrics.contentWidth, height: pair.height)
+    let inset = EmojiPickerMetrics.gridHorizontalInset
+    #expect(pair.height == 36)
+    #expect(pair.spacing == 6)
+    for rtl in [true, false] {
+      for selected in [true, false] {
+        let left = pair.frame(
+          for: rtl ? 1 : 0, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
+        let right = pair.frame(
+          for: rtl ? 0 : 1, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
+        let full = wide.frame(
+          for: 0, in: bounds, inset: inset, rightToLeft: rtl, selected: selected)
+        #expect(left == CGRect(x: 11, y: 0, width: 146, height: 36))
+        #expect(right == CGRect(x: 163, y: 0, width: 146, height: 36))
+        #expect(full == left.union(right))
+      }
+    }
   }
 
   @Test func resetSelectionDefaultsToFirstItem() {
@@ -149,74 +181,77 @@ import Testing
   }
 
   @Test func scrollAnchorBelongsToTheSelectedRowAcrossPartialSections() {
-    let rows = makeLayout(rowCounts: [2, 6, 4]).rows
+    let rows = makeLayout(rowCounts: [2, 6, 4]).rows.map { Array($0.items) }
     let sections = [
       MojiMojiContent.Section(id: "first", title: "", items: rows[0]),
       MojiMojiContent.Section(id: "next", title: "", items: rows[1] + rows[2])
     ]
+    let layout = MojiMojiNavigationLayout(sections: sections, columnCount: 6)
     for (index, row) in rows.enumerated() {
       let expected = MojiMojiNavigationLayout.RowID(
         section: index == 0 ? "first" : "next", index: index == 2 ? 1 : 0)
       for item in row {
-        #expect(MojiMojiNavigationLayout.rowID(containing: item.id, in: sections) == expected)
+        #expect(layout.rowID(containing: item.id) == expected)
       }
     }
-    #expect(MojiMojiNavigationLayout.rowID(containing: "removed", in: sections) == nil)
+    #expect(layout.rowID(containing: "removed") == nil)
   }
 
   @Test func horizontalMovementClampsAtRowEdges() {
     var state = MojiMojiNavigationState()
     let layout = makeLayout(rowCounts: [6, 6])
 
-    state.selectItemID(layout.rows[0][5].id)
+    state.selectItemID(layout.rows[0].item(at: 5).id)
     let movedRight = state.move(.right, in: layout)
     #expect(!movedRight)
-    #expect(state.selectedItemID == layout.rows[0][5].id)
+    #expect(state.selectedItemID == layout.rows[0].item(at: 5).id)
 
-    state.selectItemID(layout.rows[1][0].id)
+    state.selectItemID(layout.rows[1].item(at: 0).id)
     let movedLeft = state.move(.left, in: layout)
     #expect(!movedLeft)
-    #expect(state.selectedItemID == layout.rows[1][0].id)
+    #expect(state.selectedItemID == layout.rows[1].item(at: 0).id)
   }
 
   @Test func verticalMovementPreservesColumnAndClampsInPartialRow() {
     var state = MojiMojiNavigationState()
     let layout = makeLayout(rowCounts: [6, 3])
 
-    state.selectItemID(layout.rows[0][1].id)
+    state.selectItemID(layout.rows[0].item(at: 1).id)
     let movedDown = state.move(.down, in: layout)
     #expect(movedDown)
-    #expect(state.selectedItemID == layout.rows[1][1].id)
+    #expect(state.selectedItemID == layout.rows[1].item(at: 1).id)
 
-    state.selectItemID(layout.rows[0][5].id)
+    state.selectItemID(layout.rows[0].item(at: 5).id)
     let movedDownToPartialRow = state.move(.down, in: layout)
     #expect(movedDownToPartialRow)
-    #expect(state.selectedItemID == layout.rows[1][2].id)
+    #expect(state.selectedItemID == layout.rows[1].item(at: 2).id)
 
     let movedUp = state.move(.up, in: layout)
     #expect(movedUp)
-    #expect(state.selectedItemID == layout.rows[0][2].id)
+    #expect(state.selectedItemID == layout.rows[0].item(at: 5).id)
   }
 
   @Test func verticalMovementCrossesIndependentVisualSectionsByRow() {
     var state = MojiMojiNavigationState()
     let layout = makeLayout(rowCounts: [2, 6, 4])
 
-    state.selectItemID(layout.rows[0][1].id)
+    state.selectItemID(layout.rows[0].item(at: 1).id)
     let movedToNextSection = state.move(.down, in: layout)
     #expect(movedToNextSection)
-    #expect(state.selectedItemID == layout.rows[1][1].id)
+    #expect(state.selectedItemID == layout.rows[1].item(at: 1).id)
 
-    state.selectItemID(layout.rows[1][5].id)
+    state.selectItemID(layout.rows[1].item(at: 5).id)
     let movedToPartialSection = state.move(.down, in: layout)
     #expect(movedToPartialSection)
-    #expect(state.selectedItemID == layout.rows[2][3].id)
+    #expect(state.selectedItemID == layout.rows[2].item(at: 3).id)
   }
 
   @Test func clampSelectionFallsBackWhenTheCurrentItemDisappears() {
     var state = MojiMojiNavigationState()
     let originalLayout = makeLayout(rowCounts: [4])
-    let nextLayout = MojiMojiNavigationLayout(rows: [Array(originalLayout.items.dropFirst(2))])
+    let nextLayout = MojiMojiNavigationLayout(
+      sections: [.init(id: "updated", title: "", items: Array(originalLayout.items.dropFirst(2)))],
+      columnCount: 6)
 
     state.selectItemID(originalLayout.items[1].id)
     state.clampSelection(in: nextLayout)
@@ -226,7 +261,7 @@ import Testing
 
   @Test func emptyLayoutsClearSelectionAndIgnoreMovement() {
     var state = MojiMojiNavigationState()
-    let layout = MojiMojiNavigationLayout(rows: [])
+    let layout = MojiMojiNavigationLayout(sections: [], columnCount: 6)
 
     state.resetSelection(in: layout)
     #expect(state.selectedItemID == nil)
@@ -246,18 +281,28 @@ import Testing
   }
 }
 
+private func face(_ value: String, wide: Bool = false) -> MojiMojiItem {
+  let selection = EmojiSelection(kaomoji: value)
+  return MojiMojiItem(
+    id: selection.id, selection: selection, accessibilityLabel: value, isWide: wide)
+}
+
+private func makeItems(_ count: Int) -> [MojiMojiItem] {
+  (0..<count)
+    .map { index in
+      MojiMojiItem(
+        id: "item-\(index)", selection: EmojiSelection(id: "emoji-\(index)", value: "\(index)"),
+        accessibilityLabel: "item \(index)")
+    }
+}
+
 private func makeLayout(rowCounts: [Int]) -> MojiMojiNavigationLayout {
-  var index = 0
-  let rows = rowCounts.map { count in
-    (0..<count)
-      .map { _ in
-        defer { index += 1 }
-        return MojiMojiItem(
-          id: "item-\(index)",
-          selection: EmojiSelection(id: "emoji-\(index)", value: "\(index)"),
-          accessibilityLabel: "item \(index)"
-        )
-      }
-  }
-  return MojiMojiNavigationLayout(rows: rows)
+  var items = makeItems(rowCounts.reduce(0, +))[...]
+  let sections = rowCounts.enumerated()
+    .map { index, count in
+      defer { items.removeFirst(count) }
+      return MojiMojiContent.Section(
+        id: "section-\(index)", title: "", items: Array(items.prefix(count)))
+    }
+  return MojiMojiNavigationLayout(sections: sections, columnCount: 6)
 }

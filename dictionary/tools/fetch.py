@@ -12,6 +12,13 @@ RELEASES = ROOT / "data" / "releases.json"
 RELEASE = json.loads(RELEASES.read_bytes())
 EMOJI = RELEASE["emoji"] + ".0"
 CLDR = RELEASE["cldr"]
+KAOMOJI = [
+    ("Kaomojiya", "kaomojiya-collection/kaomoji-collection/2ca1b394345a437bbec9e9b9445d1dd75ae3f7d4", "kaomoji.json", "LICENSE"),
+    ("Kaomojikan", "kaomojikan/kaomoji-data/60c92ea4e85279ad42ff525e9a40464ebeb1003e", "kaomoji.json", "LICENSE"),
+    ("Mozc", "google/mozc/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb", "src/data/emoticon/emoticon.tsv", "LICENSE"),
+    ("Kaomojidict", "netromdk/kaomojidict/c4f408c11e0c61ff8f036e794e431e0ff304eb35", "kaomoji.json", "LICENSE"),
+    ("Emoticon", "wooorm/emoticon/5b43e4c3e6fe43601790cc888a5e655fa9c1ffc4", "index.js", "license"),
+]
 LOCALES = {
     "en": ["en-001", "en-GB", "en-IN", "en-AU"],
     "es": ["es-419", "es-MX"],
@@ -59,6 +66,10 @@ def sources(emoji, cldr):
     yield "places.geojson", "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_50m_populated_places.geojson"
     ift = "https://raw.githubusercontent.com/w3c/ift-encoder-data/a15cad060886e84073d48d3b7617ba4a7b7aca8a"
     yield "Script_emoji.riegeli", f"{ift}/data/unigram/Script_emoji.riegeli"
+    for name, revision, path, license_path in KAOMOJI:
+        repo = f"https://raw.githubusercontent.com/{revision}"
+        yield name + Path(path).suffix, f"{repo}/{path}"
+        yield f"{name}-LICENSE.txt", f"{repo}/{license_path}"
     for language, variants in LOCALES.items():
         for tag in [language, *variants]:
             yield f"{tag}.territories.json", f"{base}/cldr-json/cldr-localenames-full/main/{tag}/territories.json"

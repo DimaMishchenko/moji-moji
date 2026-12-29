@@ -156,7 +156,9 @@ func fold(_ value: String) -> String {
   return latinAccents.replacing(decomposed, with: "$1").precomposedStringWithCanonicalMapping
 }
 
-func unwrap(_ text: String, _ frames: [[String]]) -> String {
+func unwrap(
+  _ text: String, _ frames: [[String]], stopAt: (String) -> Bool = { _ in false }
+) -> String {
   guard frames.count == 2 else { return text }
   let compact = continuous(text)
   var result = text
@@ -181,7 +183,7 @@ func unwrap(_ text: String, _ frames: [[String]]) -> String {
       result = String(decoding: result.utf8.dropLast(suffix.utf8.count), as: UTF8.self)
         .trimmingCharacters(in: .whitespaces)
     }
-    if prefix == nil && suffix == nil { break }
+    if (prefix == nil && suffix == nil) || stopAt(result) { break }
   }
   return result
 }

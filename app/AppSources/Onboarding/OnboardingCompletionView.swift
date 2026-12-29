@@ -2,7 +2,8 @@ import DesignSystem
 import SwiftUI
 
 struct OnboardingCompletionView: View {
-  let emoji: String
+  let selection: EmojiSelection
+  let selectionLabel: String
   let shortcut: AppSettings.Shortcut
   let showsSelectionTip: Bool
   let departing: Bool
@@ -22,7 +23,7 @@ struct OnboardingCompletionView: View {
     OnboardingPage {
       VStack(spacing: 0) {
         VStack(spacing: 0) {
-          chosenEmoji
+          chosenGlyph
           Text(showingLesson && !still ? localized("One last tip.") : localized("You’re all set."))
             .font(.system(size: 38, weight: .bold, design: .rounded))
             .tracking(-1)
@@ -62,14 +63,11 @@ struct OnboardingCompletionView: View {
   private func finish() {
     guard !departing else { return }
     guard !still, !choiceFrame.isEmpty else { onDone(nil); return }
-    onDone(OnboardingPick(emoji: emoji, choice: choiceFrame, magnifier: lensFrame))
+    onDone(OnboardingPick(selection: selection, choice: choiceFrame, magnifier: lensFrame))
   }
 
-  private var chosenEmoji: some View {
-    Text(verbatim: emoji)
-      .font(.system(size: 122))
-      .fixedSize()
-      .frame(width: 122, height: 122)
+  private var chosenGlyph: some View {
+    OnboardingChoiceGlyph(selection: selection)
       .onGeometryChange(for: CGRect.self) {
         $0.frame(in: .global)
       } action: {
@@ -88,7 +86,7 @@ struct OnboardingCompletionView: View {
       .scaleEffect(showingLesson ? 0.6 : 1)
       .frame(height: showingLesson ? 75 : 130)
       .handOffToOverlay(departing)
-      .accessibilityLabel("You picked \(emoji).")
+      .accessibilityLabel("You picked \(selectionLabel).")
   }
 
   private var shortcutHint: some View {

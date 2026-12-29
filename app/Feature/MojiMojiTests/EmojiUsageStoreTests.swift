@@ -76,6 +76,39 @@ import Testing
     #expect(store.suggestions().map(\.selection.id) == ["3", "2"])
   }
 
+  @Test func emojiAndKaomojiRetainIndependentHistoryLimitsAcrossReloads() {
+    let context = makeContext()
+    defer { context.defaults.removePersistentDomain(forName: context.suiteName) }
+    func load() -> EmojiUsageStore {
+      EmojiUsageStore(defaults: context.defaults, storageKey: context.storageKey, historyLimit: 2)
+    }
+
+    let smile = EmojiSelection(emoji: "😀")
+    let arrow = EmojiSelection(id: "symbol:2192", value: "→")
+    let shrug = EmojiSelection(kaomoji: #"¯\_(ツ)_/¯"#)
+    let flip = EmojiSelection(kaomoji: "(╯°□°）╯︵ ┻━┻")
+    let cry = EmojiSelection(kaomoji: "T_T")
+    let store = load()
+    for (index, item) in [smile, arrow, shrug, flip, cry, flip].enumerated() {
+      store.record(item, at: Date(timeIntervalSince1970: Double(index)))
+    }
+
+    let restored = load()
+    #expect(restored.suggestions(allowsRichContent: false).map(\.selection) == [arrow, smile])
+    #expect(restored.kaomojiSuggestions().map(\.selection) == [flip, cry])
+    #expect(restored.kaomojiSuggestions(limit: 1).map(\.count) == [2])
+    #expect(restored.kaomojiSuggestions(limit: -1).isEmpty)
+
+    let heart = EmojiSelection(emoji: "❤️")
+    restored.record(heart)
+    let updated = load()
+    #expect(updated.suggestions().map(\.selection) == [heart, arrow])
+    #expect(updated.kaomojiSuggestions().map(\.selection) == [flip, cry])
+    updated.removeRecent(flip)
+    #expect(load().kaomojiSuggestions().map(\.selection) == [cry])
+    #expect(load().suggestions() == updated.suggestions())
+  }
+
   @Test func historyPersistsAcrossStoreInstances() {
     let context = makeContext()
     defer { context.defaults.removePersistentDomain(forName: context.suiteName) }

@@ -15,6 +15,11 @@ enum EmojiPickerMetrics {
   static let columnCount = 6
   static let emojiCellSize: CGFloat = 40
   static let emojiFontSize: CGFloat = 32
+  static let kaomojiFontSize: CGFloat = 18
+  static let kaomojiCellHeight: CGFloat = 36
+  static let kaomojiSpacing: CGFloat = 6
+  static let kaomojiCornerRadius: CGFloat = 10
+  static let kaomojiTextInset: CGFloat = 7
   static let categoryButtonSize: CGFloat = 24
   static let categorySymbolSize: CGFloat = 14
   static let searchFontSize: CGFloat = 13
@@ -33,5 +38,42 @@ enum EmojiPickerMetrics {
 
   static var expandedHeight: CGFloat {
     topBarHeight + browserHeight
+  }
+}
+
+extension MojiMojiNavigationLayout.Row {
+  var height: CGFloat {
+    isKaomoji ? EmojiPickerMetrics.kaomojiCellHeight : EmojiPickerMetrics.selectionSize.height
+  }
+
+  var selectionOverhang: CGFloat {
+    isKaomoji ? 0 : (height - EmojiPickerMetrics.emojiCellSize) / 2
+  }
+
+  var spacing: CGFloat {
+    isKaomoji
+      ? EmojiPickerMetrics.kaomojiSpacing : EmojiPickerMetrics.rowSpacing - 2 * selectionOverhang
+  }
+
+  func frame(
+    for column: Int, in bounds: CGRect, inset: CGFloat, rightToLeft: Bool, selected: Bool
+  ) -> CGRect {
+    let width = bounds.width - 2 * inset
+    let x =
+      bounds.minX + inset + width * center(of: rightToLeft ? columnCount - 1 - column : column)
+    let size: CGSize
+    if isKaomoji {
+      size = CGSize(
+        width: max(0, width / CGFloat(columnCount) - EmojiPickerMetrics.kaomojiSpacing),
+        height: height)
+    } else if selected {
+      size = EmojiPickerMetrics.selectionSize
+    } else {
+      let side = EmojiPickerMetrics.emojiCellSize
+      size = CGSize(width: side, height: side)
+    }
+    return CGRect(
+      x: x - size.width / 2, y: bounds.midY - size.height / 2, width: size.width,
+      height: size.height)
   }
 }

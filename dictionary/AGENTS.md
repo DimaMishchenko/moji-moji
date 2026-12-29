@@ -9,6 +9,14 @@
 - Link `EmojiDictionarySearch` for search alone. For editorial notes, link `EmojiDictionary` and import `EmojiDictionaryDescriptions` for `loadDescriptions()`.
 - Verify with `npm run check` and, on macOS, `npm run check-swift`.
 
+## Kaomoji
+
+- `KaomojiDictionary(locale:)` and `loadKaomoji(locale)` use one multilingual pack. Keep emoji search and emoticon shortcuts independent.
+- Edit `data/kaomoji/faces.tsv` in display priority order. Columns are exact text, meaning IDs separated with `|` (primary first), browse placement (`face`, `all` for opening classics or `ascii`), width (`pair` or `wide`), source and visual aliases. Preserve intentional spaces, combining marks and character widths. Check rendering at the picker’s 18-point font size.
+- In `concepts.tsv` use the ID, section, English label, related base emoji, keywords, phrases and slang. In `sections.tsv` use the section ID, title and optional aliases. Match the combined row order in every `locales/<locale>.tsv` with ID, localized label and optional aliases.
+- In `frames.tsv` use a language code, introductory phrases and ending phrases. Only include wording that can be removed without changing the intended emotion. Exact meanings take precedence.
+- Keep each source pinned and credited. The face selection is curated by hand. Refreshing upstream sources verifies the input files and licenses without replacing editorial decisions. Rebuild both packs after changes.
+
 ## Refreshing sources
 
 - Run `python3 tools/fetch.py` then `python3 tools/import_sources.py`. Use `fetch.py --lock` when changing pins. Review digests and licenses.

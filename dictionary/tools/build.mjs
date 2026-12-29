@@ -7,6 +7,7 @@ import { catalog, editorialKinds, glyphs, inheritance, languages, locales, readE
 import { wordIndex } from "./relevance.mjs"
 import { textSymbols } from "./symbols.mjs"
 import { notices } from "./bundle.mjs"
+import { kaomojiPack } from "./kaomoji.mjs"
 import { family as familyKey, normalized, profiles } from "./family.mjs"
 import { flagDesign, flagPatterns, languageFields } from "./design.mjs"
 import { packFormat, points } from "../src/dictionary.mjs"
@@ -725,6 +726,9 @@ function build() {
       write(stage, locale + ".entries", descriptions)
       console.log(locale, pack.entries.length, "names,", pack.exact.keys.length, "keys,", Math.round(bytes / 1024), "KiB")
     }
+    const kaomoji = kaomojiPack(locale => phrasings(locale, spelling))
+    write(stage, "kaomoji", kaomoji)
+    console.log(kaomoji.faces.length, "kaomoji,", kaomoji.index.keys.length, "lookup keys")
     for (const name of readdirSync(stage)) renameSync(join(stage, name), join(out, name))
     console.log("Wrote", selected.length, "packs to", relative(process.cwd(), out))
   } finally {

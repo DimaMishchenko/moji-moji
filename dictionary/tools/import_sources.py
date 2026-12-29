@@ -6,7 +6,7 @@ import re
 import sys
 import zipfile
 
-from fetch import CACHE, EMOJI, LOCALES, LOCK, RELEASE, ROOT, sections
+from fetch import CACHE, EMOJI, KAOMOJI, LOCALES, LOCK, RELEASE, ROOT, sections
 
 OUT = ROOT / "data" / "unicode"
 TONES = re.compile("[🏻-🏿]")
@@ -208,7 +208,7 @@ def products():
     for name, metadata in json.loads(LOCK.read_bytes()).items():
         if hashlib.sha256((CACHE / name).read_bytes()).hexdigest() != metadata["sha256"]:
             raise ValueError(f"Source digest mismatch for {name}")
-    for package in ("gemoji", "EmoTag"):
+    for package in ("gemoji", "EmoTag", *(source[0] for source in KAOMOJI)):
         yield ROOT / "licenses" / f"{package}.txt", (CACHE / f"{package}-LICENSE.txt").read_bytes()
     yield ROOT / "licenses" / "CLDR.txt", (CACHE / "Unicode-LICENSE.txt").read_bytes()
     yield ROOT / "licenses" / "Unicode-Data.txt", (CACHE / "Unicode-Data.txt").read_bytes()

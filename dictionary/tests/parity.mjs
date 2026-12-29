@@ -5,8 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { searchLanguages } from "../src/multilingual.mjs"
+import { KaomojiDictionary } from "../src/kaomoji.mjs"
 import { locales } from "../tools/entries.mjs"
-import { load } from "../tools/load.mjs"
+import { load, loadKaomojiPack } from "../tools/load.mjs"
 import { queries } from "./queries.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -14,6 +15,7 @@ const scratch = mkdtempSync(join(tmpdir(), "emoji-swift-"))
 const output = join(scratch, ".build/release")
 const binary = join(output, "Verify")
 let total = 0
+const pack = loadKaomojiPack()
 
 function build() {
   const sources = join(scratch, "Sources/Verify")
@@ -51,6 +53,44 @@ function edits(index, add) {
       add(start + change + rest.join(""))
     }
   }
+}
+
+function verifyFaces(locale, lines) {
+  const faces = new KaomojiDictionary(pack, locale)
+  const samples = new Set([
+    ...pack.labels[locale], "kaomoji", "顔文字 くま", "しょんぼり", "crying cat", "thumbs up", "angry tears",
+    "I don’t know", "ascii smile", "smile ascii", "uwu", "ʕ•ᴥ•ʔ", "(╯°□°)╯︵ ┻━┻", "┻━", "🫠", "👍🏾",
+    "🙄", "👨‍👩‍👧‍👦", "shrgu", "kaomji", "i'm feeling sleepy", "what is the emoji for a hug", "beer",
+    "(つ\u3099", "o\u0300_o\u0301", "kaomoji 😂", "😂颜文字", "kaomoji :D", "ASCII :(",
+    "ASCII smiley face", "text smiley face", "Japanese smiley face", "old school bus", "oldschool phone",
+    "ascii bear", "dog ASCII", "ascii table flip", "ascii ┻━", "ASCII ಠ_ಠ", "ASCII ¯\\_(ツ)_/¯", "ASCII 😂",
+    "flipping someone off!", "[flipping someone off]", "what the hell!", "please flipping someone off",
+    "I am so sorry", "I feel so sad", "my face when I'm so scared", "I honestly don't know",
+    "I am all peopled out", "I'm all peopled out", "I cannot argue without crying", "I have got a lump in my throat",
+    "tired but happy", "literally so tired rn", "I am not happy", "I am not angry", "trying to be brave",
+    "ich bin gerade nervös", "hoy me siento triste", "je suis vraiment déçu", "estou me sentindo muito feliz",
+    "أنا حاسس إني حزين", "나 진짜 너무 피곤해", "嬉し泣きって感じ", "我真的好想你", "我現在很緊張",
+    "text faces ( ͡° ͜ʖ ͡°)", "plain text", "hat", "bat", "ask", "hát", "bắt", "aşk", "tot", "ToT",
+    "I'm too shy to ask", "I am trying not to cry", "I'm trying not to laugh", "pissed off!",
+    "kaom", "asci", "kaomiji", "tabke flip", "tabel flip", "table filp", "lil penguin", "let's goooo",
+    "have tears in my eyes", "too much going on", "sleepy cat", "眠そうな猫", "졸린 고양이",
+    "cactus", "cooking", "trash can", "posta kodu", "crying thumbs up", "angry bear", "hí hí",
+    "stfu", "stfu!", "stf", "shru", "heart eyes cat", "テーブル返し", "zzz", "", "a".repeat(513)
+  ])
+  if (locale === "en") {
+    for (const entry of faces.entries) samples.add(entry.text)
+    for (const row of queries) samples.add(row.query)
+  }
+  function add(query, options = {}) {
+    const { entries, isCatalog, isExplicit } = faces.search(query, options)
+    const kaomoji = { texts: entries.map(entry => entry.text), isCatalog, isExplicit }
+    lines.add(JSON.stringify({ query, ...options, expected: [], kaomoji }))
+  }
+  for (const query of samples) add(query)
+  add("shru", { prefix: false })
+  add("stfu", { includeSensitive: false })
+  add("pissed off", { includeSensitive: false })
+  add("flipping someone off", { prefix: false, includeSensitive: false })
 }
 
 function verify(tags) {
@@ -99,6 +139,7 @@ function verify(tags) {
       add(code.slice(0, -1))
     }
   }
+  if (tags.length === 1 && Object.hasOwn(pack.labels, tags[0])) verifyFaces(tags[0], lines)
   const input = [...lines].join("\n") + "\n"
   const count = execFileSync(binary, tags, { input, encoding: "utf8" })
   assert.equal(Number(count), lines.size, tags.join(","))

@@ -43,7 +43,7 @@ for (const [locale] of usage) {
   if (!locales.includes(locale)) throw new Error("Unrecognized locale in usage.tsv " + locale)
 }
 
-function validateBase(emoji, where) {
+export function validateBase(emoji, where) {
   const id = glyphs.get(emoji)
   if (id === undefined || catalog[id][1] !== emoji) throw new Error(where + " Unrecognized base " + emoji)
   return id

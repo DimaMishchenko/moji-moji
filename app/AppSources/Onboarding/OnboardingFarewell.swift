@@ -1,9 +1,34 @@
 import SwiftUI
 
 struct OnboardingPick {
-  let emoji: String
+  let selection: EmojiSelection
   let choice: CGRect
   let magnifier: CGRect?
+}
+
+struct OnboardingChoiceGlyph: View {
+  let selection: EmojiSelection
+  private static let side: CGFloat = 122
+
+  var width: CGFloat { selection.isKaomoji ? EmojiPickerMetrics.contentWidth : Self.side }
+
+  var body: some View {
+    Group {
+      if selection.isKaomoji {
+        Text(verbatim: "\u{202D}\(selection.value)\u{202C}")
+          .font(.system(size: 80))
+          .lineLimit(1)
+          .allowsTightening(false)
+          .minimumScaleFactor(0.1)
+          .environment(\.layoutDirection, .leftToRight)
+      } else {
+        Text(verbatim: selection.value)
+          .font(.system(size: Self.side))
+          .fixedSize()
+      }
+    }
+    .frame(width: width, height: Self.side)
+  }
 }
 
 struct OnboardingFarewell: View {
@@ -70,10 +95,8 @@ struct OnboardingFarewell: View {
   }
 
   private func glyph(size: Double) -> some View {
-    Text(verbatim: pick.emoji)
-      .font(.system(size: 122))
-      .fixedSize()
-      .scaleEffect(size / 122)
+    let glyph = OnboardingChoiceGlyph(selection: pick.selection)
+    return glyph.scaleEffect(size / glyph.width)
   }
 
   private func lensView(size: Double, tilt: Double, scale: Double, offset: CGSize) -> some View {
@@ -99,6 +122,7 @@ struct OnboardingFarewell: View {
         .opacity(1 - MotionCurve.smooth(time, 0.646, 0.826))
       if time < 0.869 {
         glyph(size: scale * 1.15)
+          .foregroundStyle(.black)
           .offset(x: offset.width * 1.15, y: offset.height * 1.15)
           .frame(width: radius * 2, height: radius * 2)
           .overlay(

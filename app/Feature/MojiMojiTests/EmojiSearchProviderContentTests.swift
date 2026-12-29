@@ -84,7 +84,8 @@ import Testing
       }
       let matches = content("coffee")
       let local = try #require(matches.sections.first)
-      #expect(matches.sections.count == 1)
+      #expect(matches.sections.map(\.id) == ["search", "kaomoji"])
+      #expect(matches.sections.last?.items.allSatisfy { $0.selection.isKaomoji } == true)
       #expect(local.title.isEmpty)
       #expect(local.cloudProvider == nil)
       #expect(local.items.first?.selection.value == "☕")
@@ -95,8 +96,28 @@ import Testing
       #expect(
         !content("coffee", rich: false).navigationLayout.items.contains { $0.selection == sticker })
       #expect(content("cofee").navigationLayout.firstLocalItem?.selection.value == "☕")
-      #expect(content("☕").navigationLayout.items.map(\.selection.value) == ["☕"])
+      let coffee = content("☕")
+      #expect(coffee.sections.first?.items.map(\.selection.value) == ["☕"])
+      #expect(coffee.sections.last?.items == matches.sections.last?.items)
       #expect(content("☕☕").navigationLayout.items.map(\.selection.value) == ["☕"])
+    }
+  }
+
+  @Test func ordinaryTextQueriesKeepSavedItemsAndProviders() throws {
+    try withStore { usage in
+      let store = try searchStore()
+      let sticker = try importImage(into: usage, title: "Text bubble")
+      for term in [
+        "text bubble", "text editor", "plain text", "old school bus", "old school hip hop"
+      ] {
+        let content = MojiMojiContent(
+          query: term, searchStore: store, usageStore: usage,
+          enabledSearchProviders: [.openAI])
+        #expect(content.providersToRequest == [.openAI])
+        if term == "text bubble" {
+          #expect(content.navigationLayout.items.contains { $0.selection == sticker })
+        }
+      }
     }
   }
 
@@ -127,15 +148,17 @@ import Testing
       let search = try searchStore()
       @MainActor func snapshot(
         _ providers: Set<EmojiSearchProvider> = [], responses: [EmojiSearchProviderResult] = [],
-        revision: UInt = 1, preparing: Bool = false
+        revision: UInt = 1, preparing: Bool = false, showKaomoji: Bool = true
       ) -> MojiMojiContent {
         let key = MojiMojiContent.Cache.Key(
           query: "coffee", page: 0, indexRevision: revision, preparing: preparing,
-          libraryRevision: usage.revision, providers: providers, responses: responses)
+          libraryRevision: usage.revision, showKaomoji: showKaomoji,
+          providers: providers, responses: responses)
         return cache.snapshot(for: key) {
           MojiMojiContent(
             query: key.query, searchStore: search, usageStore: usage,
-            enabledSearchProviders: providers, providerResults: responses)
+            showKaomoji: key.showKaomoji, enabledSearchProviders: providers,
+            providerResults: responses)
         }
       }
       let initial = snapshot()
@@ -148,6 +171,10 @@ import Testing
       #expect(answered !== waiting)
       #expect(answered.sections.first?.items.first?.selection.value == "🍵")
       #expect(snapshot([.openAI], responses: responses) === answered)
+      let hidden = snapshot([.openAI], responses: responses, showKaomoji: false)
+      #expect(hidden.sections.map(\.title) == [EmojiSearchProvider.openAI.sourceName, "Emoji"])
+      #expect(hidden.navigationLayout.firstKaomoji == nil)
+      #expect(snapshot([.openAI], responses: responses).navigationLayout.firstKaomoji != nil)
       let disabled = snapshot()
       #expect(disabled.navigationLayout == initial.navigationLayout)
       let sticker = try importImage(into: usage, title: "Coffee sticker")
@@ -176,8 +203,14 @@ import Testing
       }
       for glyph in ["👍", "👍🏻"] {
         let direct = content(glyph)
-        #expect(direct.sections.count == 1)
-        #expect(direct.navigationLayout.items.map(\.selection.value) == [glyph])
+        #expect(direct.providersToRequest.isEmpty)
+        #expect(direct.sections.first?.items.map(\.selection.value) == [glyph])
+        if glyph == base.value {
+          #expect(direct.sections.map(\.id) == ["search", "kaomoji"])
+          #expect(direct.navigationLayout.firstKaomoji != nil)
+        } else {
+          #expect(direct.sections.count == 1)
+        }
         #expect(direct.navigationLayout.firstLocalItem?.familyBase == base)
       }
       let text = content("thumbs up")
@@ -277,7 +310,9 @@ import Testing
       ])
       #expect(start.sections.map(\.id) == complete.sections.map(\.id))
       #expect(
-        complete.sections.map(\.title) == EmojiSearchProvider.allCases.map(\.sourceName) + ["Local"]
+        complete.sections.map(\.title) == EmojiSearchProvider.allCases.map(\.sourceName) + [
+          "Emoji", "Kaomoji"
+        ]
       )
       #expect(complete.sections.dropFirst(3).flatMap(\.items).map(\.id) == localIDs)
       #expect(
@@ -292,7 +327,7 @@ import Testing
     }
   }
 
-  @Test func expansionKeepsReturnAndSurvivesLateRepliesUntilTheNextQuery() throws {
+  @Test func allProviderRowsRemainNavigableAndKeepReturnAcrossLateReplies() throws {
     try withStore { usage in
       let store = try searchStore()
       let glyphs = ["🍵", "☕", "🪁", "👍", "🍎", "🍏", "🍒", "🍉"]
@@ -310,7 +345,7 @@ import Testing
       navigation.update(for: waiting, newQuery: true, navigating: false)
       let local = try #require(navigation.selectedItemID)
       navigation.update(for: first, newQuery: false, navigating: false)
-      navigation.toggleExpansion(for: .openAI, in: first.navigationLayout)
+      #expect(first.navigationLayout.rows(in: first.sections[1].id).count == 2)
       #expect(navigation.selectedItemID == local)
       #expect(navigation.resolvedSelection(in: first.navigationLayout)?.value == "☕")
       navigation.resetSelection(in: first.navigationLayout)
@@ -325,15 +360,12 @@ import Testing
       navigation.update(for: complete, newQuery: false, navigating: true)
       #expect(navigation.selectedItemID == items[6].id)
       #expect(navigation.resolvedSelection(in: complete.navigationLayout)?.value == "🍒")
-      #expect(navigation.expandedProviders == [.openAI])
-      navigation.toggleExpansion(for: .chatGPT, in: complete.navigationLayout)
+      #expect(complete.navigationLayout.rows(in: complete.sections[0].id).count == 2)
       navigation.selectItemID(local)
       let onlyPlan = snapshot([result(.chatGPT, glyphs), result(.openAI, [])])
       navigation.update(for: onlyPlan, newQuery: false, navigating: true)
-      #expect(navigation.expandedProviders == [.chatGPT])
       #expect(navigation.selectedItemID == local)
       navigation.update(for: complete, newQuery: true, navigating: false)
-      #expect(navigation.expandedProviders.isEmpty)
       #expect(navigation.selectedItemID == local)
     }
   }
@@ -392,12 +424,12 @@ import Testing
       #expect(searching.sections.prefix(2).allSatisfy { $0.isLoading })
       #expect(typing.navigationLayout == failed.navigationLayout)
       #expect(partial.sections.first?.cloudProvider == .anthropic)
-      #expect(partial.sections.count == 2)
+      #expect(partial.sections.count == 3)
       #expect(partial.sections.map(\.id) == success.sections.map(\.id))
-      #expect(failed.sections.count == 1)
+      #expect(failed.sections.map(\.title) == ["", "Kaomoji"])
       let local = try #require(failed.sections.first)
       #expect(local.title.isEmpty)
-      #expect(partial.sections.last?.title == "Local")
+      #expect(partial.sections.suffix(2).map(\.title) == ["Emoji", "Kaomoji"])
       for navigating in [false, true] {
         var navigation = MojiMojiNavigationState()
         navigation.update(for: typing, newQuery: true, navigating: false)
@@ -437,6 +469,11 @@ import Testing
       let ready = MojiMojiContent(
         query: "кофе", searchStore: store, usageStore: usage,
         enabledSearchProviders: [.openAI], providerResults: cloud)
+      var returnedFromSymbols = navigation
+      returnedFromSymbols.cancelPendingSubmission()
+      returnedFromSymbols.update(for: ready, newQuery: false, navigating: false)
+      let cancelled = returnedFromSymbols.takePendingSelection(in: ready)
+      #expect(cancelled == nil)
       for (newQuery, navigating) in [(true, false), (false, true)] {
         var changed = navigation
         changed.update(for: ready, newQuery: newQuery, navigating: navigating)

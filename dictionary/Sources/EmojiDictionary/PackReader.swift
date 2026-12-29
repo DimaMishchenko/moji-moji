@@ -168,7 +168,11 @@ private final class PackReader {
     return keys
   }
 
-  func index(documents: Int, exactKinds: Int? = nil) throws -> PostingIndex {
+  func phraseRules() throws -> [String: [(String, [String], [String])]] {
+    try map(text) { try list { try (text(), texts(), texts()) } }
+  }
+
+  func index(documents: Int, exactKinds: Int? = nil, targets: Int? = nil) throws -> PostingIndex {
     let keys = try keys()
     var offsets: [UInt32] = [0]
     offsets.reserveCapacity(keys.count + 1)
@@ -188,7 +192,7 @@ private final class PackReader {
       for _ in offsets[row]..<offsets[row + 1] {
         let value = try short()
         id = exactKinds == nil ? id + value : value
-        guard id < entryCount else { throw CocoaError(.fileReadCorruptFile) }
+        guard id < (targets ?? entryCount) else { throw CocoaError(.fileReadCorruptFile) }
         identifiers.append(UInt16(value))
       }
     }
@@ -257,6 +261,41 @@ private struct Catalog: Sendable {
   }
 }
 
+extension KaomojiPack {
+  static func load() throws -> Self {
+    let reader = try PackReader("kaomoji")
+    let keys = try reader.texts()
+    let restricted = Set(try reader.texts())
+    let languages = try reader.list {
+      try Language(
+        locale: reader.text(), names: reader.texts(), stop: Set(reader.texts()),
+        frames: reader.list(reader.texts), rules: reader.phraseRules())
+    }
+    guard try reader.catalogID == Catalog.shared.get().id,
+      Set(keys).count == keys.count, let all = keys.firstIndex(of: "@all"),
+      keys.last == "@ascii", keys[all...].allSatisfy({ $0.hasPrefix("@") }),
+      languages.allSatisfy({ $0.names.count == keys.count && $0.frames.count == 2 }),
+      let english = languages.firstIndex(where: { $0.locale == "en" })
+    else { throw CocoaError(.fileReadCorruptFile) }
+    let faces = try reader.entries {
+      let text = try reader.text()
+      let meanings = try reader.list(reader.short)
+      let section = try reader.short()
+      let span = try reader.byte()
+      guard !text.isEmpty, !meanings.isEmpty, meanings.allSatisfy({ $0 < all }),
+        (all..<keys.count).contains(section), span <= 1
+      else { throw CocoaError(.fileReadCorruptFile) }
+      return Face(text: text, meanings: meanings, section: section, wide: span == 1)
+    }
+    let index = try reader.index(
+      documents: faces.count, exactKinds: languages.count, targets: keys.count + faces.count)
+    try reader.finish()
+    return Self(
+      keys: keys, restricted: restricted, languages: languages, faces: faces, index: index,
+      all: all, english: english)
+  }
+}
+
 extension SearchPack {
   static func load(locale: String) throws -> Self {
     let reader = try PackReader(locale: locale)
@@ -309,9 +348,7 @@ extension SearchPack {
     titles = try reader.map(reader.text) { try reader.list { try (reader.id(), reader.text()) } }
     spellings = try reader.map(reader.text, reader.ids)
     lemmas = try reader.map(reader.text, reader.text)
-    phrasings = try reader.map(reader.text) {
-      try reader.list { try (reader.text(), reader.texts(), reader.texts()) }
-    }
+    phrasings = try reader.phraseRules()
     tightNames = try reader.map(reader.text, reader.texts)
     nearby = try reader.map(reader.id, reader.ids)
     let choices = try reader.map(reader.text, reader.byte)

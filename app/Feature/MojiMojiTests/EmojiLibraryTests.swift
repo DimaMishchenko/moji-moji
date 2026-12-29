@@ -352,6 +352,53 @@ import Testing
     #expect(!context.store().isFavorite(imported))
   }
 
+  @Test func kaomojiFavoritesAndDeliveryPreserveExactUnicodeWithoutReplacingToneChoices()
+    async throws
+  {
+    let context = try LibraryContext()
+    defer { context.cleanUp() }
+    let store = context.store()
+    let base = EmojiSelection(emoji: "👍")
+    let variant = EmojiSelection(emoji: "👍🏽")
+    let composed = EmojiSelection(kaomoji: "(ó_ò)")
+    let decomposed = EmojiSelection(kaomoji: "(o\u{301}_o\u{300})")
+    #expect(composed.value == decomposed.value)
+    #expect(composed != decomposed)
+    #expect(composed != EmojiSelection(emoji: composed.value))
+    #expect(composed.isKaomoji)
+    #expect(!composed.isSymbol)
+    #expect(!store.isGenmoji(composed))
+    #expect(store.setPreferredSelection(variant, for: base))
+    #expect(!store.setPreferredSelection(composed, for: base))
+    #expect(!store.setPreferredSelection(variant, for: composed))
+    for selection in [composed, variant, decomposed] {
+      try #require(store.toggleFavorite(selection))
+      store.record(selection)
+    }
+
+    let reloaded = context.store()
+    #expect(reloaded.favorites == [variant])
+    #expect(reloaded.kaomojiFavorites == [composed, decomposed])
+    #expect(reloaded.kaomojiSuggestions().count == 2)
+    #expect(reloaded.explicitPreferredSelection(for: base) == variant)
+    #expect(reloaded.explicitPreferredSelection(for: composed) == nil)
+    let favorite = try #require(reloaded.kaomojiFavorites.last)
+    let delivery = try #require(await reloaded.delivery(for: favorite))
+    #expect(reloaded.contains(delivery))
+    #expect(delivery.data == nil)
+    #expect(delivery.selection.value.utf8.elementsEqual(decomposed.value.utf8))
+
+    reloaded.clearHistory()
+    #expect(reloaded.toggleFavorite(composed))
+    let cleared = context.store()
+    #expect(cleared.suggestions().isEmpty)
+    #expect(cleared.kaomojiSuggestions().isEmpty)
+    #expect(cleared.favorites == [variant])
+    #expect(!cleared.isFavorite(composed))
+    #expect(cleared.isFavorite(decomposed))
+    #expect(cleared.kaomojiFavorites == [decomposed])
+  }
+
   @Test func removeRecentPreservesFavoriteAndExplicitDeleteRemovesLocalReferences() throws {
     let context = try LibraryContext()
     defer { context.cleanUp() }

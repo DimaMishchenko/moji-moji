@@ -16,7 +16,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   private(set) var isWindowVisible = false
   private(set) var requestedAccess = false
   private(set) var shortcutPresses = 0
-  private(set) var selectedEmoji: String?
+  private(set) var practiceSelection: EmojiSelection?
   private(set) var motion: OnboardingMotion?
   @ObservationIgnored private var hasWelcomed = false
   @ObservationIgnored private var window: DockWindow?
@@ -42,7 +42,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
   var isKey: Bool { window?.isKeyWindow == true }
   var isPracticePickerOpen: Bool { practicePanel != nil }
-  var isSettingUp: Bool { !settings.onboarding.isFinished || selectedEmoji != nil }
+  var isSettingUp: Bool { !settings.onboarding.isFinished || practiceSelection != nil }
 
   func resumeIfNeeded() {
     if isSettingUp || !AccessibilityPermission.isGranted { show() }
@@ -58,7 +58,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   }
 
   func show() {
-    if selectedEmoji != nil && motion != nil { return }
+    if practiceSelection != nil && motion != nil { return }
     if window == nil {
       requestedAccess = !settings.onboarding.step.isIntroduction
       if requestedAccess { access = AccessibilityPermission.status }
@@ -151,7 +151,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     closing.contentView = nil
     window = nil
     isWindowVisible = false
-    selectedEmoji = nil
+    practiceSelection = nil
     if settings.isReplayingOnboarding {
       settings.endOnboardingReplay()
       shortcut.isSuspended = false
@@ -225,7 +225,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
       requestedAccess = true
       stopMotion()
       practicePanel?.close()
-      selectedEmoji = nil
+      practiceSelection = nil
       guide?.setLimited(current == .limited)
     }
   }
@@ -238,7 +238,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   }
 
   func handleSetupShortcut() {
-    guard selectedEmoji == nil else { return }
+    guard practiceSelection == nil else { return }
     if let practicePanel { practicePanel.close(); return }
     guard settings.onboarding.step == .practice, isKey else { show(); return }
     if !requireAccess() { shortcutPresses += 1 }
@@ -303,7 +303,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
   private func finishPractice(_ selection: EmojiSelection) {
     guard practicePanel != nil, selection.asset == nil, !requireAccess() else { return }
-    selectedEmoji = selection.value
+    practiceSelection = selection
     settings.onboarding.finish()
     practicePanel?.close()
     bringForward()

@@ -104,6 +104,9 @@ final class AppSettings {
   var prefillSelectedText: Bool {
     didSet { defaults.set(prefillSelectedText, forKey: prefix + ".prefill") }
   }
+  var showKaomoji: Bool {
+    didSet { defaults.set(showKaomoji, forKey: prefix + ".showKaomoji") }
+  }
   private(set) var diagnosticsSince: Date?
   private var declinedDiagnostics: Bool {
     didSet { defaults.set(declinedDiagnostics, forKey: prefix + ".declinedDiagnostics") }
@@ -471,6 +474,7 @@ final class AppSettings {
       defaults.string(forKey: prefix + ".defaultSkinTone")
       .flatMap(DefaultSkinTone.init(rawValue:)) ?? .yellow
     prefillSelectedText = defaults.object(forKey: prefix + ".prefill") as? Bool ?? true
+    showKaomoji = defaults.object(forKey: prefix + ".showKaomoji") as? Bool ?? true
     diagnosticsSince = defaults.object(forKey: prefix + ".diagnosticsSince") as? Date
     declinedDiagnostics =
       defaults.bool(forKey: prefix + ".declinedDiagnostics")

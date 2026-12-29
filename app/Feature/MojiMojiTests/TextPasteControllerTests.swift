@@ -56,6 +56,7 @@ import Testing
       kind: .image, identifier: "custom", typeIdentifier: "public.png")
     for selection in [
       EmojiSelection(id: "symbol:2764", value: "❤️"),
+      EmojiSelection(kaomoji: "❤️"),
       EmojiSelection(id: "sticker", value: "😀", asset: asset),
       EmojiSelection(id: "text", value: "A"),
       EmojiSelection(id: "multiple", value: "😀😀")
@@ -64,6 +65,40 @@ import Testing
       #expect(
         await TextPasteController.Payload.prepare(selection, data: nil, format: .image) == nil)
     }
+  }
+
+  @Test(arguments: [#"¯\_(ツ)_/¯"#, "(╯°□°）╯︵ ┻━┻", "( ͡° ͜ʖ ͡°)", "(o\u{301}_o\u{300})"])
+  func kaomojiCopyAndPasteDeliverOneExactPlainString(_ value: String) async throws {
+    let harness = PasteHarness()
+    defer { harness.board.releaseGlobally() }
+    let selection = EmojiSelection(kaomoji: value)
+    let payload = try #require(await TextPasteController.Payload.prepare(selection, data: nil))
+    #expect(!payload.isRich)
+    #expect(!selection.canCopyAsImage)
+
+    func checkText() throws {
+      #expect(harness.board.pasteboardItems?.count == 1)
+      let item = try #require(harness.board.pasteboardItems?.first)
+      let text = try #require(item.string(forType: .string))
+      #expect(text.utf8.elementsEqual(value.utf8))
+      #expect(item.availableType(from: [.rtfd, .png, .html]) == nil)
+    }
+
+    let target = try destination()
+    #expect(
+      harness.session.paste(payload, to: target, request: harness.session.beginRequest())
+        == .dispatched)
+    try checkText()
+    #expect(harness.events.count == 1)
+    #expect(harness.menuPasteCalls == 0)
+    let restore = try #require(harness.callbacks.first)
+    restore()
+    #expect(harness.board.string(forType: .string) == "original")
+
+    #expect(harness.session.copy(payload, request: harness.session.beginRequest()))
+    try checkText()
+    #expect(harness.events.count == 1)
+    #expect(harness.callbacks.count == 1)
   }
 
   @Test func imageCopyLeavesANewerClipboardOwnerAlone() async throws {
@@ -843,7 +878,7 @@ private func destination() throws -> InsertionDestination {
     frontmostApplication: { .current }, focusedElement: { _ in element },
     selectedRange: { _ in CFRange(location: 0, length: 0) }, selectedText: { _, _ in nil },
     isEditable: { _ in true }, isAlive: { _ in true }, activate: { _ in true },
-    ownProcessIdentifier: -1
+    ownProcessIdentifier: 0
   )
   return try #require(InsertionDestination.capture(dependencies: dependencies))
 }

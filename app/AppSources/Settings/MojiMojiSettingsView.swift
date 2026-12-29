@@ -133,6 +133,8 @@ struct MojiMojiSettingsView: View {
           .help(
             "Open the picker with your selection. Cloud providers can receive the text and edits."
           )
+        Toggle("Show kaomoji", isOn: $settings.showKaomoji)
+          .help("Show text faces like (ツ) when browsing and searching.")
         Picker("Default skin tone", selection: $settings.defaultSkinTone) {
           ForEach(DefaultSkinTone.allCases) { tone in
             Text(tone.hand).tag(tone).accessibilityLabel(tone.label)

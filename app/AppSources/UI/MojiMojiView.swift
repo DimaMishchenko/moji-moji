@@ -42,7 +42,7 @@ struct MojiMojiView: View {
   }
   @State private var searchRevision = 0
   @State private var gridNavigationActive = false
-  @State private var categoryPage = 0
+  @State private var symbols: SymbolsPage?
   @State private var variantRequestID: String?
   @State private var navigation = MojiMojiNavigationState()
   @State private var contentCache = MojiMojiContent.Cache()
@@ -90,50 +90,29 @@ struct MojiMojiView: View {
 
   var body: some View {
     let results = providerResults
-    let content = content(for: results)
+    let home = content(for: results)
+    let content = symbols?.content ?? home
     let hasMatches = content.sections.contains { !$0.items.isEmpty }
     let feedback = PickerSearchFeedback(
-      results: results, hasMatches: hasMatches, preparing: content.isPreparing,
+      results: symbols == nil ? results : [], hasMatches: hasMatches,
+      preparing: content.isPreparing,
       prefilled: prefilled)
+    let hints = hints(for: feedback, hasMatches: hasMatches)
     let canOffer =
       onOpenSettings != nil && feedback.canRecommend && !needsReload && !showsIntelligenceSetup
-      && usageStore.failedDeletion == nil && !query.isEmpty
+      && usageStore.failedDeletion == nil && !displayQuery.isEmpty
 
     ZStack(alignment: .top) {
-      BrowserView(
-        contentWidth: contentWidth,
-        horizontalContentInset: EmojiPickerMetrics.gridHorizontalInset,
-        usageStore: usageStore,
-        searchQuery: query,
-        selectedItemID: showsSelection
-          ? navigation.returnTargetID(in: content.navigationLayout) : nil,
-        expandedProviders: navigation.expandedProviders,
-        onToggleExpansion: { provider in
-          let previous = navigation.selectedItemID
-          let layout = currentLayout
-          navigation.toggleExpansion(for: provider, in: layout)
-          if navigation.selectedItemID != previous {
-            gridNavigationActive = true
-            announceSelection(in: layout)
-          }
-        },
-        followsSelection: gridNavigationActive,
-        onSelectItemID: { itemID in
-          if !query.isEmpty { updateQuery("") }
-          gridNavigationActive = itemID != nil
-          navigation.selectItemID(itemID)
-        },
-        onSelectEmoji: onSelectEmoji,
-        onCopySelection: onCopySelection,
-        onCloudShown: onCloudShown,
-        content: content,
-        footer: PickerFooter(
-          hints: hints(for: feedback, hasMatches: hasMatches),
-          onAction: perform, onDismiss: dismiss
-        ),
-        categoryPage: $categoryPage,
-        variantRequestID: $variantRequestID
-      )
+      ZStack {
+        browser(home, showingSymbols: false, hints: hints)
+          .opacity(symbols == nil ? 1 : 0)
+          .disabled(symbols != nil)
+          .allowsHitTesting(symbols == nil)
+          .accessibilityHidden(symbols != nil)
+        if let symbols {
+          browser(symbols.content, showingSymbols: true, hints: hints)
+        }
+      }
       .focusable()
       .focusEffectDisabled()
       .focused($isGridFocused)
@@ -189,7 +168,7 @@ struct MojiMojiView: View {
     }
     .onChange(of: isGridFocused) { _, focused in
       guard focused else { return }
-      if !query.isEmpty, let presentation, let event = NSApp.currentEvent,
+      if !displayQuery.isEmpty, let presentation, let event = NSApp.currentEvent,
         event.type == .leftMouseDown || event.type == .leftMouseUp
       {
         presentation.restoreSearchFocus()
@@ -208,14 +187,14 @@ struct MojiMojiView: View {
       }
     }
     .task(
-      id: content.providersToRequest.isEmpty
+      id: home.providersToRequest.isEmpty
         ? nil
         : SearchInput(
           query: query, localeIdentifier: locale.identifier, searchRevision: searchRevision)
     ) {
       let query = query
       let localeIdentifier = locale.identifier
-      let eligible = content.providersToRequest
+      let eligible = home.providersToRequest
       guard !eligible.isEmpty, !Task.isCancelled else { return }
       let route = route
       await withTaskGroup(of: Void.self) { group in
@@ -234,10 +213,65 @@ struct MojiMojiView: View {
     }
     .onDisappear {
       navigation = MojiMojiNavigationState()
+      symbols = nil
       cancelSearches(clear: true)
       contentCache.clear()
       usageStore.failedDeletion = nil
     }
+  }
+
+  private struct SymbolsPage {
+    let content: MojiMojiContent
+    let homeNavigation: MojiMojiNavigationState
+    let followsHomeSelection: Bool
+  }
+
+  private var displayQuery: String { symbols == nil ? query : "" }
+
+  private func browser(
+    _ content: MojiMojiContent, showingSymbols: Bool, hints: [PickerHint]
+  ) -> some View {
+    let saved = showingSymbols ? nil : symbols
+    let selected = saved?.homeNavigation ?? navigation
+    return BrowserView(
+      contentWidth: contentWidth,
+      horizontalContentInset: EmojiPickerMetrics.gridHorizontalInset,
+      usageStore: usageStore,
+      searchQuery: showingSymbols ? "" : query,
+      selectedItemID: showsSelection || saved != nil
+        ? selected.returnTargetID(in: content.navigationLayout) : nil,
+      followsSelection: saved?.followsHomeSelection ?? gridNavigationActive,
+      onSelectCategory: selectCategory,
+      onSelectEmoji: onSelectEmoji,
+      onCopySelection: onCopySelection,
+      onCloudShown: saved == nil ? onCloudShown : nil,
+      content: content,
+      footer: PickerFooter(hints: hints, onAction: perform, onDismiss: dismiss),
+      showsSymbols: showingSymbols,
+      onToggleSymbols: toggleSymbols,
+      variantRequestID: $variantRequestID
+    )
+  }
+
+  private func toggleSymbols() {
+    variantRequestID = nil
+    if let symbols {
+      navigation = symbols.homeNavigation
+      gridNavigationActive = symbols.followsHomeSelection
+      self.symbols = nil
+    } else {
+      let content = MojiMojiContent(
+        query: "", searchStore: searchStore, usageStore: usageStore, page: 1,
+        allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone)
+      navigation.cancelPendingSubmission()
+      symbols = SymbolsPage(
+        content: content, homeNavigation: navigation, followsHomeSelection: gridNavigationActive)
+      navigation = MojiMojiNavigationState()
+      navigation.resetSelection(in: content.navigationLayout)
+      gridNavigationActive = true
+    }
+    presentation?.restoreSearchFocus()
+    announceSelection(in: currentLayout)
   }
 
   private var showsHeaderClose: Bool {
@@ -246,13 +280,13 @@ struct MojiMojiView: View {
 
   private var showsSelection: Bool {
     practiceHighlight != .off || gridNavigationActive
-      || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || !displayQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   private var topBar: some View {
     HStack(spacing: EmojiPickerMetrics.headerControlSpacing) {
       NativeEmojiSearchField(
-        text: Binding(get: { query }, set: updateQuery),
+        text: Binding(get: { displayQuery }, set: updateQuery),
         onFocusSearch: { gridNavigationActive = false }, onKeyDown: handleSearchKey,
         onCopyImage: copySelectedEmojiAsImage
       )
@@ -266,7 +300,7 @@ struct MojiMojiView: View {
             showsIntelligenceSetup = true
             presentation?.restoreSearchFocus()
           } else {
-            onCreateGenmoji(query.trimmingCharacters(in: .whitespacesAndNewlines))
+            onCreateGenmoji(displayQuery.trimmingCharacters(in: .whitespacesAndNewlines))
           }
         } label: {
           GenmojiButtonArtwork().offset(y: -1)
@@ -405,7 +439,8 @@ struct MojiMojiView: View {
 
   private func updateQuery(_ value: String) {
     let value = EmojiSearchQuery.limited(value)
-    guard query != value else { return }
+    guard displayQuery != value else { return }
+    symbols = nil
     showsIntelligenceSetup = false
     showsCloudRecommendation = false
     usageStore.failedDeletion = nil
@@ -420,6 +455,18 @@ struct MojiMojiView: View {
     PickerPerformance.mark("LocalResults")
   }
 
+  private func selectCategory(_ category: MojiMojiContent.Category) -> String? {
+    let kaomoji = category.id == "kaomoji"
+    if !displayQuery.isEmpty, !kaomoji || currentLayout.firstKaomoji == nil { updateQuery("") }
+    let layout = currentLayout
+    let itemID = kaomoji ? layout.firstKaomoji?.id : category.firstItemID
+    gridNavigationActive = itemID != nil
+    navigation.selectItemID(itemID)
+    presentation?.restoreSearchFocus()
+    announceSelection(in: layout)
+    return itemID.flatMap { layout.rowID(containing: $0)?.section }
+  }
+
   private func handleSearchKey(_ event: NSEvent, editor: NSTextView) -> Bool {
     guard event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
       !editor.hasMarkedText()
@@ -432,7 +479,7 @@ struct MojiMojiView: View {
       if gridNavigationActive { return moveSelection(.down) }
       guard editor.selectedRange().length == 0,
         editor.selectedRange().location == editor.string.utf16.count,
-        !currentLayout.items.isEmpty
+        !currentLayout.rows.isEmpty
       else { return false }
       gridNavigationActive = true
       navigation.resetSelection(in: currentLayout)
@@ -481,18 +528,20 @@ struct MojiMojiView: View {
       selection, content.source(for: navigation.returnTargetID(in: content.navigationLayout)))
   }
 
-  private var currentContent: MojiMojiContent { content(for: providerResults) }
+  private var currentContent: MojiMojiContent { symbols?.content ?? content(for: providerResults) }
 
   private func content(for providerResults: [EmojiSearchProviderResult]) -> MojiMojiContent {
     let key = MojiMojiContent.Cache.Key(
-      query: query, page: categoryPage,
+      query: query, page: 0,
       indexRevision: searchStore.revision, preparing: searchStore.isPreparing,
-      libraryRevision: usageStore.revision, providers: eligibleProviders,
+      libraryRevision: usageStore.revision, showKaomoji: settings.showKaomoji,
+      providers: eligibleProviders,
       responses: providerResults)
     return contentCache.snapshot(for: key) {
       MojiMojiContent(
         query: query, searchStore: searchStore, usageStore: usageStore,
-        page: categoryPage, allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone,
+        allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone,
+        showKaomoji: key.showKaomoji,
         enabledSearchProviders: key.providers, providerResults: key.responses)
     }
   }
@@ -533,7 +582,9 @@ struct MojiMojiView: View {
 
   private func escape() -> KeyPress.Result {
     guard !isComposing else { return .ignored }
-    if query.isEmpty {
+    if symbols != nil {
+      toggleSymbols()
+    } else if query.isEmpty {
       onClose()
     } else {
       updateQuery("")
@@ -545,7 +596,7 @@ struct MojiMojiView: View {
   }
 
   private func requestVariants() -> KeyPress.Result {
-    guard let item = currentLayout.items.first(where: { $0.id == navigation.selectedItemID }),
+    guard let item = currentLayout.item(for: navigation.selectedItemID),
       searchStore.catalog.hasVariants(for: item.selection)
     else { return .handled }
     variantRequestID = item.id
@@ -572,7 +623,7 @@ struct MojiMojiView: View {
   private func moveSelection(_ direction: MojiMojiNavigationDirection) -> Bool {
     let layout = currentLayout
 
-    guard !layout.items.isEmpty else {
+    guard !layout.rows.isEmpty else {
       return false
     }
 
@@ -583,12 +634,7 @@ struct MojiMojiView: View {
   }
 
   private func announceSelection(in layout: MojiMojiNavigationLayout) {
-    guard
-      let selectedItemID = navigation.selectedItemID,
-      let item = layout.items.first(where: { $0.id == selectedItemID })
-    else {
-      return
-    }
+    guard let item = layout.item(for: navigation.selectedItemID) else { return }
 
     NSAccessibility.post(
       element: NSApplication.shared,

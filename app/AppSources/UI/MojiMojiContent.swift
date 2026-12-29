@@ -42,8 +42,8 @@ final class MojiMojiContent {
       return .cloud(exclusive: !alsoLocal)
     }
     switch section.id {
-    case "favorites": return .favorites
-    case "recent": return .recents
+    case "favorites", "kaomoji:favorites": return .favorites
+    case "recent", "kaomoji:recent": return .recents
     default: return .other
     }
   }
@@ -65,6 +65,7 @@ final class MojiMojiContent {
       let indexRevision: UInt
       let preparing: Bool
       let libraryRevision: UInt
+      let showKaomoji: Bool
       let providers: Set<EmojiSearchProvider>
       let responses: [EmojiSearchProviderResult]
     }
@@ -84,15 +85,18 @@ final class MojiMojiContent {
   init(
     query: String, searchStore: EmojiSearchStore, usageStore: EmojiUsageStore,
     page: Int = 0, allowsRichContent: Bool = true, defaultSkinTone: DefaultSkinTone = .yellow,
+    showKaomoji: Bool = true,
     enabledSearchProviders: Set<EmojiSearchProvider> = [],
     providerResults: [EmojiSearchProviderResult] = []
   ) {
     let catalog = searchStore.catalog
+    let kaomoji = page == 0 ? searchStore.kaomoji : nil
+    let visibleKaomoji = showKaomoji ? kaomoji : nil
     let recents =
       page == 0 ? usageStore.suggestions(allowsRichContent: allowsRichContent).map(\.selection) : []
     categories = Self.categories(
       catalog: catalog, usageStore: usageStore, page: page, allowsRichContent: allowsRichContent,
-      firstRecent: recents.first)
+      firstRecent: recents.first, kaomoji: visibleKaomoji)
     guard let query = EmojiSearchQuery.normalized(query) else {
       sections = []
       return
@@ -103,8 +107,13 @@ final class MojiMojiContent {
       if response.isComplete { completedDictionary = searchStore.dictionary }
       let hits = response.matches.prefix { !$0.isSymbol }
       let literal = hits.first?.kind == "emoji" || response.matches.first?.kind == "textSymbol"
-      if !isPreparing && !literal { providersToRequest = enabledSearchProviders }
       let hasWholeMatch = hits.contains { $0.via == nil }
+      let needsFaceSearch = showKaomoji || !enabledSearchProviders.isEmpty
+      let faces =
+        needsFaceSearch && !isPreparing
+        ? kaomoji?.dictionary.search(query, prefix: !hasWholeMatch) : nil
+      let localOnly = literal || faces?.isExplicit == true
+      if !isPreparing && !localOnly { providersToRequest = enabledSearchProviders }
 
       func item(
         _ glyph: String, base: String, name: String, source: String, exact: Bool
@@ -141,7 +150,7 @@ final class MojiMojiContent {
       }
 
       var searchSections =
-        literal
+        localOnly
         ? []
         : EmojiSearchProvider.allCases
           .filter(enabledSearchProviders.contains).compactMap(cloudSection)
@@ -158,8 +167,19 @@ final class MojiMojiContent {
       local.append(
         contentsOf: response.matches.dropFirst(hits.count).map { catalog.symbolItem($0.emoji) })
       if !local.isEmpty {
-        let title = searchSections.isEmpty ? "" : localized("Local")
+        let title = searchSections.isEmpty ? "" : localized("Emoji")
         searchSections.append(Section(id: "search", title: title, items: local))
+      }
+      if let faces, let kaomoji = visibleKaomoji, !faces.entries.isEmpty {
+        if faces.isCatalog {
+          searchSections += Self.kaomojiSections(kaomoji, usageStore: usageStore)
+        } else {
+          let title = searchSections.isEmpty ? "" : kaomoji.sections.first?.title ?? ""
+          searchSections.append(
+            Section(
+              id: "kaomoji", title: title,
+              items: faces.entries.compactMap { kaomoji.item(for: $0.text) }))
+        }
       }
       sections = searchSections
       return
@@ -201,7 +221,33 @@ final class MojiMojiContent {
       "genmoji", localized("Genmoji"),
       imports.filter(usageStore.isGenmoji))
     sections += catalogSections
+    if let visibleKaomoji {
+      sections += Self.kaomojiSections(visibleKaomoji, usageStore: usageStore)
+    }
     self.sections = sections
+  }
+
+  private static func kaomojiSections(
+    _ catalog: KaomojiCatalog, usageStore: EmojiUsageStore
+  )
+    -> [Section]
+  {
+    var sections: [Section] = []
+    func saved(_ id: String, _ title: LocalizedStringResource, _ selections: [EmojiSelection]) {
+      guard !selections.isEmpty else { return }
+      let items = selections.map { selection in
+        let face = catalog.item(for: selection.value)
+        return MojiMojiItem(
+          id: "\(id):\(selection.id)", selection: selection,
+          accessibilityLabel: face?.accessibilityLabel ?? selection.value,
+          isWide: face?.isWide ?? true)
+      }
+      sections.append(Section(id: "kaomoji:\(id)", title: localized(title), items: items))
+    }
+    saved("favorites", "Favorite Kaomoji", usageStore.kaomojiFavorites)
+    saved("recent", "Recent Kaomoji", usageStore.kaomojiSuggestions().map(\.selection))
+    sections += catalog.sections.map { Section(id: $0.id, title: $0.title, items: $0.items) }
+    return sections
   }
 
   private static func savedItems(
@@ -227,7 +273,7 @@ final class MojiMojiContent {
 
   private static func categories(
     catalog: EmojiBrowserCatalog, usageStore: EmojiUsageStore, page: Int, allowsRichContent: Bool,
-    firstRecent: EmojiSelection?
+    firstRecent: EmojiSelection?, kaomoji: KaomojiCatalog?
   ) -> [Category] {
     let catalogCategories = (page == 1 ? catalog.symbolSections : catalog.sections)
       .map {
@@ -254,6 +300,13 @@ final class MojiMojiContent {
       Category(
         id: "recent", title: localized(.pickerRecentSectionTitle),
         symbolName: "clock", firstItemID: firstRecent.map { "recent:\($0.id)" }))
-    return categories + catalogCategories
+    categories += catalogCategories
+    if let first = kaomoji?.sections.first {
+      categories.append(
+        Category(
+          id: "kaomoji", title: first.title, symbolName: "",
+          firstItemID: first.items.first?.id))
+    }
+    return categories
   }
 }

@@ -11,7 +11,8 @@
 | Open the picker | Control-Command-Space (default) or menu bar → Open Moji Moji |
 | Search | Find emoji and text symbols offline in 22 languages by typing or selecting text before opening the picker |
 | Browse | Clear search for Favorites, Recent and categories. Click › for symbols. |
-| More cloud results | Click More beside the provider, then Less to collapse |
+| Kaomoji and ASCII faces | Scroll past Flags or click (ツ). Search by feeling, phrase or face, then scroll past the emoji. |
+| Show or hide kaomoji | Settings → General → Picker → Show kaomoji |
 | Insert | Click an item or use the arrow keys and Return |
 | Skin tones and variants | Hold an emoji, right-click → Variants…, or press Space in the grid |
 | Copy or favorite | Right-click an item → Copy or Add to Favorites |

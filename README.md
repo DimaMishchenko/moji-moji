@@ -16,7 +16,7 @@
 
 <p align="center">
   <strong>A free, open-source emoji picker for Mac.</strong><br>
-  Search offline in 22 languages.
+  Search emoji, text symbols and kaomoji offline in 22 languages.
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 
 Press <kbd>⌃ Control</kbd> <kbd>⌘ Command</kbd> <kbd>Space</kbd> and type a word or phrase.
 If you’ve already selected text, Moji Moji uses it as the search query.
-Choose an emoji or text symbol with the arrow keys and press <kbd>Return</kbd> to insert it.
+Choose a result with the arrow keys and press <kbd>Return</kbd> to insert it.
 
 <p align="center">
   <img src=".github/assets/nailed-it.webp" width="640" alt="For “nailed it”, Apple’s emoji picker returned no matches. Moji Moji found 🎯 ✅ 💯 😎 👌 🙌 🎉 💥 👏 🏆."><br>
@@ -38,6 +38,9 @@ Choose an emoji or text symbol with the arrow keys and press <kbd>Return</kbd> t
 
 Search handles typos like `brithday` and works across languages.
 `coffee`, `Kaffee`, `café` and `コーヒー` all find ☕ without changing settings.
+
+For **kaomoji and ASCII faces**, try `idk`, `happy tears` or `table flip`. Matching emoji come first.
+Click **(ツ)** to jump to text faces or scroll past Flags to browse by mood.
 
 ## Features
 

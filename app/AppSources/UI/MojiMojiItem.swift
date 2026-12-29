@@ -4,11 +4,48 @@ import EmojiDictionary
 import Foundation
 import Observation
 
-struct MojiMojiItem: Identifiable, Equatable, Sendable {
+nonisolated struct MojiMojiItem: Identifiable, Equatable, Sendable {
   let id: String
   let selection: EmojiSelection
   let accessibilityLabel: String
   var familyBase: EmojiSelection? = nil
+  var isWide = false
+}
+
+nonisolated struct KaomojiCatalog: Sendable {
+  struct Section: Sendable {
+    let id: String
+    let title: String
+    let items: [MojiMojiItem]
+  }
+
+  let dictionary: KaomojiDictionary
+  let sections: [Section]
+  private let items: [String: MojiMojiItem]
+
+  init(locale: String) throws {
+    let dictionary = try KaomojiDictionary(locale: locale)
+    var items = [String: MojiMojiItem](minimumCapacity: dictionary.entries.count)
+    self.dictionary = dictionary
+    sections = dictionary.sections.map { section in
+      let id = section.id == "all" ? "kaomoji" : "kaomoji:\(section.id)"
+      return Section(
+        id: id, title: section.title,
+        items: section.entries.map { face in
+          let selection = EmojiSelection(kaomoji: face.text)
+          let item = MojiMojiItem(
+            id: selection.id, selection: selection, accessibilityLabel: "\(face.name) \(face.text)",
+            isWide: face.isWide)
+          items[face.text] = item
+          return item
+        })
+    }
+    self.items = items
+  }
+
+  func item(for text: String) -> MojiMojiItem? {
+    items[text]
+  }
 }
 
 struct EmojiBrowserSection: Identifiable, Sendable {
@@ -114,7 +151,7 @@ final class EmojiBrowserCatalog {
   }
 
   private func entry(for selection: EmojiSelection) -> EmojiEntry? {
-    guard selection.asset == nil, !selection.isSymbol,
+    guard selection.asset == nil, !selection.isSymbol, !selection.isKaomoji,
       let entry = dictionary?.lookup(selection.value), !entry.isSymbol, entry.group != "Component"
     else { return nil }
     return entry
@@ -177,7 +214,7 @@ final class EmojiBrowserCatalog {
   }
 
   func defaultVariant(for base: EmojiSelection, tone: DefaultSkinTone) -> EmojiSelection? {
-    guard let modifier = tone.modifier, base.asset == nil, !base.isSymbol,
+    guard let modifier = tone.modifier, base.asset == nil, !base.isSymbol, !base.isKaomoji,
       let choice = dictionary?.variant(base.value, tone: String(modifier)),
       Self.supports(choice.emoji)
     else { return nil }

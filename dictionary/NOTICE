@@ -57,3 +57,21 @@ Wikidata country codes and demonyms were consulted in preparing the
 editorial flag descriptors. Structured Wikidata facts are available under CC0.
 https://www.wikidata.org/wiki/Property:P1549
 https://www.wikidata.org/wiki/Wikidata:Licensing
+
+The kaomoji catalog combines original selections with edited text faces
+from the following collections. The project selects and deduplicates
+expressions, fixes encoding and spacing, and adds meanings, visual traits,
+search vocabulary and translations. See data/sources.json for the pinned
+revisions and licenses/ for each original license.
+
+Kaomojiya, copyright 2026 Kaomojiya, MIT. See licenses/Kaomojiya.txt.
+https://github.com/kaomojiya-collection/kaomoji-collection
+Kaomojikan, copyright 2026 kaomojikan, MIT. See licenses/Kaomojikan.txt.
+https://github.com/kaomojikan/kaomoji-data
+Mozc emoticons, copyright 2010-2018 Google Inc., BSD 3-Clause.
+See licenses/Mozc.txt. Only src/data/emoticon/emoticon.tsv is used.
+https://github.com/google/mozc
+Kaomojidict, copyright 2026 netrom, MIT. See licenses/Kaomojidict.txt.
+https://github.com/netromdk/kaomojidict
+Emoticon, copyright 2014 Titus Wormer, MIT. See licenses/Emoticon.txt.
+https://github.com/wooorm/emoticon

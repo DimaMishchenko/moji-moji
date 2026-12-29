@@ -41,7 +41,7 @@ test("a failed multi-language build leaves the previous packs intact", t => {
   const success = run()
   assert.equal(success.status, 0, success.stderr)
   assert.deepEqual(readdirSync(build).sort(),
-    ["NOTICES.txt", "ar.entries.json.gz", "ar.json.gz", "bn.entries.json.gz", "bn.json.gz"])
+    ["NOTICES.txt", "ar.entries.json.gz", "ar.json.gz", "bn.entries.json.gz", "bn.json.gz", "kaomoji.json.gz"])
 })
 
 test("npm pack rejects leftover language files", t => {
