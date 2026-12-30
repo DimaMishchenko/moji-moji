@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { chromium } from "playwright"
 import { address, visit } from "../tests/browser.mjs"
 
@@ -33,6 +34,44 @@ const style = `
   .shortcut .brand img { width: 54px }
 `
 
+async function captureGreeting(page) {
+  await page.addStyleTag({ content: `
+    .satellites i { animation: none }
+    .orbit[data-scene=main] .satellites > span:is(:nth-child(7), :nth-child(10)) { --y: 82svh !important }
+  ` })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const greeting = page.locator(".greeting")
+  const duration = await greeting.evaluate(async button => {
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    button.click()
+    const animations = button.getAnimations({ subtree: true })
+    for (const animation of animations) animation.pause()
+    return animations[0].effect.getTiming().duration
+  })
+  const fps = 60
+  const count = Math.ceil(duration * fps / 1000)
+  const frames = []
+  for (let frame = 0; frame <= count; frame++) {
+    await greeting.evaluate((button, time) => {
+      for (const animation of button.getAnimations({ subtree: true })) animation.currentTime = time
+    }, duration * frame / count)
+    const poster = frame === Math.floor(count / 2)
+    if (poster) {
+      const visible = await greeting.locator("b").evaluate(heart =>
+        heart.textContent === "❤️" && getComputedStyle(heart).opacity === "1"
+      )
+      if (!visible) throw new Error("Missing heart in the sharing card")
+    }
+    frames.push(await page.screenshot(poster ? { path: "assets/share.png" } : {}))
+  }
+  execFileSync("ffmpeg", [
+    "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps), "-i", "-",
+    "-vf", "tpad=start_mode=clone:start_duration=0.3:stop_mode=clone:stop_duration=0.6",
+    "-c:v", "libx264", "-crf", "15", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "assets/share.mp4"
+  ], { input: Buffer.concat(frames) })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+}
+
 const browser = await chromium.launch()
 try {
   const { page, errors } = await visit(browser, {
@@ -59,7 +98,8 @@ try {
     }, [selector, name])
     await page.waitForLoadState("networkidle")
     if (errors.length) throw new Error(errors.join("\n"))
-    await page.screenshot({ path: "assets/" + name + ".png" })
+    if (name === "share") await captureGreeting(page)
+    else await page.screenshot({ path: "assets/" + name + ".png" })
   }
 } finally {
   await browser.close()

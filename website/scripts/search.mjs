@@ -105,7 +105,11 @@ export function head(page) {
   <meta property="og:image:type" content="${post?.card ? "image/jpeg" : "image/png"}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${attr(heading)}">
+  <meta property="og:image:alt" content="${attr(heading)}">${path ? "" : `
+  <meta property="og:video" content="${attr(absolute("assets/share.mp4"))}">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1200">
+  <meta property="og:video:height" content="630">`}
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${json(schema(page, { title, description, url, image }))}</script>`
 }

@@ -70,4 +70,6 @@ Create a single ultra high definition wide cinematic photograph to use as an ori
 
 ## Site and sharing
 
-The [application icon](assets/moji-moji.png) and [favicon](assets/favicon.png) came from the project. The [sharing cards](scripts/cards.mjs) use Orbit, the app icon and keyboard symbols. Run `npm run cards` after building the site to regenerate [the home card](assets/share.png), [launch card](assets/launch.png) and [shortcut card](assets/keys.png) at 1200 × 630 in Chromium. The site only publishes the home card and the covers used by published articles.
+The [application icon](assets/moji-moji.png) and [favicon](assets/favicon.png) came from the project. The [sharing cards](scripts/cards.mjs) use Orbit, the app icon and keyboard symbols. Run `npm run cards` after building the site with Chromium and FFmpeg (libx264) installed. It captures the [home card](assets/share.png), [launch card](assets/launch.png) and [shortcut card](assets/keys.png) at 1200 × 630.
+
+The homepage offers the [wordmark animation](assets/share.mp4) as Open Graph video. The still shows the heart halfway through the same animation. The regular site build copies both assets and the covers used by published articles.

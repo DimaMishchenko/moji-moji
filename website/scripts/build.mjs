@@ -49,6 +49,7 @@ for (const file of ["icon.webp", "categories.webp", "genmoji.png"]) {
 for (const name of new Set(["favicon", "moji-moji", "share", ...covers])) {
   copyFileSync(root + "assets/" + name + ".png", out + "assets/" + name + ".png")
 }
+copyFileSync(root + "assets/share.mp4", out + "assets/share.mp4")
 write("notices.txt", notices)
 const googleVerification = "google2e9659051dd31ae9.html"
 copyFileSync(root + "assets/" + googleVerification, out + googleVerification)

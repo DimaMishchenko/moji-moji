@@ -208,7 +208,12 @@ test("all published pages, language links, anchors, structured data and feeds ag
     }, "data:" + type + ";base64," + thumbnail.toString("base64"))
     assert.deepEqual(dimensions, [1200, 630], url)
     assert.equal(new URL(page.feed, url).href, absolute(folder(lang) + "blog/feed.xml"))
-    if (url === absolute(folder(lang))) {
+    const homepage = url === absolute(folder(lang))
+    assert.equal(og["og:video"], homepage ? absolute("assets/share.mp4") : undefined, url)
+    if (homepage) {
+      assert.equal(og["og:video:type"], "video/mp4")
+      assert.equal(og["og:video:width"], "1200")
+      assert.equal(og["og:video:height"], "630")
       assert.equal(schema.mainEntity["@type"], "SoftwareApplication")
       assert.equal(page.description, strings.description, lang)
       assert.equal(page.faqLinks, 0, url)
@@ -358,8 +363,8 @@ test("all published pages, language links, anchors, structured data and feeds ag
   }
   assert.match(read("notices.txt"), /GitHub Octicons\s+MIT License/)
   assert.ok(!files.some(path => /emoji\.webp|stickers\.webp|wordmark\.js|^directions\//.test(path)))
-  const examples = files.filter(path => path.includes("/examples/") || /\.(mp4|webm)$/.test(path))
-  assert.deepEqual(examples.sort(), [...guideMedia].sort())
+  const mediaFiles = files.filter(path => path.includes("/examples/") || /\.(mp4|webm)$/.test(path))
+  assert.deepEqual(mediaFiles.sort(), ["assets/share.mp4", ...guideMedia].sort())
   assert.ok(!files.some(path => /studio\/(turn|typing|comparison|pickers|selection|tones|laptop|small|ribbon)/.test(path)))
   assert.ok(!files.some(path => /^(dictionary\/|search-worker\.js|picker\.js)|\.bin$/.test(path)))
   const media = [["icon.webp", 35000], ["categories.webp", 20000], ["genmoji.png", 3000]]
