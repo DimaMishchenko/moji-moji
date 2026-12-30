@@ -166,6 +166,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
         articleTitle: doc.querySelector("main h1")?.textContent,
         dependencies: all('script[src], link[rel="stylesheet"], img').map(el => el.getAttribute("src") || el.getAttribute("href")),
         providers: all(".providers li").map(item => item.textContent.trim()),
+        hasEmDash: doc.documentElement.textContent.includes("\u2014"),
         leftovers: /\{\{\w+\}\}|\bundefined\b/.test(text)
       }
     })
@@ -175,6 +176,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
   for (const [url, page] of index) {
     const { title, lang, canonical, description, schema, og } = page
     assert.ok(!page.leftovers && description && title.includes("Moji Moji"), url)
+    assert.equal(page.hasEmDash, false, url)
     assert.equal(page.headings.length, 1, url)
     assert.equal(page.articleTitle, page.headings[0], url)
     assert.ok(page.dependencies.every(link => new URL(link, url).href.startsWith(base.href)), url)
@@ -271,7 +273,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
       if (article.card) assert.equal(image, url + "share.jpg")
       if (article.subject) {
         assert.equal(page.inGuide, 1, url)
-        assert.doesNotMatch(page.guideText, /\*\*|\]\(|!\[|\bguide:\d+|\u2014/, url)
+        assert.doesNotMatch(page.guideText, /\*\*|\]\(|!\[|\bguide:\d+/, url)
         assert.deepEqual(article.translations, locales, url)
         const { play, pause, resume, copy, copied, hint, select } = strings.guide
         for (const labels of page.clipButtons) assert.deepEqual(labels, [play, pause, resume], url)

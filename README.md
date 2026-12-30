@@ -2,7 +2,7 @@
   <a href="https://mojimoji.dimasike.com/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/moji-moji-still.webp">
-      <img src=".github/assets/moji-moji.webp" width="100%" alt="Moji Moji — type “movie night” for 🍿, “brithday” for 🎂 or “ship it” for 🚀">
+      <img src=".github/assets/moji-moji.webp" width="100%" alt="In Moji Moji, type “movie night” for 🍿, “brithday” for 🎂 or “ship it” for 🚀">
     </picture>
   </a>
 </h1>
@@ -51,18 +51,18 @@ Kaomoji are on by default. Turn off **Show kaomoji** in Settings → General →
 
 ## Features
 
-🔍 **Offline search** — Find emoji by name, shortcode (`:fire:`) or code point (`U+1F60E`).
+🔍 **Offline search** · Find emoji by name, shortcode (`:fire:`) or code point (`U+1F60E`).
 
-💬 **AI suggestions** — Describe a situation and get matching emoji from ChatGPT, OpenAI or Anthropic.
+💬 **AI suggestions** · Describe a situation and get matching emoji from ChatGPT, OpenAI or Anthropic.
 
-⌘ **Text symbols** — Search for `cmd` to find ⌘ or `bullet point` to find •. Emoji appear first when both match.
+⌘ **Text symbols** · Search for `cmd` to find ⌘ or `bullet point` to find •. Emoji appear first when both match.
 
-⭐ **Favorites** — Save emoji you use often and browse recent picks.
+⭐ **Favorites** · Save emoji you use often and browse recent picks.
 
-👋🏽 **Skin tones** — Hold an emoji to see variants or choose a default skin tone in Settings.
+👋🏽 **Skin tones** · Hold an emoji to see variants or choose a default skin tone in Settings.
 
-🖼️ **Copy as image** — Copy an emoji as a transparent PNG with <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd>.
+🖼️ **Copy as image** · Copy an emoji as a transparent PNG with <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd>.
 
-🎨 **Stickers and Genmoji** — Search your stickers by name or create Genmoji with Apple Intelligence.
+🎨 **Stickers and Genmoji** · Search your stickers by name or create Genmoji with Apple Intelligence.
 
 Searches stay on your Mac by default. If you enable AI suggestions, your provider can receive selected text and edits before you press Return.
