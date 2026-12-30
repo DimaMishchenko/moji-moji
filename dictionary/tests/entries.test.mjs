@@ -39,6 +39,7 @@ test("each locale has its own entries and every authored term reaches its intend
     })
     assert.deepEqual({ ...notes }, regional ? data.regionalNotes[locale] ?? {} : data.notes)
     const texts = Object.values(notes).map(note => note.text)
+    for (const text of texts) assert.doesNotMatch(text, /\u2014/, locale)
     assert.equal(new Set(texts).size, texts.length, locale)
     if (fullNotes.has(locale)) assert.equal(texts.length, Object.keys(data.details).length, locale)
     assert.ok(covered.size, locale)
