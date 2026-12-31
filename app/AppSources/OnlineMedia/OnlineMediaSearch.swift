@@ -45,6 +45,7 @@ final class OnlineMediaSearch {
   private var previousColumnSelection: Int?
   private var locale = ""
   private var page = 1
+  private var previousPageIDs: [String] = []
 
   private(set) var isOpen = false
   private(set) var catalog: KlipyCatalog = .gifs
@@ -82,7 +83,8 @@ final class OnlineMediaSearch {
     } else {
       title = localized("Sticker \(index + 1) of \(items.count)")
     }
-    return [title, item.attribution].compactMap { $0 }.joined(separator: " · ")
+    let issue = item.originalURL == nil ? localized("Couldn’t load this image") : nil
+    return [title, item.attribution, issue].compactMap { $0 }.joined(separator: " · ")
   }
 
   init(
@@ -160,6 +162,7 @@ final class OnlineMediaSearch {
     items = []
     phase = .idle
     page = 1
+    previousPageIDs = []
     hasNext = false
     focusSearch()
   }
@@ -173,10 +176,10 @@ final class OnlineMediaSearch {
         guard !Task.isCancelled, self?.enabled == true else { return }
         let result = try await client.items(in: catalog, query: query, page: page, locale: locale)
         guard let self, !Task.isCancelled, enabled else { return }
-        var seen = Set(items.map(\.id))
-        let newItems = result.items.filter { seen.insert($0.id).inserted }
-        items.append(contentsOf: newItems.prefix(Self.resultLimit - items.count))
-        hasNext = result.hasNext && !newItems.isEmpty && items.count < Self.resultLimit
+        let ids = result.items.map(\.id)
+        items.append(contentsOf: result.items.prefix(Self.resultLimit - items.count))
+        hasNext = result.hasNext && ids != previousPageIDs && items.count < Self.resultLimit
+        previousPageIDs = ids
         self.page += 1
         phase = .loaded
         if page == 1 { focusSearch() }
@@ -200,7 +203,9 @@ final class OnlineMediaSearch {
   }
 
   func requestMenu() -> Bool {
-    guard let index = highlighted ?? items.indices.first else { return false }
+    guard let index = highlighted ?? items.indices.first, items[index].originalURL != nil else {
+      return false
+    }
     navigate(to: index)
     menuIndex = index
     return true
@@ -260,8 +265,11 @@ final class OnlineMediaSearch {
     guard isOpen, enabled, items.indices.contains(index), downloading == nil else {
       return false
     }
+    guard let url = items[index].originalURL else {
+      downloadFailed = true
+      return true
+    }
     let write = session.beginRequest()
-    let url = items[index].originalURL
     downloading = index
     downloadFailed = false
     download = Task { [client, weak self] in
