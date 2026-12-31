@@ -201,6 +201,10 @@ import { enableWordmark } from "./wordmark.js"
   const lesson = find(".lesson")
   const comparisonButton = find("#compare .playback")
   const shortcutButton = find("#shortcut .playback")
+  const mediaButton = find(".media-picker .playback")
+  const loops = find(".loops")
+  const previews = all(".loops img")
+  const formats = all(".media-switch button")
   let chapter
   let cycle
 
@@ -214,6 +218,8 @@ import { enableWordmark } from "./wordmark.js"
   compare.style.setProperty("--period", period + "ms")
   let comparisonPaused = false
   let shortcutPaused = false
+  let mediaPaused = false
+  let mediaVisible = false
 
   function startRotation() {
     const next = (searches.indexOf(current) + 1) % searches.length
@@ -252,6 +258,14 @@ import { enableWordmark } from "./wordmark.js"
     const ready = !reduceMotion.matches && !document.hidden && !find(".tools details[open]")
     updateButton(comparisonButton, comparisonPaused)
     updateButton(shortcutButton, shortcutPaused)
+    updateButton(mediaButton, mediaPaused)
+    const playing = ready && mediaVisible && !mediaPaused
+    const format = loops.classList.contains("cutouts") ? "sticker" : "gif"
+    const key = playing ? format : format + "Still"
+    for (const image of previews) {
+      const source = image.dataset[key]
+      if (image.getAttribute("src") !== source) image.src = source
+    }
     lesson.classList.toggle("demonstrating", !reduceMotion.matches)
     lesson.classList.toggle("paused", !ready || chapter !== "shortcut" || shortcutPaused)
     if (ready && chapter === "compare" && !comparisonPaused) {
@@ -281,6 +295,32 @@ import { enableWordmark } from "./wordmark.js"
   shortcutButton.addEventListener("click", () => {
     shortcutPaused = !shortcutPaused
     syncPlayback()
+  })
+  mediaButton.addEventListener("click", () => {
+    mediaPaused = !mediaPaused
+    syncPlayback()
+  })
+  new IntersectionObserver(([entry]) => {
+    mediaVisible = entry.isIntersecting
+    syncPlayback()
+  }).observe(loops)
+  formats.forEach((button, index) => {
+    button.disabled = false
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return
+      for (const format of formats) format.setAttribute("aria-pressed", format === button)
+      loops.classList.toggle("cutouts", index === 1)
+      loops.setAttribute("aria-label", index === 1 ? loops.dataset.stickers : loops.dataset.gifs)
+      syncPlayback()
+      reveal(loops, 6, 250)
+    })
+    button.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+      event.preventDefault()
+      const next = formats[1 - index]
+      next.focus({ preventScroll: true })
+      next.click()
+    })
   })
   document.addEventListener("visibilitychange", syncPlayback)
   document.addEventListener("toggle", syncPlayback, true)

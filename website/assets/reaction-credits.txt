@@ -1,0 +1,46 @@
+KLIPY provides search in the Mac app. The website hosts its own examples.
+
+Animated stickers by Fah Swe Tools
+
+Cool Mishu in Sunglasses
+https://fahswetools.com/media/3d-stickers/mishu-cool
+
+Rumi Hugs a Heart
+https://fahswetools.com/media/3d-stickers/rumi-love-you
+
+Pakhi Rocks Out
+https://fahswetools.com/media/3d-stickers/pakhi-rock-on
+
+Mishu Busy at the Laptop
+https://fahswetools.com/media/3d-stickers/mishu-busy-typing
+
+The animated stickers and stills were converted to WebP for the website.
+Fah Swe Tools retains the rights to these designs. Its license allows
+personal and commercial use in designs. Standalone resale, claims of
+authorship and trademark registration are excluded.
+https://fahswetools.com/media/3d-stickers#license
+
+GIF examples from Wikimedia Commons
+
+Kitten pouncing at the camera
+“Cat Jumpscare” by Panini! (2021), CC0 1.0.
+https://commons.wikimedia.org/wiki/File:Cat_Jumpscare.webm
+
+Lovebird doing a double take
+“Cute Colorful Bird on Walking on Ledge” by Yourusernamewillbepublic2 (2024), CC0 1.0.
+https://commons.wikimedia.org/wiki/File:Cute_Colorful_Bird_on_Walking_on_Ledge.webm
+
+Dog licking its nose
+“Miss Oreo (O-Dog)” by Fancibaer (2013), CC0 1.0.
+https://commons.wikimedia.org/wiki/File:Miss_Oreo_%28O-Dog%29.webm
+
+Owlet bobbing its head
+“Owl circling its head repeatedly” by Scott Horvath, U.S. Geological Survey (2020).
+Public domain in the United States.
+https://commons.wikimedia.org/wiki/File:Owl_circling_its_head_repeatedly.gif
+
+The clips were cropped, color adjusted, retimed and exported as silent WebP
+loops and stills. The kitten clip plays backward and forward.
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/

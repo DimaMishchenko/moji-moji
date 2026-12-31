@@ -1,4 +1,4 @@
-**Moji Moji for Mac · 28 December 2026**
+**Moji Moji for Mac · 31 December 2026**
 
 I’m Dimasike, the developer of Moji Moji. You can email me with privacy questions or requests.
 
@@ -11,6 +11,16 @@ Keyword search works offline and uses your language and keyboard preferences to 
 Accessibility access lets apps read and change content in other apps. Moji Moji uses it to find the focused field, position the picker and insert your choice. When you open the picker, Search selected text can fill the search field with text selected in another app. This is on by default. Turn it off in **Settings → General**. You can revoke the app’s access in macOS System Settings → Privacy & Security.
 
 To paste, Moji Moji can temporarily read and replace your clipboard. It keeps a copy in memory to restore it when possible. Restoration can fail. Copy deliberately replaces the clipboard. Clipboard managers and receiving apps can retain what you share.
+
+**GIFs and online stickers**
+
+Moji Moji asks before connecting to KLIPY. Once you choose **Browse KLIPY**, opening GIFs or online stickers sends the search you typed in the picker. If the picker opened with selected text from another app, online search starts empty. Empty searches load Trending. The setup walkthrough never contacts KLIPY.
+
+KLIPY receives your IP address, language and region, requests for previews and selected images, and edits to online searches after a short pause. Changing between GIFs and stickers repeats the current search. Requests can start before you press Return.
+
+Moji Moji doesn’t send KLIPY your personal stickers or a user ID. Online results stay out of your library, recents and offline storage. To hide the button and revoke access, turn off **Show GIFs and online stickers** in **Settings → Stickers & GIFs**. Turning it back on restores the first-use prompt.
+
+[KLIPY privacy policy](https://klipy.com/support/privacy-policy)
 
 **Optional reports and statistics**
 
@@ -76,7 +86,7 @@ For ChatGPT, **Sign Out** ends the local session. **Remove Account** also forget
 
 **Saved items and sharing**
 
-Your Mac stores preferences, favorites, up to 64 recent selections with counts and dates, and imported items with their names and original data. Use **Settings → General → Recents → Clear** and remove saved items in Stickers or Genmoji. Copies can remain in library recovery files and Mac backups. Deleting the app alone may leave these files, preferences and Keychain entries.
+Your Mac stores preferences, favorites, up to 64 recent selections with counts and dates, and imported items with their names and original data. Use **Settings → General → Recents → Clear** and remove saved stickers and Genmoji from their libraries in Settings. Copies can remain in library recovery files and Mac backups. Deleting the app alone may leave these files, preferences and Keychain entries.
 
 Creating Genmoji passes your prompt to macOS. Converted image stickers use a generic description. Original files, including animated GIFs, and native glyphs can carry embedded details such as comments or descriptions to other apps.
 

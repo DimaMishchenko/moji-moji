@@ -82,6 +82,7 @@ private struct CloudIntro: View {
             Text(verbatim: "ChatGPT")
           }
         }
+        .keyboardActivatable(onChatGPT)
         ForEach(OnboardingAPI.allCases, id: \.self) { api in
           Button {
             onAPI(api)
@@ -91,6 +92,7 @@ private struct CloudIntro: View {
               Text(api.provider.sourceName)
             }
           }
+          .keyboardActivatable { onAPI(api) }
         }
       }
       .buttonStyle(.borderless)
@@ -99,6 +101,8 @@ private struct CloudIntro: View {
       HStack(spacing: .ds.spacing.sm) {
         Button("Keep it local", action: onLocal)
           .buttonStyle(OnboardingSecondaryButtonStyle())
+          .keyboardShortcut("l")
+          .keyboardActivatable(onLocal)
         Button("Set up cloud search", action: onChatGPT)
           .buttonStyle(OnboardingPrimaryButtonStyle())
           .keyboardShortcut(.defaultAction)
@@ -173,6 +177,7 @@ struct ProviderMark: View {
 struct CloudPrivacyButton: View {
   var api: OnboardingAPI?
   @State private var isPresented = false
+  @Environment(\.openURL) private var openURL
 
   private var provider: EmojiSearchProvider { api?.provider ?? .chatGPT }
 
@@ -180,6 +185,7 @@ struct CloudPrivacyButton: View {
     Button("Cloud privacy", systemImage: "info.circle") { isPresented.toggle() }
       .font(.system(size: 18))
       .buttonStyle(.plain)
+      .keyboardActivatable { isPresented.toggle() }
       .foregroundStyle(.secondary)
       .labelStyle(.iconOnly)
       .help("What gets sent?")
@@ -190,6 +196,7 @@ struct CloudPrivacyButton: View {
           Text("Moji Moji excludes your clipboard, surrounding text and history.")
           if let api, let url = api.billingURL {
             Link("Review \(api.name) API billing", destination: url)
+              .keyboardActivatable { openURL(url) }
           }
         }
         .font(.ds.body)

@@ -2,6 +2,7 @@ import { attr, dictionaryCodes, json, languages, read } from "./site.mjs"
 import { icon } from "./icons.mjs"
 import { downloadActions, keyboard } from "./layout.mjs"
 import { collection, panel, picker } from "./panels.mjs"
+import { reactions } from "./reactions.mjs"
 import { orbitMarkup } from "../orbit.js"
 
 const template = read("scripts/home.html")
@@ -49,9 +50,13 @@ export function home(page, editions) {
     </button>`,
     arrowIcon: icon("arrow", 18),
     actions: downloadActions(t),
-    faceExamples: page.faceExamples.map(({ query, emoji, text, name }) =>
+    loops: reactions.map(({ gif, gifStill, sticker, stickerStill }) =>
+      `<div><img loading="lazy" decoding="async" alt="" src="${root}${gifStill}"
+        data-gif="${root}${gif}" data-gif-still="${root}${gifStill}"
+        data-sticker="${root}${sticker}" data-sticker-still="${root}${stickerStill}"></div>`).join(""),
+    faceExamples: page.faceExamples.map(({ query, text, name }) =>
       `<div><dt>${icon("search")}<bdi>${attr(query)}</bdi></dt>
-        <dd><span>${emoji}</span><bdi dir="ltr" role="img" aria-label="${attr(name)}">${attr(text)}</bdi></dd></div>`).join(""),
+        <dd><bdi dir="ltr" role="img" aria-label="${attr(name)}">${attr(text)}</bdi></dd></div>`).join(""),
     formats: inputExamples.map(({ query, emoji }) =>
       `<div><dt dir="auto">${attr(query)}</dt><dd>${emoji}</dd></div>`).join(""),
     suggestions: page.sample.map(emoji => `<span>${emoji}</span>`).join(""),

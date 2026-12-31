@@ -39,7 +39,7 @@ Choose a result with the arrow keys and press <kbd>Return</kbd> to insert it.
 Search handles typos like `brithday` and works across languages.
 `coffee`, `Kaffee`, `café` and `コーヒー` all find ☕ without changing settings.
 
-Find over 4,000 **kaomoji and ASCII faces** by mood, gesture or slang. Matching emoji appear first.
+Find over 4,000 **kaomoji and ASCII faces** by mood, gesture or slang. Matching emoji appear first. Press <kbd>⌘</kbd> <kbd>2</kbd> to jump to kaomoji or <kbd>⌘</kbd> <kbd>1</kbd> to go back to emoji.
 
 <p align="center">
   <code>idk</code>&nbsp;→&nbsp;🤷&nbsp;<code>¯\_(ツ)_/¯</code> &nbsp; &nbsp;
@@ -65,4 +65,8 @@ Kaomoji are on by default. Turn off **Show kaomoji** in Settings → General →
 
 🎨 **Stickers and Genmoji** · Search your stickers by name or create Genmoji with Apple Intelligence.
 
-Searches stay on your Mac by default. If you enable AI suggestions, your provider can receive selected text and edits before you press Return.
+⌨️ **Keyboard shortcuts** · In the picker, press <kbd>⌘</kbd> <kbd>,</kbd> for Settings or <kbd>⌘</kbd> <kbd>/</kbd> for everyday shortcuts. Expand a group or search by action or key. Replay the guided practice from **Settings → General → Onboarding → Replay**.
+
+🎞️ **GIFs and online stickers** · In [builds with KLIPY](app/Documentation/Releases.md#optional-gifs-and-online-stickers), click the button beside search or press <kbd>⌘</kbd> <kbd>3</kbd> for GIFs and <kbd>⌘</kbd> <kbd>4</kbd> for stickers. Visible previews play automatically unless Reduce Motion is on. Your typed search follows you. Clear it for Trending or press Escape to return to emoji. Turn off **Show GIFs and online stickers** in Settings → Stickers & GIFs to hide the button and revoke access.
+
+Searches stay on your Mac by default. If you enable AI suggestions, your provider can receive selected text and edits before you press Return. After you choose **Browse KLIPY**, opening GIFs or online stickers sends KLIPY your typed search and subsequent edits. Text automatically filled from another app stays out of KLIPY searches.

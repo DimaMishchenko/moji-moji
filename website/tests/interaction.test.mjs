@@ -10,6 +10,7 @@ import { introduction, download, folder, locales, localize, repo } from "../scri
 const { strings: english, searches } = localize("en")
 const mobile = { width: 375, height: 812 }
 const desktop = { width: 1366, height: 850 }
+const reactionAnimation = url => url.endsWith(".loop.webp")
 
 async function open(t, browser, options = {}) {
   const instance = await visit(browser, { viewport: desktop, reducedMotion: "reduce", ...options })
@@ -23,7 +24,7 @@ async function open(t, browser, options = {}) {
 function checkLayout() {
   const bad = []
   if (document.documentElement.scrollWidth > innerWidth) bad.push("document")
-  const rows = ".bar,.panel,.panel figcaption,.queries,.tones,.bubble,.questions summary,.closing-actions,.language-list,.providers,.cloud-copy,.exchange p,.face-examples"
+  const rows = ".bar,.panel,.panel figcaption,.queries,.tones,.bubble,.questions summary,.closing-actions,.language-list,.providers,.cloud-copy,.exchange p,.face-examples,.media-picker,.media-switch button,.credit,.loops"
   for (const item of document.querySelectorAll(rows)) {
     if (item.scrollWidth > item.clientWidth + 3) bad.push(item.className)
   }
@@ -110,9 +111,11 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
         assert.deepEqual(data, {
           ai: strings.cloudTitle, logos: 3, examples: 22, current: lang, phrase: strings.phrase,
           matches: sample.join(" "), tagline: strings.tagline, selection: strings.selectionTitle,
-          suggestions: sample, blog: strings.blog, chapters: 8, how: strings.shortcut, keys: strings.shortcutTitle, obsolete: 0
+          suggestions: sample, blog: strings.blog, chapters: 9, how: strings.shortcut, keys: strings.shortcutTitle, obsolete: 0
         }, lang)
         assert.equal(await page.getByRole("img", { name: strings.shortcutKeys, exact: true }).count(), 1, lang)
+        assert.equal(await page.locator(".moji .online-stickers + .genmoji").count(), 1, lang)
+        assert.equal(await page.locator(".apple .online-stickers").count(), 0, lang)
         assert.deepEqual(await page.evaluate(checkLayout), [], lang)
         const rows = await page.locator(".queries button").evaluateAll(buttons => buttons.map(button => {
           button.click()
@@ -136,7 +139,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
           empty: strings.empty, status: query + " · " + strings.empty, moji
         })), lang)
       }
-      assert.ok(!requests.some(url => /\/dictionary\/|\.bin|search-worker|picker\.js|laptop\.|ribbon\./.test(url)))
+      assert.ok(!requests.some(url => /\/dictionary\/|\.bin|search-worker|picker\.js|laptop\.|ribbon\.|klipy\.com/.test(url)))
     })
 
     await t.test("the fingertips reveal a heart once and the name picks the next emoji without shifting Download", async t => {
@@ -365,8 +368,8 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       assert.ok(!requests.some(url => /\.mp4|\.bin|\/pickers\/|\/selection\//.test(url)))
       await page.locator(".apple .capture").click()
       assert.equal(await page.locator("dialog[open]").count(), 0)
-      assert.equal(await page.locator(".gallery article").first().locator("h3").textContent(), english.kaomojiTitle)
-      for (const card of [".select-text", ".formats", ".skin"]) {
+      assert.equal(await page.locator(".gallery article").first().locator("h3").textContent(), english.selectionTitle)
+      for (const card of [".formats", ".skin"]) {
         await page.locator(".next").click()
         await page.waitForFunction(selector => document.querySelector(selector).getBoundingClientRect().left < innerWidth / 3, card)
       }
@@ -401,6 +404,93 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       await page.waitForFunction(() => document.querySelector(".gallery").scrollLeft < -20)
     })
 
+    await t.test("kaomoji show the full results without copy controls or clipboard access", async t => {
+      const { page } = await open(t, browser)
+      await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+        value: { async writeText() { window.clipboardUsed = true } }
+      }))
+      await page.goto(address + "#reactions")
+      const { faceExamples } = localize("en")
+      const faces = page.locator(".face-examples")
+      assert.deepEqual(await faces.locator("dd").allTextContents(), faceExamples.map(face => face.text))
+      assert.equal(await faces.locator('button, [role="button"], [tabindex], [data-copy], .i-copy').count(), 0)
+      await faces.locator("dd").first().click()
+      assert.equal(await page.evaluate(() => window.clipboardUsed), undefined)
+      assert.equal(await page.locator(".copy-feedback").count(), 0)
+    })
+
+    await t.test("reactions animate only in view and pause independently of the GIF and sticker switch", async t => {
+      const { page, requests } = await open(t, browser, { reducedMotion: "no-preference" })
+      await page.goto(address)
+      const animations = () => requests.filter(reactionAnimation)
+      const media = page.locator(".media-picker")
+      const playback = media.locator(".playback")
+      const [gifs, stickers] = await media.locator(".media-switch button").all()
+      const gallery = media.locator(".loops")
+      assert.equal(await gallery.getAttribute("role"), "img")
+      assert.equal(await gallery.getAttribute("aria-label"), english.gifExamples)
+      assert.deepEqual(await media.locator(".media-switch kbd").allTextContents(), ["⌘3", "⌘4"])
+      const waitForImages = kind => page.waitForFunction(key => {
+        const images = [...document.querySelectorAll(".loops img")]
+        return images.length === 4 && images.every(img =>
+          img.currentSrc === new URL(img.dataset[key], document.baseURI).href && img.complete && img.naturalWidth > 0)
+      }, kind)
+      assert.equal(animations().length, 0)
+      await page.goto(address + "#reactions")
+      await waitForImages("gif")
+      assert.equal(new Set(animations()).size, 4)
+      assert.ok(animations().every(url => url.startsWith(address + "assets/reactions/")))
+      assert.equal(await gifs.getAttribute("aria-pressed"), "true")
+      await gifs.press("ArrowRight")
+      await waitForImages("sticker")
+      assert.equal(await gallery.getAttribute("aria-label"), english.stickerExamples)
+      assert.equal(new Set(animations()).size, 8)
+      assert.ok(animations().every(url => url.startsWith(address + "assets/reactions/")))
+      assert.ok(await media.locator(".loops img").evaluateAll(images => images.every(img => {
+        const canvas = document.createElement("canvas")
+        const context = canvas.getContext("2d")
+        context.drawImage(img, 0, 0, canvas.width, canvas.height)
+        const alpha = (x, y) => context.getImageData(x, y, 1, 1).data[3]
+        return alpha(0, 0) === 0 && alpha(canvas.width / 2, canvas.height / 2) > 0
+      })))
+      assert.equal(await stickers.getAttribute("aria-pressed"), "true")
+      assert.ok(await media.locator(".cutouts").isVisible())
+      await playback.click()
+      await waitForImages("stickerStill")
+      assert.equal(await playback.getAttribute("aria-label"), english.play)
+      await stickers.press("ArrowLeft")
+      await waitForImages("gifStill")
+      assert.equal(await gifs.getAttribute("aria-pressed"), "true")
+      assert.ok(await media.locator(".cutouts").isHidden())
+      assert.equal(await gallery.getAttribute("aria-label"), english.gifExamples)
+      await playback.press("Space")
+      await waitForImages("gif")
+      await page.locator(".locale summary").click()
+      await waitForImages("gifStill")
+      await page.keyboard.press("Escape")
+      await waitForImages("gif")
+      await page.locator("#main").evaluate(item => item.scrollIntoView())
+      await waitForImages("gifStill")
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      await media.scrollIntoViewIfNeeded()
+      await waitForImages("gifStill")
+      assert.ok(await playback.isHidden())
+    })
+
+    await t.test("mobile RTL keeps sticker switching and local stills with reduced motion", async t => {
+      const { page, requests } = await open(t, browser, { viewport: mobile })
+      await page.goto(address + "ar/#reactions")
+      const media = page.locator(".media-picker")
+      await media.scrollIntoViewIfNeeded()
+      await media.locator(".media-switch button").last().click()
+      assert.ok(await media.locator(".cutouts").isVisible())
+      await media.locator(".loops img").evaluateAll(images => Promise.all(images.map(image => image.decode())))
+      assert.ok(!requests.some(reactionAnimation))
+      assert.ok(await media.locator(".loops img").evaluateAll(images =>
+        images.every(img => img.getAttribute("src") === img.dataset.stickerStill)))
+      assert.deepEqual(await page.evaluate(checkLayout), [])
+    })
+
     await t.test("the header uses the app icon and separates How it works from the feature gallery", async t => {
       for (const viewport of [desktop, mobile]) {
         const { page } = await open(t, browser, { viewport, reducedMotion: "no-preference" })
@@ -413,14 +503,15 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
         assert.equal(english.shortcut, "How it works")
         const nav = page.locator(viewport === desktop ? ".full-nav" : ".compact-nav")
         const links = await nav.locator("a").evaluateAll(items => items.map(item => item.hash))
-        assert.deepEqual(links, ["#compare", "#shortcut", "#ai", "#languages", "#features", "#faq"])
-        for (const [text, id] of [[english.shortcut, "#shortcut"], [english.features, "#features"], [english.languageNav, "#languages"]]) {
+        assert.deepEqual(links, ["#compare", "#shortcut", "#languages", "#reactions", "#ai", "#features", "#faq"])
+        for (const [text, id] of [[english.shortcut, "#shortcut"], [english.languageNav, "#languages"],
+          [english.reactionsNav, "#reactions"], [english.features, "#features"]]) {
           if (viewport === mobile) await nav.locator("summary").click()
           await nav.getByRole("link", { name: text, exact: true }).click()
           await atAnchor(page, id)
           assert.equal(await nav.locator("a[aria-current]").textContent(), text)
           if (id === "#features") {
-            assert.equal(await page.locator("#features .gallery article").count(), 7)
+            assert.equal(await page.locator("#features .gallery article").count(), 6)
             assert.ok(await page.locator("#features .gallery").evaluate(el => el.getBoundingClientRect().top < innerHeight / 2))
           }
           await page.locator(".locale summary").click()
@@ -446,11 +537,11 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
     await t.test("the comparison is in the document between the hero and the keyboard, even partway through a scroll", async t => {
       const { page } = await open(t, browser, { reducedMotion: "no-preference" })
       await page.goto(address)
-      const rows = await page.locator(".scene, #ai").evaluateAll(items => items.map(element => ({
+      const rows = await page.locator(".scene, #languages, #reactions, #ai").evaluateAll(items => items.map(element => ({
         id: element.id, position: getComputedStyle(element).position, inert: element.inert,
         top: element.getBoundingClientRect().top, bottom: element.getBoundingClientRect().bottom
       })))
-      assert.deepEqual(rows.map(row => row.id), ["", "compare", "shortcut", "ai"])
+      assert.deepEqual(rows.map(row => row.id), ["", "compare", "shortcut", "languages", "reactions", "ai"])
       assert.ok(rows.every((row, i) => row.position !== "sticky" && !row.inert && row.top < row.bottom &&
         (i === 0 || Math.abs(row.top - rows[i - 1].bottom) < 1)))
       assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), "none")
@@ -464,7 +555,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       await checkPair(page)
     })
 
-    await t.test("short wheel movements and reversals work at each boundary, including keyboard to AI", async t => {
+    await t.test("short wheel movements and reversals work at each boundary, including keyboard to offline languages", async t => {
       const { page } = await open(t, browser, { reducedMotion: "no-preference" })
       await page.goto(address)
       let expected = 0
@@ -525,7 +616,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
           assert.ok(Math.abs(top - last - distance) < 50, `${last} + ${distance} → ${top}`)
           last = top
         }
-        await page.locator('.orbit[data-scene="ai"]').waitFor()
+        await page.locator('.orbit[data-scene="languages"]').waitFor()
         await swipe(-451)
         await page.locator('.orbit[data-scene="shortcut"]').waitFor()
       })
@@ -584,7 +675,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       await page.goto(address)
       const orbit = await page.locator(".orbit[aria-hidden=true]").elementHandle()
       const palettes = new Set()
-      for (const id of ["main", "compare", "shortcut", "ai", "languages", "features", "faq", "get"]) {
+      for (const id of ["main", "compare", "shortcut", "languages", "reactions", "ai", "features", "faq", "get"]) {
         await page.locator(`.chapters a[href="#${id}"]`).click()
         await atAnchor(page, "#" + id)
         const state = await orbit.evaluate(element => ({
@@ -597,7 +688,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
         assert.equal(state.scene, id)
         palettes.add(state.color)
       }
-      assert.equal(palettes.size, 8)
+      assert.equal(palettes.size, 9)
     })
 
     await t.test("expanded answers remain reachable before the footer", async t => {
@@ -948,6 +1039,10 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
       assert.ok(await page.locator(".shortcut-hint").isVisible())
       assert.equal(await page.locator(".shortcut-hint").innerText(), english.shortcutHint)
       assert.deepEqual(await page.locator(".face-examples dt").allTextContents(), english.kaomojiQueries)
+      assert.equal(await page.locator(".face-examples button").count(), 0)
+      assert.equal(await page.locator(".media-switch button:disabled").count(), 2)
+      assert.equal(await page.locator('.loops img[src$=".webp"]').count(), 4)
+      assert.ok(!requests.some(reactionAnimation))
       await page.getByText(english.kaomojiQuestion, { exact: true }).click()
       assert.ok(await page.getByText(english.questions.at(-1)[1], { exact: true }).isVisible())
       await page.goto(address + introduction + "#comparison")

@@ -20,12 +20,14 @@ final class EmojiSearchStore {
     kaomojiEnabled && kaomojiPreparation == nil && kaomoji == nil
   }
   private(set) var loadError: String?
+  var dictionaryFailed: Bool { loadError != nil && dictionary == nil }
   private(set) var revision: UInt = 0
   private(set) var kaomoji: KaomojiCatalog?
   var dictionary: EmojiDictionary? { catalog.dictionary }
   private var preparation: Task<Void, Never>?
   private var kaomojiPreparation: Task<Void, Never>?
   private var kaomojiLocale: String?
+  private let loadDictionary: @Sendable (String) async throws -> EmojiDictionary
   private let loadKaomoji: @Sendable (String) async throws -> KaomojiCatalog
   @ObservationIgnored private var preferences: [String] = []
   private var index: EmojiLanguageIndex?
@@ -34,9 +36,12 @@ final class EmojiSearchStore {
 
   init(
     catalog: EmojiBrowserCatalog = EmojiBrowserCatalog(),
+    loadDictionary: @escaping @Sendable (String) async throws -> EmojiDictionary = EmojiSearchStore
+      .load,
     loadKaomoji: @escaping @Sendable (String) async throws -> KaomojiCatalog = KaomojiCatalog.load
   ) {
     self.catalog = catalog
+    self.loadDictionary = loadDictionary
     self.loadKaomoji = loadKaomoji
   }
 
@@ -60,11 +65,11 @@ final class EmojiSearchStore {
     preparation?.cancel()
     preferences = preferred
     loadError = nil
-    preparation = Task { [weak self, loader] in
+    preparation = Task { [weak self, loader, loadDictionary] in
       do {
         async let directory = Self.languageIndex(preferred)
         async let warmed = try? loader.load(Array(preferred.dropFirst().prefix(1)))
-        let dictionary = try await Self.load(preferred.first ?? "en")
+        let dictionary = try await loadDictionary(preferred.first ?? "en")
         try Task.checkCancellation()
         self?.catalog.install(dictionary)
         self?.index = nil

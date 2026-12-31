@@ -10,6 +10,7 @@ struct AboutView: View {
   private var repositoryURL: String { "https://github.com/\(repository)" }
 
   @State private var copiedEmail = false
+  @Environment(\.openURL) private var openURL
 
   private var version: String? {
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -70,6 +71,7 @@ struct AboutView: View {
         }
         if let website = URL(string: "https://dimasike.com") {
           Link("Made by Dimasike", destination: website)
+            .keyboardActivatable { openURL(website) }
         }
       }
       HStack(spacing: .ds.spacing.sm) {
@@ -78,6 +80,7 @@ struct AboutView: View {
           Link(destination: source) {
             Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
           }
+          .keyboardActivatable { openURL(source) }
         }
       }
       .labelStyle(.titleAndIcon)
@@ -123,20 +126,23 @@ struct AboutView: View {
   }
 
   private var copyEmail: some View {
-    Button("Copy Email", systemImage: copiedEmail ? "checkmark" : "doc.on.doc") {
-      let board = NSPasteboard.general
-      board.clearContents()
-      copiedEmail = board.setString(email, forType: .string)
-    }
-    .labelStyle(.iconOnly)
-    .buttonStyle(.borderless)
-    .frame(width: .ds.spacing.lg, height: .ds.spacing.xl)
-    .help("Copy Email")
-    .task(id: copiedEmail) {
-      guard copiedEmail else { return }
-      try? await Task.sleep(for: .seconds(2))
-      copiedEmail = false
-    }
+    Button("Copy Email", systemImage: copiedEmail ? "checkmark" : "doc.on.doc", action: copyAddress)
+      .labelStyle(.iconOnly)
+      .buttonStyle(.borderless)
+      .keyboardActivatable { copyAddress() }
+      .frame(width: .ds.spacing.lg, height: .ds.spacing.xl)
+      .help("Copy Email")
+      .task(id: copiedEmail) {
+        guard copiedEmail else { return }
+        try? await Task.sleep(for: .seconds(2))
+        copiedEmail = false
+      }
+  }
+
+  private func copyAddress() {
+    let board = NSPasteboard.general
+    board.clearContents()
+    copiedEmail = board.setString(email, forType: .string)
   }
 
   @ViewBuilder private func contact(
@@ -169,6 +175,7 @@ struct AboutView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .keyboardActivatable { openURL(destination) }
     }
   }
 

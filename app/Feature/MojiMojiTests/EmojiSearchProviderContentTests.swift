@@ -76,10 +76,12 @@ import Testing
 
   @Test func missingKaomojiKeepsQueriesLocalUntilRetryOrExplicitDisable() async throws {
     let available = Mutex(false)
-    let search = EmojiSearchStore(catalog: catalog()) { locale in
-      guard available.withLock({ $0 }) else { throw CocoaError(.fileReadCorruptFile) }
-      return try await KaomojiCatalog.load(locale)
-    }
+    let search = EmojiSearchStore(
+      catalog: catalog(),
+      loadKaomoji: { locale in
+        guard available.withLock({ $0 }) else { throw CocoaError(.fileReadCorruptFile) }
+        return try await KaomojiCatalog.load(locale)
+      })
     search.prepare(preferred: ["en"])
     await search.waitUntilPrepared()
     let providers = Set(EmojiSearchProvider.allCases)
@@ -116,7 +118,8 @@ import Testing
   }
 
   @Test func missingEmojiDictionaryKeepsUnclassifiedShortcutsLocal() async throws {
-    let search = EmojiSearchStore(catalog: catalog()) { _ in try await KaomojiCatalog.load("en") }
+    let search = EmojiSearchStore(
+      catalog: catalog(), loadKaomoji: { _ in try await KaomojiCatalog.load("en") })
     search.prepare(preferred: ["invalid"])
     await search.waitUntilPrepared()
     #expect(search.loadError != nil && search.dictionary == nil)

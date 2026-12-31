@@ -14,6 +14,110 @@ import Testing
     try EmojiSearchStore(dictionary: Self.english.get(), catalog: catalog)
   }
 
+  @Test func practiceCanRetryAfterTheAutomaticDictionaryReloadAlsoFails() async throws {
+    actor Loader {
+      var attempts = 0
+      func load(_ locale: String) throws -> EmojiDictionary {
+        attempts += 1
+        guard attempts > 2 else { throw CocoaError(.fileReadNoSuchFile) }
+        return try EmojiDictionary(locale: locale)
+      }
+    }
+    let loader = Loader()
+    let search = EmojiSearchStore(loadDictionary: { try await loader.load($0) })
+    let guide = PickerGuide(online: false, genmoji: false)
+    guide.advance()
+    search.prepare(preferred: ["en"], showKaomoji: false)
+    await search.waitUntilPrepared()
+    search.reload()
+    await search.waitUntilPrepared()
+    try withStore { usage in
+      for input in ["", "cat"] {
+        let content = MojiMojiContent(
+          query: input, searchStore: search, usageStore: usage, practice: true)
+        #expect(
+          guide.feedback(
+            query: input, content: content, selection: nil,
+            dictionaryFailed: search.dictionaryFailed) == .unavailable)
+      }
+    }
+    search.reload()
+    await search.waitUntilPrepared()
+    try withStore { usage in
+      let content = MojiMojiContent(
+        query: "cat", searchStore: search, usageStore: usage, practice: true)
+      let choice = try #require(content.navigationLayout.firstItem?.selection)
+      #expect(
+        guide.feedback(
+          query: "cat", content: content, selection: nil, dictionaryFailed: search.dictionaryFailed)
+          == .match(choice.value))
+      #expect(guide.accepts(choice, query: "cat", content: content))
+    }
+  }
+
+  @Test func practiceRequiresAMatchingLocalEmojiAfterTheLastTip() throws {
+    let search = try installedSearch()
+    let guide = PickerGuide(online: true, genmoji: true)
+    try withStore { store in
+      func content(_ query: String) -> MojiMojiContent {
+        MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, practice: true,
+          enabledSearchProviders: Set(EmojiSearchProvider.allCases))
+      }
+      let results = content("cat")
+      let cat = try #require(results.navigationLayout.firstItem?.selection)
+      #expect(results.providersToRequest.isEmpty)
+      #expect(results.sections.map(\.id) == ["search"])
+      #expect(!guide.goBack())
+      for tip in [PickerGuide.Topic.search, .online, .genmoji] {
+        #expect(guide.selected == tip)
+        #expect(guide.shows(.online))
+        #expect(!guide.accepts(cat, query: "cat", content: results))
+        guide.advance()
+      }
+      guide.advance()
+      #expect(guide.selected == .pick)
+      #expect(!guide.shows(.online))
+      #expect(!guide.shows(.genmoji))
+      #expect(
+        guide.feedback(query: "  ", content: results, selection: cat, dictionaryFailed: false)
+          == .empty)
+      #expect(!guide.accepts(cat, query: "", content: results))
+      #expect(!guide.accepts(cat, query: " \n ", content: results))
+      #expect(!guide.accepts(cat, query: "pizza", content: content("pizza")))
+      #expect(!guide.accepts(EmojiSelection(kaomoji: ":)"), query: "cat", content: results))
+      #expect(
+        guide.feedback(query: "cat", content: results, selection: cat, dictionaryFailed: false)
+          == .match(cat.value))
+      #expect(guide.accepts(cat, query: "cat", content: results))
+      guide.practice = .match(cat.value)
+      #expect(guide.goBack())
+      #expect(guide.practice == .empty)
+      #expect(guide.selected == .genmoji)
+      #expect(!guide.accepts(cat, query: "cat", content: results))
+    }
+  }
+
+  @Test func practiceOmitsUnavailableControlsAndDoesNotOfferSymbolsOrEmptyResults() throws {
+    let guide = PickerGuide(online: false, genmoji: false)
+    #expect(guide.selected == .search)
+    #expect(guide.lastTip)
+    guide.advance()
+    #expect(guide.isPracticing)
+    let search = try installedSearch()
+    try withStore { store in
+      for query in ["§", "zzzzzzqwertyyz"] {
+        let results = MojiMojiContent(
+          query: query, searchStore: search, usageStore: store, practice: true)
+        #expect(results.sections.isEmpty)
+        #expect(
+          guide.feedback(query: query, content: results, selection: nil, dictionaryFailed: false)
+            == .noResults)
+        #expect(!guide.accepts(EmojiSelection(symbol: "§"), query: query, content: results))
+      }
+    }
+  }
+
   @Test func emojiCodePointsStayLocalWhileOrdinaryWordsStillUseCloudSearch() throws {
     let search = try installedSearch()
     let enabled = Set(EmojiSearchProvider.allCases)
@@ -72,6 +176,23 @@ import Testing
           #expect(navigation.submit(in: content, navigating: false) == first.selection)
         }
       }
+    }
+  }
+
+  @Test func onlyEmptyPersonalCollectionsOpenTheirSettingsPage() throws {
+    let search = try installedSearch()
+    try withStore { store in
+      let empty = MojiMojiContent(query: "", searchStore: search, usageStore: store)
+      let libraries = empty.categories.filter { $0.opensEmptyLibrary(in: store) }
+      #expect(libraries.map(\.id) == ["imported", "genmoji"])
+      let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("Fixtures/InsertionOriginalAdaptiveGlyph.heic")
+      let glyph = NSAdaptiveImageGlyph(imageContent: try Data(contentsOf: fixture))
+      _ = try store.importAdaptiveGlyph(glyph, asGenmoji: true)
+      #expect(libraries.filter { $0.opensEmptyLibrary(in: store) }.map(\.id) == ["imported"])
+      let filtered = MojiMojiContent(query: "noMatch123", searchStore: search, usageStore: store)
+      #expect(
+        filtered.categories.filter { $0.opensEmptyLibrary(in: store) }.map(\.id) == ["imported"])
     }
   }
 

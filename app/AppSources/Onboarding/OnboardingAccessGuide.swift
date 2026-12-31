@@ -67,6 +67,9 @@ final class OnboardingAccessGuide {
     let inSettings =
       workspace.frontmostApplication?.bundleIdentifier == "com.apple.systempreferences"
     panel.level = inSettings || NSApp.isActive ? .floating : .normal
+    if !inSettings, NSApp.isActive, NSApp.keyWindow == nil, panel.isVisible {
+      panel.makeKey()
+    }
     guard inSettings, placementAttempts < 8,
       let pid = workspace.frontmostApplication?.processIdentifier
     else { return }
@@ -154,9 +157,11 @@ private struct AccessGuideContent: View {
                 .contentShape(.capsule)
             }
             .buttonStyle(.plain)
+            .keyboardActivatable { detail = .explanation }
           } else {
             Button("Show steps") { detail = nil }
               .buttonStyle(OnboardingSecondaryButtonStyle())
+              .keyboardActivatable { detail = nil }
           }
         }
         .padding(.horizontal, .ds.spacing.md)
@@ -232,6 +237,7 @@ private struct AccessGuideContent: View {
         .contentShape(.circle)
     }
     .buttonStyle(.plain)
+    .keyboardActivatable(action)
     .accessibilityLabel(title)
   }
 
@@ -280,10 +286,12 @@ private struct AccessGuideContent: View {
   }
 
   private var showInFinder: some View {
-    Button("Show in Finder") {
+    let reveal = {
       NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
     }
-    .buttonStyle(.link)
+    return Button("Show in Finder", action: reveal)
+      .buttonStyle(.link)
+      .keyboardActivatable(reveal)
   }
 
   private var switchGuide: some View {
@@ -297,7 +305,9 @@ private struct AccessGuideContent: View {
         Text("Click + and choose this copy of Moji Moji. You can find it in Finder.")
         VStack(alignment: .leading, spacing: .ds.spacing.sm) {
           showInFinder
-          Button("Show steps") { detail = nil }.buttonStyle(.link)
+          Button("Show steps") { detail = nil }
+            .buttonStyle(.link)
+            .keyboardActivatable { detail = nil }
         }
       } else {
         Text("Turn on Moji Moji.")
@@ -307,6 +317,7 @@ private struct AccessGuideContent: View {
           .foregroundStyle(.secondary)
         Button("Can’t find Moji Moji?") { detail = .help }
           .buttonStyle(.link)
+          .keyboardActivatable { detail = .help }
       }
     }
     .padding(.horizontal, .ds.spacing.lg)

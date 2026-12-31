@@ -19,7 +19,8 @@ final class EmojiLibraryStorage {
       case .fileTooLarge: localized("Choose an image no larger than 100 MB.")
       case .imageInGenmoji:
         localized(
-          "This is an image. Add it in Stickers, or copy an original Genmoji and import again.")
+          "This is an image. Add it in \(MojiMojiSettingsView.Page.stickers.title), or copy an original Genmoji and import again."
+        )
       case .importInProgress: localized("Wait for the current import to finish.")
       case .invalidContent:
         localized("This item does not contain a supported image and description.")

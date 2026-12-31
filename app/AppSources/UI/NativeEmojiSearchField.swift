@@ -17,6 +17,9 @@ struct NativeEmojiSearchField: NSViewRepresentable {
   let onFocusSearch: () -> Void
   let onKeyDown: (NSEvent, NSTextView) -> Bool
   let onCopyImage: () -> Bool
+  var isMediaSearch = false
+  var showsSearchFocus = true
+  let onShortcut: (NSEvent) -> Bool
 
   func makeCoordinator() -> Coordinator {
     Coordinator(parent: self)
@@ -41,13 +44,29 @@ struct NativeEmojiSearchField: NSViewRepresentable {
   }
 
   func updateNSView(_ field: NSSearchField, context: Context) {
+    let switching = context.coordinator.parent.isMediaSearch != isMediaSearch
+    if switching, let field = field as? EmojiSearchField {
+      if isMediaSearch {
+        context.coordinator.emojiSelection =
+          field.currentEditor()?.selectedRange ?? field.previousSelection
+      }
+      field.abortEditing()
+      (field.cell as? EmojiSearchFieldCell)?.resetEditor()
+      field.previousSelection = isMediaSearch ? nil : context.coordinator.emojiSelection
+    }
     context.coordinator.parent = self
-    if context.coordinator.locale != context.environment.locale {
+    let becameEnabled = !context.coordinator.enabled && context.environment.isEnabled
+    context.coordinator.enabled = context.environment.isEnabled
+    field.isEnabled = context.environment.isEnabled
+    let ring: NSFocusRingType = showsSearchFocus ? .default : .none
+    if field.focusRingType != ring { field.focusRingType = ring }
+    if switching || context.coordinator.locale != context.environment.locale {
       context.coordinator.locale = context.environment.locale
       let rightToLeft = context.environment.layoutDirection == .rightToLeft
       field.userInterfaceLayoutDirection = rightToLeft ? .rightToLeft : .leftToRight
       field.alignment = rightToLeft ? .right : .left
-      field.placeholderString = localized(.pickerSearchPlaceholder)
+      field.placeholderString =
+        isMediaSearch ? "Search KLIPY" : localized(.pickerSearchPlaceholder)
       field.setAccessibilityLabel(field.placeholderString)
       field.setAccessibilityHelp(
         localized("Search up to \(EmojiSearchQuery.maximumCharacters) characters."))
@@ -56,8 +75,17 @@ struct NativeEmojiSearchField: NSViewRepresentable {
         cell.cancelButtonCell?.setAccessibilityLabel(localized("Clear search"))
       }
     }
-    if field.stringValue != text, (field.currentEditor() as? NSTextView)?.hasMarkedText() != true {
-      field.stringValue = text
+    if switching || context.coordinator.renderedText != text,
+      (field.currentEditor() as? NSTextView)?.hasMarkedText() != true
+    {
+      context.coordinator.renderedText = text
+      if field.stringValue != text { field.stringValue = text }
+    }
+    if switching || becameEnabled {
+      let selection =
+        isMediaSearch
+        ? NSRange(location: text.utf16.count, length: 0) : context.coordinator.emojiSelection
+      Self.restoreFocus(to: field, selection: selection)
     }
   }
 
@@ -74,13 +102,14 @@ struct NativeEmojiSearchField: NSViewRepresentable {
     field.action = nil
   }
 
-  static func restoreFocus(to field: NSSearchField?) {
+  static func restoreFocus(to field: NSSearchField?, selection: NSRange? = nil) {
     DispatchQueue.main.async { [weak field] in
-      guard let field = field as? EmojiSearchField, let window = field.window,
-        window.isKeyWindow, field.currentEditor() == nil
+      guard let field = field as? EmojiSearchField, field.isEnabled, let window = field.window,
+        window.isKeyWindow, field.currentEditor() == nil || selection != nil
       else { return }
-      window.makeFirstResponder(field)
-      if let editor = field.currentEditor() as? NSTextView, let range = field.previousSelection,
+      if field.currentEditor() == nil { window.makeFirstResponder(field) }
+      if let editor = field.currentEditor() as? NSTextView,
+        let range = selection ?? field.previousSelection,
         NSMaxRange(range) <= editor.string.utf16.count
       {
         editor.setSelectedRange(range)
@@ -91,6 +120,9 @@ struct NativeEmojiSearchField: NSViewRepresentable {
   final class Coordinator: NSObject, NSSearchFieldDelegate {
     var parent: NativeEmojiSearchField
     var locale: Locale?
+    var renderedText: String?
+    var enabled = true
+    var emojiSelection: NSRange?
     private var monitor: Any?
 
     init(parent: NativeEmojiSearchField) {
@@ -111,6 +143,13 @@ struct NativeEmojiSearchField: NSViewRepresentable {
             (field as? EmojiSearchField)?.previousSelection = editor.selectedRange()
           }
           return event
+        }
+        if EmojiVariantAnchor.handlesKeyboard(in: window) { return event }
+        if parent.onShortcut(event) {
+          if let editor = field.currentEditor() as? NSTextView {
+            (field as? EmojiSearchField)?.previousSelection = editor.selectedRange()
+          }
+          return nil
         }
         if CopyImageShortcut.matches(event) {
           if event.isARepeat { return nil }
@@ -176,7 +215,11 @@ private final class EmojiSearchField: NSSearchField {
 }
 
 private final class EmojiSearchFieldCell: NSSearchFieldCell {
-  private let editor = EmojiSearchFieldEditor()
+  private var editor = EmojiSearchFieldEditor()
+
+  func resetEditor() {
+    editor = EmojiSearchFieldEditor()
+  }
 
   override func fieldEditor(for controlView: NSView) -> NSTextView? {
     editor.isFieldEditor = true
@@ -187,6 +230,9 @@ private final class EmojiSearchFieldCell: NSSearchFieldCell {
 }
 
 private final class EmojiSearchFieldEditor: NSTextView {
+  private let history = UndoManager()
+  override var undoManager: UndoManager? { history }
+
   // AppKit can paste directly into text storage without calling insertText.
   // Route the plain-text paste through the same range-aware edit as typing;
   // clipping the entire field afterwards would erase the suffix and reset Undo.

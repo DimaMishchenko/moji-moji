@@ -114,9 +114,10 @@ final class StickerLibraryModel {
     clearError()
     guard !urls.isEmpty else { return }
     guard collection == .stickers else {
+      let page = MojiMojiSettingsView.Page.stickers.title
       errorMessage =
         localized(
-          "Import images in Stickers. To add a Genmoji, copy it and choose Import from Clipboard.")
+          "Import images in \(page). To add a Genmoji, copy it and choose Import from Clipboard.")
       return
     }
     await importBatch(urls.map(EmojiLibraryImport.Input.file))

@@ -20,6 +20,7 @@ struct SearchSettingsProgress: View {
 
 struct EmojiSearchSettingsView: View {
   @Bindable var settings: AppSettings
+  @Environment(\.openURL) private var openURL
   @Binding var destination: EmojiSearchSettingsDestination?
   @State private var connection: EmojiSearchProvider?
   @State private var guidance: EmojiSearchSettingsDestination?
@@ -114,6 +115,7 @@ struct EmojiSearchSettingsView: View {
             showingCloudInfo.toggle()
           }
           .buttonStyle(.plain)
+          .keyboardActivatable { showingCloudInfo.toggle() }
           .labelStyle(.iconOnly)
           .help("Cloud search, privacy and costs")
           .popover(isPresented: $showingCloudInfo) {
@@ -142,9 +144,11 @@ struct EmojiSearchSettingsView: View {
           HStack {
             if let url = ChatGPTAuthorization.usageURL {
               Link("Manage usage", destination: url)
+                .keyboardActivatable { openURL(url) }
             }
             Spacer()
             Button("Dismiss") { settings.unconfirmedChatGPTSignOut = false }
+              .keyboardActivatable { settings.unconfirmedChatGPTSignOut = false }
           }
         }
       }
@@ -172,6 +176,7 @@ struct EmojiSearchSettingsView: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .keyboardActivatable { guidance = nil }
       .accessibilityLabel("Dismiss hint")
       .help("Dismiss hint")
     }
@@ -187,39 +192,43 @@ struct EmojiSearchSettingsView: View {
       Text(provider.sourceName)
         .help(provider.disclosure)
       Spacer()
-      Button(title) {
-        if guidance == .cloud { guidance = nil }
-        connection = provider
-      }
-      .accessibilityLabel(title + " " + provider.sourceName)
-      .accessibilityHint(provider.disclosure)
+      Button(title) { showConnection(provider) }
+        .keyboardActivatable { showConnection(provider) }
+        .accessibilityLabel(title + " " + provider.sourceName)
+        .accessibilityHint(provider.disclosure)
       if enabled || (saved && !needsKey && !accessFailed) {
-        Toggle(
-          provider.sourceName,
-          isOn: Binding(
-            get: { settings.onlineProviders.contains(provider) },
-            set: { active in
-              if !active {
-                settings.disable(provider)
-                completeRepair(for: provider)
-              } else if let ready = provider == .chatGPT
-                ? chatGPT.connection : keyModel(provider).connection
-              {
-                if provider == .chatGPT {
-                  chatGPT.enable(ready)
-                } else {
-                  settings.enable(ready)
-                }
-              } else {
-                connection = provider
-              }
-            })
-        )
-        .labelsHidden()
-        .help(provider.disclosure)
+        let active = Binding(
+          get: { settings.onlineProviders.contains(provider) },
+          set: { setEnabled($0, for: provider) })
+        Toggle(provider.sourceName, isOn: active)
+          .keyboardActivatable { active.wrappedValue.toggle() }
+          .labelsHidden()
+          .help(provider.disclosure)
       }
     }
     .disabled(provider == .chatGPT ? chatGPT.isDisconnecting : keyModel(provider).isBusy)
+  }
+
+  private func showConnection(_ provider: EmojiSearchProvider) {
+    if guidance == .cloud { guidance = nil }
+    connection = provider
+  }
+
+  private func setEnabled(_ active: Bool, for provider: EmojiSearchProvider) {
+    if !active {
+      settings.disable(provider)
+      completeRepair(for: provider)
+    } else if let ready = provider == .chatGPT
+      ? chatGPT.connection : keyModel(provider).connection
+    {
+      if provider == .chatGPT {
+        chatGPT.enable(ready)
+      } else {
+        settings.enable(ready)
+      }
+    } else {
+      connection = provider
+    }
   }
 
   private func actionTitle(for provider: EmojiSearchProvider, saved: Bool) -> String {
@@ -296,6 +305,7 @@ struct EmojiSearchSettingsView: View {
         let usage = ChatGPTAuthorization.usageURL
       {
         Link("Manage usage", destination: usage)
+          .keyboardActivatable { openURL(usage) }
       }
       Spacer()
       if !chatGPT.isConnecting && !chatGPT.addingAccount {
@@ -347,6 +357,7 @@ private struct APIKeySettings: View {
   let services: EmojiSearchServices
   @State private var draftModel: CloudSearchModel?
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.openURL) private var openURL
   @State private var key = ""
   @State private var requestedReplacement = false
   @State private var saveTask: Task<Void, Never>?
@@ -386,6 +397,7 @@ private struct APIKeySettings: View {
             }
           if let credits = OnboardingAPI(provider)?.creditsURL {
             Link("You may have free API credits", destination: credits)
+              .keyboardActivatable { openURL(credits) }
           }
           if !model.draftModels.isEmpty {
             CloudModelPicker(
@@ -402,14 +414,13 @@ private struct APIKeySettings: View {
           )
           .fixedSize(horizontal: false, vertical: true)
           HStack {
-            if let url = provider.apiBillingURL { Link("Manage billing", destination: url) }
-            Spacer()
-            Button("Resume Search") {
-              Task {
-                await model.resumeSearch()
-                settings.pickerHints.clearRepairs(for: provider)
-              }
+            if let url = provider.apiBillingURL {
+              Link("Manage billing", destination: url)
+                .keyboardActivatable { openURL(url) }
             }
+            Spacer()
+            Button("Resume Search", action: resume)
+              .keyboardActivatable { resume() }
           }
         } else if let connection = model.connection {
           APIModelSettings(
@@ -424,6 +435,7 @@ private struct APIKeySettings: View {
           if model.validationIssue?.requiresBillingReview == true, let url = provider.apiBillingURL
           {
             Link("Manage billing", destination: url)
+              .keyboardActivatable { openURL(url) }
           }
         }
         if !editing { Divider() }
@@ -459,6 +471,7 @@ private struct APIKeySettings: View {
           SearchSettingsProgress(title: "Checking key…")
         } else if model.requiresNewKey {
           removeKey
+            .keyboardActivatable { remove() }
         }
         Spacer()
         Button("Cancel") {
@@ -479,9 +492,11 @@ private struct APIKeySettings: View {
             model.isBusy || key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
               || (!model.draftModels.isEmpty && draftModel == nil))
       } else {
-        Menu("Manage Key") {
+        KeyboardMenu {
           Button(localized("Replace Key…")) { requestedReplacement = true }
           removeKey
+        } label: {
+          Text("Manage Key")
         }
         .fixedSize()
         Spacer()
@@ -496,6 +511,13 @@ private struct APIKeySettings: View {
   private var removeKey: some View {
     Button(localized("Remove Key"), role: .destructive, action: remove)
       .disabled(model.isBusy)
+  }
+
+  private func resume() {
+    Task {
+      await model.resumeSearch()
+      settings.pickerHints.clearRepairs(for: provider)
+    }
   }
 
   private func refresh() async {

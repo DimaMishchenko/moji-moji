@@ -57,6 +57,43 @@ final class AppSettings {
     }
 
     var label: String { keycaps.joined() }
+
+    static func modifierName(_ symbol: String) -> String? {
+      switch symbol {
+      case "⌃": localized("Control")
+      case "⌘": localized("Command")
+      case "⌥": localized("Option")
+      case "⇧": localized("Shift")
+      default: nil
+      }
+    }
+
+    static func spokenLabel(_ label: String) -> String {
+      let modifiers = label.prefix { "⌃⌥⇧⌘".contains($0) }
+      let names = modifiers.compactMap { modifierName(String($0)) }
+      let key = String(label.dropFirst(modifiers.count))
+      return (names + [keyName(key)]).joined(separator: ", ")
+    }
+
+    private static func keyName(_ key: String) -> String {
+      switch key {
+      case "← ↑ ↓ →": localized("Arrow keys")
+      case "↓": localized("Down arrow")
+      case "↑": localized("Up arrow")
+      case "←": localized("Left arrow")
+      case "→": localized("Right arrow")
+      case "↖": "Home"
+      case "↘": "End"
+      case "⌫": localized("Delete")
+      case "Esc": "Escape"
+      case ",": localized("Comma")
+      case "/": localized("Slash")
+      case "[": localized("Left bracket")
+      case "]": localized("Right bracket")
+      case "?": localized("Question mark")
+      default: key
+      }
+    }
   }
 
   private let defaults: UserDefaults
@@ -106,6 +143,20 @@ final class AppSettings {
   }
   var showKaomoji: Bool {
     didSet { defaults.set(showKaomoji, forKey: prefix + ".showKaomoji") }
+  }
+  enum OnlineMediaAccess: String {
+    case ask, allowed, hidden
+  }
+
+  var onlineMediaAccess: OnlineMediaAccess {
+    didSet { defaults.set(onlineMediaAccess.rawValue, forKey: prefix + ".onlineMediaAccess") }
+  }
+
+  var showOnlineMedia: Bool {
+    get { onlineMediaAccess != .hidden }
+    set {
+      if newValue != showOnlineMedia { onlineMediaAccess = newValue ? .ask : .hidden }
+    }
   }
   private(set) var diagnosticsSince: Date?
   private var declinedDiagnostics: Bool {
@@ -475,6 +526,9 @@ final class AppSettings {
       .flatMap(DefaultSkinTone.init(rawValue:)) ?? .yellow
     prefillSelectedText = defaults.object(forKey: prefix + ".prefill") as? Bool ?? true
     showKaomoji = defaults.object(forKey: prefix + ".showKaomoji") as? Bool ?? true
+    onlineMediaAccess =
+      defaults.string(forKey: prefix + ".onlineMediaAccess")
+      .flatMap(OnlineMediaAccess.init(rawValue:)) ?? .ask
     diagnosticsSince = defaults.object(forKey: prefix + ".diagnosticsSince") as? Date
     declinedDiagnostics =
       defaults.bool(forKey: prefix + ".declinedDiagnostics")
@@ -485,5 +539,10 @@ final class AppSettings {
       || progress.step == .practice || progress.isFinished
       || defaults.object(forKey: prefix + ".diagnosticsSince") != nil
       || defaults.bool(forKey: prefix + ".declinedDiagnostics")
+    if openShortcut != .defaultOpen,
+      ShortcutReference(settings: self).usesForAnotherAction(openShortcut)
+    {
+      openShortcut = .defaultOpen
+    }
   }
 }

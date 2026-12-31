@@ -11,6 +11,16 @@ New tags match the app version exactly, for example `0.2.0`. Keep `v0.1.0` in pl
 its signed update feed links to the installer under that tag. Installed apps always check
 the latest release’s `appcast.xml`.
 
+## Optional GIFs and online stickers
+
+Set `KLIPY_API_KEY` in the protected `release` environment to the ad-free Moji Moji client key. The signing job adds it to the app copy immediately before signing. GitHub releases are public and anyone with the app can read this key. Leave it unset to ship without GIFs and online stickers. Personal stickers work either way.
+
+For a small beta, all testers share the [testing limit](https://docs.klipy.com/getting-started) of 100 requests per hour. Request production access in the [KLIPY Partner Panel](https://partner.klipy.com/) before a wider launch. Keep [advertisements](https://docs.klipy.com/advertisements) disabled. Moji Moji rejects responses containing advertisements. If ad-free access is unavailable, ship without the key.
+
+Before starting the release, check the [integration requirements](https://docs.klipy.com/integration-requirements) and [attribution](https://docs.klipy.com/attribution). Run a Debug build with a fresh profile. Check that the first-use prompt precedes requests, the empty field says **Search KLIPY** and both GIFs and stickers show Trending. Type a search, switch catalogs, paste a result in a disposable rich-text document, then turn the feature off.
+
+For a local Debug build, provide your own `KLIPY_API_KEY` in the app's launch environment. Keep the key out of source control and shared schemes. CI archives and rehearsal builds omit it. After publication, download the installer and repeat the check in the signed app without a launch override.
+
 ## Optional diagnostics
 
 Set both GitHub Actions secrets to offer crash and freeze reports and usage statistics in signed releases. Each requires a separate user choice. Leave both secrets unset to ship without reporting. A partial configuration stops signing.

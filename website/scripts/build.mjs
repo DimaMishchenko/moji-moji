@@ -5,6 +5,7 @@ import { absolute, attr, folder, locales, localize, root } from "./site.mjs"
 import { documentPage, documents, notices } from "./documents.mjs"
 import { exampleFiles } from "./examples.mjs"
 import { home } from "./home.mjs"
+import { reactions } from "./reactions.mjs"
 import { article, blog, layout } from "./layout.mjs"
 import { feed, head, sitemap } from "./search.mjs"
 
@@ -43,6 +44,9 @@ function render(locale, path, body, { post, document } = {}) {
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out)
 mkdirSync(out + "assets/studio", { recursive: true })
+for (const pair of reactions) {
+  for (const path of Object.values(pair)) write(path, readFileSync(root + path))
+}
 for (const file of ["icon.webp", "categories.webp", "genmoji.png"]) {
   copyFileSync(root + "assets/studio/" + file, out + "assets/studio/" + file)
 }

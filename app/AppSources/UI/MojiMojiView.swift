@@ -27,10 +27,18 @@ struct MojiMojiView: View {
   @Environment(\.layoutDirection) private var layoutDirection
   @Environment(\.mojiMojiPresentation) private var presentation
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.practiceHighlight) private var practiceHighlight
+  @Environment(\.pickerGuide) private var guide
   @Environment(\.locale) private var locale
   let enabledSearchProviders: Set<EmojiSearchProvider>
   private let searchModels: [EmojiAsyncSearchModel]
+  private let onlineMedia: OnlineMediaSearch?
+  private var showingMedia: Bool { onlineMedia?.isOpen == true }
+  private var canShowMedia: Bool {
+    onlineMedia?.available == true || guide?.shows(.online) == true
+  }
+  private var canCreateGenmoji: Bool {
+    creation != .unavailable || guide?.shows(.genmoji) == true
+  }
   @State private var route: EmojiSearchRoute
   @State private var showsIntelligenceSetup = false
   @State private var showsCloudRecommendation = false
@@ -41,9 +49,11 @@ struct MojiMojiView: View {
     return providers
   }
   @State private var searchRevision = 0
-  @State private var gridNavigationActive = false
+  @State private var keyboardFocus = PickerKeyboardFocus.search
+  private var gridNavigationActive: Bool { keyboardFocus == .results }
   @State private var symbols: SymbolsPage?
-  @State private var variantRequestID: String?
+  @State private var categoryRequestID: String?
+  @State private var cellRequest: PickerCellRequest?
   @State private var navigation = MojiMojiNavigationState()
   @State private var contentCache = MojiMojiContent.Cache()
 
@@ -61,6 +71,7 @@ struct MojiMojiView: View {
     defaultSkinTone: DefaultSkinTone = .yellow,
     onCopySelection: PickerCopyAction? = nil,
     searchModels: [EmojiAsyncSearchModel] = [],
+    onlineMedia: OnlineMediaSearch? = nil,
     onOpenSettings: ((MojiMojiSettingsView.Page, EmojiSearchSettingsDestination?) -> Void)?,
     onCloudShown: (() -> Void)? = nil
   ) {
@@ -82,6 +93,7 @@ struct MojiMojiView: View {
     self.prefilled = !initialQuery.isEmpty
     self.enabledSearchProviders = Set(searchModels.map(\.provider))
     self.searchModels = searchModels
+    self.onlineMedia = allowsRichContent ? onlineMedia : nil
     self.onOpenSettings = onOpenSettings
     self._route = State(
       initialValue: EmojiSearchRoute(
@@ -93,13 +105,20 @@ struct MojiMojiView: View {
     let home = content(for: results)
     let content = symbols?.content ?? home
     let hasMatches = content.sections.contains { !$0.items.isEmpty }
+    let practice = guide?
+      .feedback(
+        query: query, content: content,
+        selection: navigation.resolvedSelection(in: content.navigationLayout),
+        dictionaryFailed: searchStore.dictionaryFailed)
+    let gridLocked = showingMedia || practice?.hasMatches == false
     let feedback = PickerSearchFeedback(
       results: symbols == nil ? results : [], hasMatches: hasMatches,
       preparing: content.isPreparing,
       prefilled: prefilled)
     let hints = hints(for: feedback, hasMatches: hasMatches)
     let canOffer =
-      onOpenSettings != nil && feedback.canRecommend && !needsReload && !showsIntelligenceSetup
+      !showingMedia && onOpenSettings != nil && feedback.canRecommend && !needsReload
+      && !showsIntelligenceSetup
       && usageStore.failedDeletion == nil && !displayQuery.isEmpty
 
     ZStack(alignment: .top) {
@@ -108,12 +127,12 @@ struct MojiMojiView: View {
           .opacity(symbols == nil ? 1 : 0)
           .disabled(symbols != nil)
           .allowsHitTesting(symbols == nil)
-          .accessibilityHidden(symbols != nil)
+          .accessibilityHidden(true, isEnabled: symbols != nil)
         if let symbols {
           browser(symbols.content, showingSymbols: true, hints: hints)
         }
       }
-      .focusable()
+      .focusable(!gridLocked)
       .focusEffectDisabled()
       .focused($isGridFocused)
       .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
@@ -134,20 +153,62 @@ struct MojiMojiView: View {
       .onKeyPress(.escape) { escape() }
       .padding(.top, EmojiPickerMetrics.topBarHeight)
       .frame(height: EmojiPickerMetrics.expandedHeight)
+      .opacity(showingMedia ? 0 : guide?.isPracticing == true && practice == .empty ? 0.42 : 1)
+      .disabled(gridLocked)
+      .scrollDisabled(gridLocked)
+      .allowsHitTesting(!gridLocked)
+      .accessibilityHidden(true, isEnabled: gridLocked)
 
-      if content.isPreparing && !hasMatches {
+      if let onlineMedia, showingMedia {
+        OnlineMediaGrid(model: onlineMedia)
+          .padding(.top, EmojiPickerMetrics.topBarHeight)
+      } else if practice == .unavailable {
+        VStack(spacing: .ds.spacing.sm) {
+          Text("Couldn’t load emoji")
+            .font(.ds.headline)
+          Button("Retry", action: retryPractice)
+            .keyboardShortcut(.defaultAction)
+            .keyboardActivatable(retryPractice)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else if practice == .noResults {
+        VStack(spacing: .ds.spacing.sm) {
+          Text(verbatim: "🧐").font(.system(size: 48)).accessibilityHidden(true)
+          Text("Try another word or phrase.")
+            .font(.ds.headline)
+            .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, .ds.spacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+      } else if content.isPreparing && !hasMatches {
         ProgressView("Searching…")
           .controlSize(.small)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .allowsHitTesting(false)
       }
-      topBar
+      topBar(hints: hints)
     }
     .frame(
       width: contentWidth,
       height: EmojiPickerMetrics.expandedHeight,
       alignment: .top
     )
+    .onChange(of: onlineMedia?.available) { _, available in
+      if available == false { onlineMedia?.close() }
+    }
+    .onChange(of: guide?.isPracticing) { _, practicing in
+      if practicing == false {
+        updateQuery("")
+        keyboardFocus = .search
+      }
+    }
+    .onChange(of: practice, initial: true) { _, state in
+      if let state { guide?.practice = state }
+    }
+    .onChange(of: onlineMedia?.catalog) {
+      if showingMedia { presentation?.restoreSearchFocus() }
+    }
     .onChange(of: needsReload, initial: true) { _, failed in
       guard failed, !retriedResources else { return }
       retriedResources = true
@@ -169,24 +230,33 @@ struct MojiMojiView: View {
         settings.pickerHints.clearRepairs(for: answer.provider)
       }
     }
+    .onChange(of: hints) {
+      if case .hint(let hint, _) = keyboardFocus, !hints.contains(hint) {
+        keyboardFocus = .search
+      }
+    }
     .onChange(of: isGridFocused) { _, focused in
-      guard focused else { return }
+      guard focused, !showingMedia else { return }
       if !displayQuery.isEmpty, let presentation, let event = NSApp.currentEvent,
         event.type == .leftMouseDown || event.type == .leftMouseUp
       {
         presentation.restoreSearchFocus()
       } else {
-        gridNavigationActive = true
+        keyboardFocus = .results
       }
+    }
+    .onChange(of: navigation.selectedItemID) { _, selected in
+      if cellRequest?.itemID != selected { cellRequest = nil }
     }
     .onChange(of: ObjectIdentifier(content), initial: true) { _, _ in
       navigation.update(for: content, newQuery: false, navigating: gridNavigationActive)
       PickerPerformance.mark("ResultsPublished")
-      if let selection = navigation.takePendingSelection(in: content), !isComposing,
+      if !showingMedia, let selection = navigation.takePendingSelection(in: content),
+        !isComposing,
         searchStore.loadError == nil
       {
         PickerPerformance.mark("Submit")
-        onSelectEmoji(selection, .other)
+        choose(selection, .other)
       }
     }
     .task(
@@ -215,6 +285,7 @@ struct MojiMojiView: View {
       }
     }
     .onDisappear {
+      onlineMedia?.close()
       navigation = MojiMojiNavigationState()
       symbols = nil
       cancelSearches(clear: true)
@@ -245,22 +316,24 @@ struct MojiMojiView: View {
         ? selected.returnTargetID(in: content.navigationLayout) : nil,
       followsSelection: saved?.followsHomeSelection ?? gridNavigationActive,
       onSelectCategory: selectCategory,
-      onSelectEmoji: onSelectEmoji,
+      onSelectEmoji: choose,
       onCopySelection: onCopySelection,
-      onCloudShown: saved == nil ? onCloudShown : nil,
+      onCloudShown: saved == nil && !showingMedia ? onCloudShown : nil,
       content: content,
-      footer: PickerFooter(hints: hints, onAction: perform, onDismiss: dismiss),
+      footer: PickerFooter(
+        hints: hints, onAction: perform, onDismiss: dismiss, focus: keyboardFocus),
       showsSymbols: showingSymbols,
       onToggleSymbols: toggleSymbols,
-      variantRequestID: $variantRequestID
+      categoryRequestID: saved == nil ? $categoryRequestID : .constant(nil),
+      cellRequest: saved == nil && !showingMedia ? $cellRequest : .constant(nil)
     )
   }
 
   private func toggleSymbols() {
-    variantRequestID = nil
+    cellRequest = nil
     if let symbols {
       navigation = symbols.homeNavigation
-      gridNavigationActive = symbols.followsHomeSelection
+      keyboardFocus = symbols.followsHomeSelection ? .results : .search
       self.symbols = nil
     } else {
       let content = MojiMojiContent(
@@ -271,7 +344,7 @@ struct MojiMojiView: View {
         content: content, homeNavigation: navigation, followsHomeSelection: gridNavigationActive)
       navigation = MojiMojiNavigationState()
       navigation.resetSelection(in: content.navigationLayout)
-      gridNavigationActive = true
+      keyboardFocus = .results
     }
     presentation?.restoreSearchFocus()
     announceSelection(in: currentLayout)
@@ -282,38 +355,70 @@ struct MojiMojiView: View {
   }
 
   private var showsSelection: Bool {
-    practiceHighlight != .off || gridNavigationActive
+    gridNavigationActive
       || !displayQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
-  private var topBar: some View {
+  private func topBar(hints: [PickerHint]) -> some View {
     HStack(spacing: EmojiPickerMetrics.headerControlSpacing) {
-      NativeEmojiSearchField(
-        text: Binding(get: { displayQuery }, set: updateQuery),
-        onFocusSearch: { gridNavigationActive = false }, onKeyDown: handleSearchKey,
-        onCopyImage: copySelectedEmojiAsImage
-      )
-      .controlSize(.large)
-      .frame(maxWidth: .infinity)
-      .frame(height: EmojiPickerMetrics.searchHeight)
-      .glassEffect(.regular.tint(.black.opacity(0.075)), in: Capsule())
-      if creation != .unavailable {
+      if showingMedia {
         Button {
-          if creation == .needsAppleIntelligence {
-            showsIntelligenceSetup = true
-            presentation?.restoreSearchFocus()
-          } else {
-            onCreateGenmoji(displayQuery.trimmingCharacters(in: .whitespacesAndNewlines))
-          }
+          onlineMedia?.close()
         } label: {
+          Image(systemName: "chevron.backward")
+            .font(.ds.headline)
+            .frame(width: EmojiPickerMetrics.actionSize, height: EmojiPickerMetrics.actionSize)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Back")
+        .help(localized("Back") + "  ⎋")
+      }
+      searchField(hints: hints)
+        .disabled(guide?.isPracticing == false || showingMedia && onlineMedia?.enabled == false)
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
+        .frame(height: EmojiPickerMetrics.searchHeight)
+        .glassEffect(.regular.tint(.black.opacity(0.075)), in: Capsule())
+        .overlay {
+          if guide?.selected == .search || guide?.isPracticing == true && guide?.practice == .empty
+          {
+            GuideHighlight()
+          } else if let onlineMedia, showingMedia, onlineMedia.enabled, !onlineMedia.navigating {
+            Capsule()
+              .stroke(.tint.opacity(0.9), lineWidth: 1.5)
+              .padding(-1)
+              .allowsHitTesting(false)
+          }
+        }
+        .help(localized("Search") + "  ⌘F")
+      if canShowMedia, !showingMedia {
+        Button {
+          openMedia(.gifs)
+        } label: {
+          Image(.onlineStickers)
+            .resizable()
+            .frame(width: 19, height: 19)
+            .frame(width: EmojiPickerMetrics.actionSize, height: EmojiPickerMetrics.actionSize)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("GIFs and stickers")
+        .help(PickerDestination.gifs.help + "    " + PickerDestination.onlineStickers.help)
+        .background(Color.primary.opacity(0.15), in: Circle())
+        .overlay { if guide?.selected == .online { GuideHighlight() } }
+      }
+      if !showingMedia, canCreateGenmoji {
+        Button(action: createGenmoji) {
           GenmojiButtonArtwork().offset(y: -1)
             .frame(width: EmojiPickerMetrics.actionSize, height: EmojiPickerMetrics.actionSize)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(localized(.pickerGenmojiButtonLabel))
-        .help(localized(.pickerGenmojiButtonLabel))
+        .help(localized(.pickerGenmojiButtonLabel) + "  ⌘G")
         .background(Color.primary.opacity(0.15), in: Circle())
+        .overlay { if guide?.selected == .genmoji { GuideHighlight() } }
       }
     }
     .padding(.leading, showsHeaderClose ? EmojiPickerMetrics.headerCloseInset : 0)
@@ -342,6 +447,345 @@ struct MojiMojiView: View {
     .overlay(alignment: .bottom) {
       Rectangle().fill(Color.primary.opacity(0.08)).frame(height: .ds.stroke.hairline)
     }
+  }
+
+  private func searchField(hints: [PickerHint]) -> NativeEmojiSearchField {
+    if let onlineMedia, showingMedia {
+      return NativeEmojiSearchField(
+        text: Binding(get: { onlineMedia.query }, set: onlineMedia.edit),
+        onFocusSearch: onlineMedia.focusSearch, onKeyDown: handleMediaKey,
+        onCopyImage: {
+          guard let index = onlineMedia.highlighted, !isComposing else { return false }
+          return onlineMedia.select(index, action: .copy)
+        },
+        isMediaSearch: true, showsSearchFocus: false,
+        onShortcut: { handlePickerShortcut($0, hints: hints) }
+      )
+    }
+    return NativeEmojiSearchField(
+      text: Binding(get: { displayQuery }, set: updateQuery),
+      onFocusSearch: { keyboardFocus = .search }, onKeyDown: handleSearchKey,
+      onCopyImage: { copySelection(.image) },
+      showsSearchFocus: guide == nil && keyboardFocus == .search,
+      onShortcut: { handlePickerShortcut($0, hints: hints) }
+    )
+  }
+
+  private func createGenmoji() {
+    guard guide == nil else { return }
+    if creation == .needsAppleIntelligence {
+      showsIntelligenceSetup = true
+      presentation?.restoreSearchFocus()
+    } else {
+      onCreateGenmoji(displayQuery.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+  }
+
+  private func openMedia(_ catalog: KlipyCatalog) {
+    guard guide == nil, let onlineMedia, onlineMedia.available else { return }
+    navigation.cancelPendingSubmission()
+    cellRequest = nil
+    isGridFocused = false
+    onlineMedia.open(catalog, locale: locale.identifier, query: displayQuery, prefilled: prefilled)
+  }
+
+  private func showEmoji() {
+    onlineMedia?.close()
+    if symbols != nil { toggleSymbols() }
+    navigation.cancelPendingSubmission()
+    presentation?.restoreSearchFocus()
+  }
+
+  private func retryPractice() {
+    guard guide?.isPracticing == true, searchStore.dictionaryFailed else { return }
+    searchStore.reload()
+    presentation?.restoreSearchFocus()
+  }
+
+  private func handlePracticeShortcut(_ event: NSEvent, guide: PickerGuide) -> Bool {
+    if settings.openShortcut.matches(event) || AppSettings.Shortcut.defaultOpen.matches(event) {
+      return true
+    }
+    let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+    let key = Int(event.keyCode)
+    let command =
+      modifiers == .command ? event.characters(byApplyingModifiers: .command)?.lowercased() : nil
+    if command == "[" || modifiers.isEmpty && key == kVK_Escape {
+      if !event.isARepeat {
+        if command == "[" { onClose() } else { _ = escape() }
+      }
+      return true
+    }
+    if !guide.isPracticing {
+      if modifiers.isEmpty, key == kVK_Return || key == kVK_ANSI_KeypadEnter {
+        if !event.isARepeat { guide.advance() }
+        return true
+      }
+      if key == kVK_Tab || key == kVK_Space { return false }
+      return modifiers.isEmpty || command == "f" || PickerWindowCommand(event: event) != nil
+    }
+    if searchStore.dictionaryFailed, modifiers.isEmpty,
+      key == kVK_Return || key == kVK_ANSI_KeypadEnter
+    {
+      if !event.isARepeat { retryPractice() }
+      return true
+    }
+    if command == "f" {
+      presentation?.searchField?.selectText(nil)
+      keyboardFocus = .search
+      return true
+    }
+    if key == kVK_Tab, modifiers.isEmpty || modifiers == .shift {
+      if guide.practice.hasMatches {
+        advanceFocus(backward: modifiers == .shift, hints: [])
+      } else {
+        presentation?.restoreSearchFocus()
+      }
+      return true
+    }
+    if key == kVK_UpArrow || key == kVK_DownArrow, modifiers == .command, gridNavigationActive {
+      return jumpToBoundary(last: key == kVK_DownArrow)
+    }
+    return PickerWindowCommand(event: event) != nil
+      || modifiers == .control && (key == kVK_Return || key == kVK_ANSI_KeypadEnter)
+      || modifiers == .shift && key == kVK_F10
+  }
+
+  private func handlePickerShortcut(_ event: NSEvent, hints: [PickerHint]) -> Bool {
+    guard !isComposing else { return false }
+    if let guide { return handlePracticeShortcut(event, guide: guide) }
+    if let command = PickerWindowCommand(event: event), let onOpenSettings {
+      if !event.isARepeat { onOpenSettings(command.page, nil) }
+      return true
+    }
+    let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+    if modifiers.isEmpty, showingMedia, Int(event.keyCode) == kVK_Escape {
+      onlineMedia?.close()
+      return true
+    }
+    let key = Int(event.keyCode)
+    if modifiers.isEmpty, key == kVK_Return || key == kVK_ANSI_KeypadEnter,
+      let onlineMedia, showingMedia, !onlineMedia.enabled
+    {
+      if !event.isARepeat { onlineMedia.enable() }
+      return true
+    }
+    if key == kVK_Tab, modifiers.isEmpty || modifiers == .shift {
+      advanceFocus(backward: modifiers == .shift, hints: hints)
+      return true
+    }
+    if (modifiers == .control && (key == kVK_Return || key == kVK_ANSI_KeypadEnter))
+      || (modifiers == .shift && key == kVK_F10)
+    {
+      if event.isARepeat { return true }
+      return showItemMenu()
+    }
+    if !showingMedia, case .hint(let hint, let control) = keyboardFocus {
+      if modifiers.isEmpty {
+        switch key {
+        case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Space:
+          guard !event.isARepeat, hints.contains(hint) else { return true }
+          keyboardFocus = .search
+          if control == .action { perform(hint) } else { dismiss(hint) }
+          return true
+        case kVK_Escape:
+          keyboardFocus = .search
+          presentation?.restoreSearchFocus()
+          return true
+        default: break
+        }
+      }
+      keyboardFocus = .search
+    }
+    guard modifiers == .command else { return false }
+    if key == kVK_UpArrow || key == kVK_DownArrow {
+      return jumpToBoundary(last: key == kVK_DownArrow)
+    }
+    guard let command = event.characters(byApplyingModifiers: .command)?.lowercased() else {
+      return false
+    }
+    if let destination = PickerDestination(rawValue: command) {
+      return event.isARepeat || switchTo(destination)
+    }
+    switch command {
+    case "w":
+      if !event.isARepeat { onClose() }
+    case "[" where !showingMedia: stepCategory(backward: true)
+    case "]" where !showingMedia: stepCategory(backward: false)
+    case "f":
+      guard let field = presentation?.searchField, field.isEnabled else { return false }
+      field.selectText(nil)
+      keyboardFocus = .search
+      onlineMedia?.focusSearch()
+    case "g" where !showingMedia && canCreateGenmoji:
+      if !event.isARepeat { createGenmoji() }
+    case "r" where showingMedia:
+      guard let onlineMedia, case .failed = onlineMedia.phase else { return false }
+      onlineMedia.load()
+    case "c":
+      guard (presentation?.searchField?.currentEditor()?.selectedRange.length ?? 0) == 0
+      else { return false }
+      if event.isARepeat { return true }
+      if showingMedia, let onlineMedia {
+        guard let index = onlineMedia.highlighted else { return false }
+        return onlineMedia.select(index, action: .copy)
+      }
+      return copySelection(.original)
+    case "d" where !showingMedia && showsSelection:
+      guard let selection = navigation.resolvedSelection(in: currentLayout) else { return false }
+      if !event.isARepeat && !usageStore.toggleFavorite(selection) { NSSound.beep() }
+    default: return false
+    }
+    return true
+  }
+
+  private func switchTo(_ destination: PickerDestination) -> Bool {
+    switch destination {
+    case .emoji:
+      showEmoji()
+      let layout = currentLayout
+      if !query.isEmpty, let item = layout.firstEmoji {
+        keyboardFocus = .results
+        navigation.selectItemID(item.id)
+        announceSelection(in: layout)
+      } else if query.isEmpty || !layout.rows.isEmpty {
+        categoryRequestID = searchStore.catalog.sections.first(where: { !$0.items.isEmpty })?.id
+      }
+    case .kaomoji where searchStore.kaomoji != nil: jumpToCategory("kaomoji")
+    case .gifs where canShowMedia: openMedia(.gifs)
+    case .onlineStickers where canShowMedia: openMedia(.stickers)
+    case .symbols where !searchStore.catalog.symbolSections.isEmpty:
+      let returningToSymbols = showingMedia && symbols != nil
+      onlineMedia?.close()
+      if returningToSymbols {
+        presentation?.restoreSearchFocus()
+        announceSelection(in: currentLayout)
+      } else {
+        toggleSymbols()
+      }
+    case .yourStickers where allowsRichContent: jumpToCategory("imported")
+    case .savedGenmoji where allowsRichContent: jumpToCategory("genmoji")
+    default: return false
+    }
+    return true
+  }
+
+  private func advanceFocus(backward: Bool, hints: [PickerHint]) {
+    defer { presentation?.restoreSearchFocus() }
+    if let onlineMedia, showingMedia {
+      if onlineMedia.navigating {
+        onlineMedia.focusSearch()
+      } else if onlineMedia.move(.down) {
+        beginKeyboardNavigation()
+        announce(onlineMedia.label(at: 0))
+      }
+      return
+    }
+    let layout = currentLayout
+    let next = keyboardFocus.next(
+      backward: backward, hasResults: !layout.rows.isEmpty, hints: hints)
+    keyboardFocus = next
+    navigation.cancelPendingSubmission()
+    switch next {
+    case .search:
+      announce(localized("Search"))
+    case .results:
+      beginKeyboardNavigation()
+      navigation.clampSelection(in: layout)
+      announceSelection(in: layout)
+    case .hint(let hint, let control):
+      let title = control == .action ? hint.content.action : localized("Dismiss")
+      announce(title + " " + hint.content.text)
+    }
+  }
+
+  private func beginKeyboardNavigation() {
+    guard let editor = presentation?.searchField?.currentEditor() else { return }
+    editor.selectedRange = NSRange(location: editor.string.utf16.count, length: 0)
+  }
+
+  private func showItemMenu() -> Bool {
+    if let onlineMedia, showingMedia {
+      return onlineMedia.requestMenu()
+    }
+    let layout = currentLayout
+    guard let id = navigation.returnTargetID(in: layout), layout.item(for: id) != nil
+    else { return false }
+    keyboardFocus = .results
+    navigation.cancelPendingSubmission()
+    navigation.selectItemID(id)
+    cellRequest = .menu(id)
+    return true
+  }
+
+  private func jumpToBoundary(last: Bool) -> Bool {
+    if let onlineMedia, showingMedia {
+      guard onlineMedia.jumpToBoundary(last: last) != nil, let index = onlineMedia.selection else {
+        return false
+      }
+      announce(onlineMedia.label(at: index))
+      return true
+    }
+    guard gridNavigationActive else { return false }
+    let layout = currentLayout
+    guard let item = last ? layout.rows.last?.items.last : layout.firstItem else { return false }
+    navigation.selectItemID(item.id)
+    announceSelection(in: layout)
+    return true
+  }
+
+  private func jumpToCategory(_ id: String) {
+    showEmoji()
+    categoryRequestID = id
+  }
+
+  private func stepCategory(backward: Bool) {
+    let categories = currentContent.categories.filter { $0.firstItemID != nil }
+    guard !categories.isEmpty else { return }
+    let section = navigation.selectedItemID.flatMap { id in
+      let layout = currentLayout
+      return layout.item(for: id)?.selection.isKaomoji == true
+        ? "kaomoji" : layout.rowID(containing: id)?.section
+    }
+    let index = categories.firstIndex(where: { $0.id == section }) ?? (backward ? 0 : -1)
+    let step = backward ? categories.count - 1 : 1
+    categoryRequestID = categories[(index + step) % categories.count].id
+  }
+
+  private func handleMediaKey(_ event: NSEvent, editor: NSTextView) -> Bool {
+    guard let onlineMedia, onlineMedia.enabled else { return false }
+    guard !editor.hasMarkedText(),
+      event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+    else {
+      if onlineMedia.navigating { onlineMedia.focusSearch() }
+      return false
+    }
+    let direction: MojiMojiNavigationDirection
+    switch Int(event.keyCode) {
+    case kVK_Return, kVK_ANSI_KeypadEnter:
+      guard !event.isARepeat else { return true }
+      if let index = onlineMedia.highlighted {
+        onlineMedia.select(index, action: .paste)
+      } else if case .failed = onlineMedia.phase {
+        onlineMedia.load()
+      }
+      return true
+    case kVK_DownArrow:
+      guard
+        onlineMedia.navigating
+          || editor.selectedRange() == NSRange(location: editor.string.utf16.count, length: 0)
+      else { return false }
+      direction = .down
+    case kVK_UpArrow: direction = .up
+    case kVK_LeftArrow: direction = layoutDirection == .rightToLeft ? .right : .left
+    case kVK_RightArrow: direction = layoutDirection == .rightToLeft ? .left : .right
+    default: return false
+    }
+    guard onlineMedia.move(direction) else { return false }
+    if let index = onlineMedia.selection {
+      announce(onlineMedia.label(at: index))
+    }
+    return true
   }
 
   private var needsReload: Bool { searchStore.loadError != nil || searchStore.kaomojiLoadFailed }
@@ -447,7 +891,7 @@ struct MojiMojiView: View {
 
   private func updateQuery(_ value: String) {
     let value = EmojiSearchQuery.limited(value)
-    guard displayQuery != value else { return }
+    guard displayQuery != value, guide?.isPracticing != false || value.isEmpty else { return }
     symbols = nil
     showsIntelligenceSetup = false
     showsCloudRecommendation = false
@@ -458,17 +902,21 @@ struct MojiMojiView: View {
     cancelSearches(clear: clearing)
     route = EmojiSearchRoute(enabled: enabledSearchProviders, query: value)
     query = value
-    gridNavigationActive = false
+    keyboardFocus = .search
     navigation.update(for: currentContent, newQuery: true, navigating: false)
     PickerPerformance.mark("LocalResults")
   }
 
   private func selectCategory(_ category: MojiMojiContent.Category) -> String? {
+    if let onOpenSettings, category.opensEmptyLibrary(in: usageStore) {
+      onOpenSettings(category.id == "imported" ? .stickers : .genmoji, nil)
+      return nil
+    }
     let kaomoji = category.id == "kaomoji"
     if !displayQuery.isEmpty, !kaomoji || currentLayout.firstKaomoji == nil { updateQuery("") }
     let layout = currentLayout
     let itemID = kaomoji ? layout.firstKaomoji?.id : category.firstItemID
-    gridNavigationActive = itemID != nil
+    keyboardFocus = itemID == nil ? .search : .results
     navigation.selectItemID(itemID)
     presentation?.restoreSearchFocus()
     announceSelection(in: layout)
@@ -479,17 +927,19 @@ struct MojiMojiView: View {
     guard event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
       !editor.hasMarkedText()
     else {
-      gridNavigationActive = false
+      keyboardFocus = .search
       return false
     }
     switch Int(event.keyCode) {
     case kVK_DownArrow:
       if gridNavigationActive { return moveSelection(.down) }
-      guard editor.selectedRange().length == 0,
-        editor.selectedRange().location == editor.string.utf16.count,
+      let range = editor.selectedRange()
+      guard range.length == 0,
+        NSMaxRange(range) == editor.string.utf16.count,
         !currentLayout.rows.isEmpty
       else { return false }
-      gridNavigationActive = true
+      if guide?.practice.hasMatches == false { return true }
+      keyboardFocus = .results
       navigation.resetSelection(in: currentLayout)
       announceSelection(in: currentLayout)
       return true
@@ -503,10 +953,10 @@ struct MojiMojiView: View {
       }
       return moveSelection(direction)
     case kVK_Space where gridNavigationActive:
-      _ = requestVariants()
+      if !event.isARepeat { _ = requestVariants() }
       return true
     case kVK_Return, kVK_ANSI_KeypadEnter:
-      submit()
+      if !event.isARepeat { submit() }
       return true
     case kVK_Escape:
       _ = escape()
@@ -516,24 +966,33 @@ struct MojiMojiView: View {
     }
   }
 
-  private func copySelectedEmojiAsImage() -> Bool {
+  private func copySelection(_ format: EmojiCopyFormat) -> Bool {
     guard let onCopySelection, showsSelection, !isComposing else { return false }
     let content = currentContent
     let layout = content.navigationLayout
-    guard let selection = navigation.resolvedSelection(in: layout), selection.canCopyAsImage
+    guard let selection = navigation.resolvedSelection(in: layout),
+      format == .original || selection.canCopyAsImage
     else { return false }
-    onCopySelection(selection, .image, content.source(for: navigation.returnTargetID(in: layout)))
+    onCopySelection(selection, format, content.source(for: navigation.returnTargetID(in: layout)))
     return true
   }
 
+  private func choose(_ selection: EmojiSelection, _ source: PickerSource) {
+    if let guide {
+      guard !isComposing, guide.accepts(selection, query: query, content: currentContent) else {
+        return
+      }
+    }
+    onSelectEmoji(selection, source)
+  }
+
   private func submit() {
-    guard !isComposing else { return }
+    guard !isComposing, guide?.practice.hasMatches != false else { return }
     let content = currentContent
     guard let selection = navigation.submit(in: content, navigating: gridNavigationActive)
     else { return }
     PickerPerformance.mark("Submit")
-    onSelectEmoji(
-      selection, content.source(for: navigation.returnTargetID(in: content.navigationLayout)))
+    choose(selection, content.source(for: navigation.returnTargetID(in: content.navigationLayout)))
   }
 
   private var currentContent: MojiMojiContent { symbols?.content ?? content(for: providerResults) }
@@ -549,7 +1008,8 @@ struct MojiMojiView: View {
       MojiMojiContent(
         query: query, searchStore: searchStore, usageStore: usageStore,
         allowsRichContent: allowsRichContent, defaultSkinTone: defaultSkinTone,
-        enabledSearchProviders: key.providers, providerResults: key.responses)
+        practice: guide != nil, enabledSearchProviders: key.providers,
+        providerResults: key.responses)
     }
   }
 
@@ -597,17 +1057,17 @@ struct MojiMojiView: View {
     } else {
       updateQuery("")
       isGridFocused = false
-      gridNavigationActive = false
+      keyboardFocus = .search
       presentation?.restoreSearchFocus()
     }
     return .handled
   }
 
   private func requestVariants() -> KeyPress.Result {
-    guard let item = currentLayout.item(for: navigation.selectedItemID),
+    guard guide == nil, let item = currentLayout.item(for: navigation.selectedItemID),
       searchStore.catalog.hasVariants(for: item.selection)
     else { return .handled }
-    variantRequestID = item.id
+    cellRequest = .variants(item.id)
     return .handled
   }
 
@@ -637,18 +1097,26 @@ struct MojiMojiView: View {
 
     if navigation.move(direction, in: layout) {
       announceSelection(in: layout)
+    } else if direction == .up {
+      keyboardFocus = .search
+      isGridFocused = false
+      presentation?.restoreSearchFocus()
+      announce(localized("Search"))
     }
     return true
   }
 
   private func announceSelection(in layout: MojiMojiNavigationLayout) {
     guard let item = layout.item(for: navigation.selectedItemID) else { return }
+    announce(item.accessibilityLabel)
+  }
 
+  private func announce(_ label: String) {
     NSAccessibility.post(
       element: NSApplication.shared,
       notification: .announcementRequested,
       userInfo: [
-        .announcement: item.accessibilityLabel,
+        .announcement: label,
         .priority: NSAccessibilityPriorityLevel.medium.rawValue
       ]
     )

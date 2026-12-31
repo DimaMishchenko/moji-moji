@@ -100,16 +100,20 @@ struct OnboardingWelcomeView: View {
     .accessibilityLabel("Search examples")
   }
 
+  private func showExample(_ position: Int) {
+    onSelect()
+    paused = true
+    selected = position
+    playback += 1
+  }
+
   private func row(_ indices: Range<Int>, compact: Bool) -> some View {
     HStack(spacing: .ds.spacing.sm) {
       ForEach(indices, id: \.self) { position in
         let example = examples[position]
         let active = position == selected
         Button {
-          onSelect()
-          paused = true
-          selected = position
-          playback += 1
+          showExample(position)
         } label: {
           Text(verbatim: example.term)
             .font(.system(size: compact ? 14 : 16, weight: .medium))
@@ -128,6 +132,7 @@ struct OnboardingWelcomeView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .keyboardActivatable { showExample(position) }
         .greet(at: motion?.elapsed ?? 3, start: 1.89 + 0.027 * Double(position))
         .accessibilityValue(
           Text(verbatim: results[example.term, default: []].joined(separator: " "))

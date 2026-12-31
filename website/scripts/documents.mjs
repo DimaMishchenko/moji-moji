@@ -7,7 +7,8 @@ const dictionary = read("../dictionary/build/NOTICES.txt")
 const licenses = [
   ["Sentry", read("../app/Resources/Sentry-LICENSE.txt")],
   ["Sparkle", read("../app/Resources/Sparkle-LICENSE.txt")],
-  ["GitHub Octicons", read("assets/octicons-license.txt")]
+  ["GitHub Octicons", read("assets/octicons-license.txt")],
+  ["Website GIFs and stickers", read("assets/reaction-credits.txt")]
 ]
 export const notices = [dictionary, ...licenses.map(([name, text]) => name + "\n" + text)].join("\n\n")
 
@@ -36,12 +37,12 @@ function renderLicenses() {
 export const documents = [
   {
     id: "help", label: "help", title: "Help",
-    description: "How to open Moji Moji on your Mac, search for emoji, insert a selection, manage saved images and troubleshoot the keyboard shortcut.",
+    description: "Learn the Mac picker, find keyboard shortcuts, search for emoji, browse GIFs and stickers with KLIPY and manage saved images.",
     content: renderMarkdown("Help.md")
   },
   {
     id: "privacy", label: "privacy", title: "Privacy policy",
-    description: "How the website measures visits and how Moji Moji handles searches, selected text, optional AI requests, crash reports and usage statistics.",
+    description: "How the website measures visits and how Moji Moji handles searches, selected text, KLIPY, optional AI requests, crash reports and usage statistics.",
     content: `<section class="website-privacy">
       <h2>This website</h2>
       <p>We use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to measure visits, page views, referring sites and load times without analytics cookies. This measurement is limited to the website.</p>
@@ -51,12 +52,12 @@ export const documents = [
   },
   {
     id: "terms", label: "terms", title: "Terms of use",
-    description: "Terms of use for Moji Moji for Mac, including the open-source license, third-party content, optional services and provider costs.",
+    description: "Terms of use for Moji Moji for Mac, including the open-source license, GIFs and stickers from KLIPY, optional AI services and provider costs.",
     content: renderMarkdown("TermsOfUse.md")
   },
   {
     id: "licenses", label: "notices", title: "Licenses",
-    description: "The Apache License 2.0 for Moji Moji and license notices for the emoji dictionary, its data sources, Sentry, Sparkle and GitHub Octicons.",
+    description: "Moji Moji’s Apache 2.0 license, notices for the emoji dictionary, Sentry, Sparkle and GitHub Octicons, and credits for the website’s GIFs and stickers.",
     content: renderLicenses()
   }
 ].map(doc => ({ ...doc, path: doc.id + "/" }))

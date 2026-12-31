@@ -6,6 +6,18 @@ import UniformTypeIdentifiers
 enum TextPasteController {
   static let session = Session()
 
+  enum PendingCopy {
+    case local(EmojiSelection, PickerUsage.Choice?)
+    case online(Payload, PickerUsage.Choice?)
+
+    func isAvailable(settings: AppSettings, library: EmojiUsageStore) -> Bool {
+      switch self {
+      case .local(let selection, _): library.containsOriginal(selection)
+      case .online: settings.onlineMediaAccess == .allowed
+      }
+    }
+  }
+
   static func pasteKey(in source: TISInputSource) -> CGKeyCode? {
     guard let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
     else { return nil }
@@ -71,6 +83,10 @@ enum TextPasteController {
 
     private init(png: Data) {
       contents = .image(png, type: UTType.png.identifier)
+    }
+
+    init(media: KlipyMedia) {
+      contents = .image(media.data, type: media.typeIdentifier)
     }
 
     @MainActor static func prepare(unsaved glyph: NSAdaptiveImageGlyph) async -> Self? {

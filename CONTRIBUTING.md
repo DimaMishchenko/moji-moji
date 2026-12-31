@@ -56,6 +56,9 @@ approve that run. Review translations, editorial coverage, licenses and checks b
 For an isolated Debug launch, pass `--verification-directory` with a fresh path from
 `mktemp -d /tmp/moji-moji-XXXXXX`. Invalid verification paths stop the Debug launch.
 Use `--verification-query green` for a synthetic search or `--verification-open-settings`.
+Use `--verification-open-shortcuts` to check the shortcut list. Use General → Onboarding → Replay to repeat setup and the guided picker practice.
+For the [optional KLIPY integration](app/Documentation/Releases.md#optional-gifs-and-online-stickers),
+use your own test key in the Debug launch environment. Automated tests use fixtures.
 Repeat with `--verification-no-native` to check the CharacterPicker fallback.
 Isolated launches skip login setup and shortcut registration by default. Pass `--verification-shortcut`
 to test insertion with the real shortcut. The clipboard and system permissions remain shared.

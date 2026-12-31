@@ -3,7 +3,6 @@ import SwiftUI
 
 struct OnboardingView: View {
   static let size = CGSize(width: 688, height: 548)
-  static let practiceHeaderHeight: CGFloat = 48
   let controller: OnboardingController
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -33,7 +32,7 @@ struct OnboardingView: View {
       )
       .id(AppLanguage.shared.locale)
       .overlay(alignment: .topTrailing) {
-        Menu {
+        KeyboardMenu {
           LanguagePicker(settings: settings).pickerStyle(.inline)
         } label: {
           Label("Language", systemImage: "globe")
@@ -69,34 +68,31 @@ struct OnboardingView: View {
         onBack: { settings.onboarding.step = settings.onlineProviders.isEmpty ? .cloud : .mac },
         onContinue: controller.startPractice)
     case .practice:
-      if controller.isPracticePickerOpen {
-        VStack(spacing: 0) {
-          Text("Choose any emoji to finish setup.")
-            .font(.system(size: 18, weight: .bold, design: .rounded))
-            .accessibilityAddTraits(.isHeader)
-          Text("Click one or press ↩ Return.")
-            .font(.system(size: 14))
-            .foregroundStyle(.secondary)
+      ZStack {
+        if controller.isPracticePickerOpen {
+          OnboardingPickerView(controller: controller)
+            .zIndex(1)
+            .transition(
+              reduceMotion
+                ? .identity
+                : .asymmetric(
+                  insertion: .opacity.combined(with: .scale(scale: 0.86))
+                    .combined(with: .offset(y: 18))
+                    .animation(.spring(duration: 0.44, bounce: 0.14).delay(0.06)),
+                  removal: .opacity.combined(with: .scale(scale: 0.94))))
+        } else {
+          OnboardingShortcutView(controller: controller)
+            .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.94)))
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .padding(.horizontal, 82)
-        .frame(height: Self.practiceHeaderHeight)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .allowsHitTesting(false)
-        .transition(.identity)
-      } else {
-        OnboardingShortcutView(controller: controller)
       }
+      .animation(
+        reduceMotion ? nil : .easeInOut(duration: 0.18),
+        value: controller.isPracticePickerOpen)
     case .finished:
       if let selection = controller.practiceSelection {
-        let face =
-          selection.isKaomoji ? controller.searchStore.kaomoji?.item(for: selection.value) : nil
         OnboardingCompletionView(
-          selection: selection, selectionLabel: face?.accessibilityLabel ?? selection.value,
-          shortcut: settings.openShortcut,
-          showsSelectionTip: settings.prefillSelectedText, departing: controller.motion != nil,
-          onDone: controller.done)
+          selection: selection, shortcut: settings.openShortcut,
+          departing: controller.motion != nil, onDone: controller.done)
       }
     }
   }
@@ -164,6 +160,7 @@ struct OnboardingPermissionView: View {
           .keyboardShortcut(.defaultAction)
           Button(PermissionExplanation.title) { details = true }
             .buttonStyle(.link)
+            .keyboardActivatable { details = true }
         }
       }
     }
@@ -235,6 +232,7 @@ private struct OnboardingMacView: View {
             if login.needsApproval || login.errorMessage != nil {
               Button("Review") { detail = .login }
                 .buttonStyle(.link)
+                .keyboardActivatable { detail = .login }
             } else {
               Toggle(
                 "Launch at login",
@@ -242,6 +240,7 @@ private struct OnboardingMacView: View {
               )
               .labelsHidden()
               .toggleStyle(.switch)
+              .keyboardActivatable { login.setSetupSelection(!login.setupSelection) }
             }
           }
         }
@@ -291,6 +290,7 @@ private struct OnboardingMacView: View {
         .contentShape(.rect)
     }
     .buttonStyle(.link)
+    .keyboardActivatable { detail = destination }
     .accessibilityLabel(label)
     .help(label)
   }
@@ -345,7 +345,10 @@ private struct OnboardingMacView: View {
           login.errorMessage ?? localized("Allow launch at login."),
           subtitle: localized("You can keep using the picker either way."))
         HStack(spacing: .ds.spacing.sm) {
-          Button("Later") { detail = nil }.buttonStyle(OnboardingSecondaryButtonStyle())
+          Button("Later") { detail = nil }
+            .buttonStyle(OnboardingSecondaryButtonStyle())
+            .keyboardShortcut(.cancelAction)
+            .keyboardActivatable { detail = nil }
           if login.needsApproval || login.canRegister {
             Button(login.needsApproval ? localized("Open Login Items") : localized("Try again")) {
               if login.needsApproval {

@@ -20,10 +20,12 @@ struct BrowserView: View {
   let footer: PickerFooter
   let showsSymbols: Bool
   let onToggleSymbols: () -> Void
-  @Binding var variantRequestID: String?
+  @Binding var categoryRequestID: String?
+  @Binding var cellRequest: PickerCellRequest?
 
   private let catalog = EmojiBrowserCatalog.shared
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.pickerGuide) private var guide
   @Environment(\.colorScheme) private var colorScheme
   @State private var visibleSectionIDs: [String] = []
   @State private var activeCategoryID: String?
@@ -63,16 +65,33 @@ struct BrowserView: View {
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        VStack(spacing: 0) {
-          footer
-          categoryBar
-            .padding(.horizontal, showsSymbols ? 12 : 5)
-            .frame(width: contentWidth, height: EmojiPickerMetrics.categoryBarHeight)
+        if guide?.isPracticing != true {
+          VStack(spacing: 0) {
+            footer
+            categoryBar
+              .padding(.horizontal, showsSymbols ? 12 : 5)
+              .frame(width: contentWidth, height: EmojiPickerMetrics.categoryBarHeight)
+          }
+          .background(.ultraThinMaterial)
+          .disabled(guide != nil)
         }
-        .background(.ultraThinMaterial)
       }
       .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.01) {
         visibleSectionIDs = $0
+      }
+      .onChange(of: categoryRequestID) { _, requested in
+        guard let requested else { return }
+        categoryRequestID = nil
+        if let category = content.categories.first(where: { $0.id == requested }) {
+          selectCategory(category)
+        }
+      }
+      .onChange(of: cellRequest) { _, request in
+        guard manuallyScrolled, let request,
+          let row = content.navigationLayout.rowID(containing: request.itemID)
+        else { return }
+        manuallyScrolled = false
+        proxy.scrollTo(row)
       }
       .onChange(of: searchQuery) {
         manuallyScrolled = false
@@ -84,6 +103,17 @@ struct BrowserView: View {
         guard let target else { return }
         if target.row.section == activeCategoryID, target.row.index == 0 { return }
         activeCategoryID = nil
+        let rows = content.navigationLayout.rows
+        if target.item == rows.last?.items.last?.id, target.row != rows.first?.id {
+          manuallyScrolled = false
+          scrollPosition.scrollTo(id: target.row.section, anchor: .bottom)
+          return
+        }
+        if target.item == rows.first?.items.first?.id {
+          manuallyScrolled = false
+          scrollPosition.scrollTo(edge: .top)
+          return
+        }
         if previous?.item == target.item {
           if !manuallyScrolled { proxy.scrollTo(target.row) }
           return
@@ -102,6 +132,7 @@ struct BrowserView: View {
       titleVisibility: .visible, presenting: pendingDeletion
     ) { item in
       Button(localized("Delete Item"), role: .destructive) { usageStore.deleteImported(item) }
+        .keyboardShortcut(.confirmDeletion)
       Button(localized("Cancel"), role: .cancel) {}
     } message: { _ in
       Text(
@@ -179,12 +210,13 @@ struct BrowserView: View {
           ForEach(rows) { row in
             let pickerRow = MojiMojiRow(
               layout: row, horizontalInset: horizontalContentInset,
-              selectedItemID: selectedItemID, usageStore: usageStore,
+              selectedItemID: selectedItemID, followsSelection: followsSelection,
+              usageStore: guide == nil ? usageStore : nil,
               onSelect: { selection in
                 onSelectEmoji(selection, content.source(for: selection, in: section))
               },
               onCopy: copyAction(in: section), onRequestDeletion: { pendingDeletion = $0 },
-              variantRequestID: $variantRequestID
+              cellRequest: $cellRequest
             )
             .frame(width: contentWidth, height: row.height)
             .id(row.id)
@@ -197,6 +229,7 @@ struct BrowserView: View {
             }
           }
         }
+        .frame(height: CGFloat(rows.count) * (first.height + first.spacing) - first.spacing)
         .padding(.horizontal, -horizontalContentInset)
         .padding(.vertical, -first.selectionOverhang)
       }
@@ -207,14 +240,6 @@ struct BrowserView: View {
     guard let onCopySelection else { return nil }
     return { selection, format in
       onCopySelection(selection, format, content.source(for: selection, in: section))
-    }
-  }
-
-  @ViewBuilder private func categoryArtwork(_ symbol: String) -> some View {
-    if let image = NativeCategoryArtwork.images[symbol] {
-      Image(nsImage: image).renderingMode(.template)
-    } else {
-      Image(systemName: symbol).font(.system(size: EmojiPickerMetrics.categorySymbolSize))
     }
   }
 
@@ -253,7 +278,7 @@ struct BrowserView: View {
             } else if let image = catalog.categoryImages[section.id] {
               Image(nsImage: image).renderingMode(.template)
             } else {
-              categoryArtwork(section.symbolName)
+              NativeCategoryArtwork.icon(section.symbolName)
             }
           }
           .foregroundStyle(Color.ds.textPrimary)
@@ -272,7 +297,8 @@ struct BrowserView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .help(section.title)
+        .help(categoryHelp(section))
+
       }
       if !showsSymbols && !catalog.symbolSections.isEmpty {
         pageButton(forward: true)
@@ -281,9 +307,18 @@ struct BrowserView: View {
     }
   }
 
+  private func categoryHelp(_ section: MojiMojiContent.Category) -> String {
+    switch section.id {
+    case "imported": PickerDestination.yourStickers.help
+    case "genmoji": PickerDestination.savedGenmoji.help
+    case "kaomoji": PickerDestination.kaomoji.help
+    default: section.title + "  ⌘[  ⌘]"
+    }
+  }
+
   private func pageButton(forward: Bool) -> some View {
     Button(action: onToggleSymbols) {
-      categoryArtwork(forward ? "chevron.forward" : "chevron.backward")
+      NativeCategoryArtwork.icon(forward ? "chevron.forward" : "chevron.backward")
         .foregroundStyle(Color.ds.textPrimary)
         .frame(
           width: forward ? EmojiPickerMetrics.categoryChevronWidth : 22.5,
@@ -293,7 +328,11 @@ struct BrowserView: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(localized(forward ? "Forward" : "Back"))
-    .help(localized(forward ? .emojiCategorySymbols : "Emoji"))
+    .help(
+      forward
+        ? PickerDestination.symbols.help
+        : localized("Emoji") + "  " + PickerDestination.symbols.shortcut
+    )
   }
 }
 
@@ -341,8 +380,16 @@ private struct SearchSkeleton: View {
   }
 }
 
-private enum NativeCategoryArtwork {
-  static let images: [String: NSImage] = {
+enum NativeCategoryArtwork {
+  @ViewBuilder static func icon(_ symbol: String) -> some View {
+    if let image = images[symbol] {
+      Image(nsImage: image).renderingMode(.template)
+    } else {
+      Image(systemName: symbol).font(.system(size: EmojiPickerMetrics.categorySymbolSize))
+    }
+  }
+
+  private static let images: [String: NSImage] = {
     guard NativePickerSupport.enabled else { return [:] }
     let symbols = [
       ("clock", "clock", "Recents"),

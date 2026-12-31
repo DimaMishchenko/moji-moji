@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 final class EmojiVariantAnchor: NSView, NSPopoverDelegate {
   var identity = ""
@@ -16,6 +17,11 @@ final class EmojiVariantAnchor: NSView, NSPopoverDelegate {
   private var pressLocation = NSPoint.zero
   private var tracksRelease = false
   private lazy var nativeMenu = NativeSkinToneMenu()
+
+  static func handlesKeyboard(in window: NSWindow) -> Bool {
+    guard let activeAnchor, activeAnchor.window === window else { return false }
+    return activeAnchor.popover != nil || activeAnchor.nativeMenu.isPresenting
+  }
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -72,7 +78,7 @@ final class EmojiVariantAnchor: NSView, NSPopoverDelegate {
     holdTimer?.invalidate()
     holdTimer = nil
     installSessionMonitors()
-    if variants.count == 6 {
+    if tracking, variants.count == 6 {
       let token = sessionID
       let presentationIdentity = identity
       let select = onSelect
@@ -118,7 +124,7 @@ final class EmojiVariantAnchor: NSView, NSPopoverDelegate {
     let anchor = NSRect(x: bounds.midX, y: bounds.maxY, width: 0, height: 0)
     popover.show(relativeTo: anchor, of: self, preferredEdge: .minY)
     if !tracking {
-      choices.window?.makeFirstResponder(choices.buttons.first)
+      choices.focus(variants.firstIndex(of: selection) ?? 0)
     }
   }
 
@@ -160,12 +166,18 @@ final class EmojiVariantAnchor: NSView, NSPopoverDelegate {
           self.cancel()
           return event
         }
-        if event.keyCode == 53 {
+        if Int(event.keyCode) == kVK_Escape {
           self.cancel()
           return nil
         }
-        if event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
-          self.choices?.handleKey(event.keyCode) == true
+        if event.isARepeat,
+          [kVK_Space, kVK_Return, kVK_ANSI_KeypadEnter].contains(Int(event.keyCode))
+        {
+          return nil
+        }
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if modifiers.isEmpty || (Int(event.keyCode) == kVK_Tab && modifiers == .shift),
+          self.choices?.handleKey(Int(event.keyCode), backward: modifiers == .shift) == true
         {
           return nil
         }
@@ -317,7 +329,10 @@ final class EmojiVariantChoices: NSView {
   }
 
   func highlight(at screenPoint: NSPoint) {
-    let hovered = index(at: screenPoint)
+    highlight(index(at: screenPoint) ?? selectedIndex)
+  }
+
+  private func highlight(_ hovered: Int?) {
     for (index, button) in buttons.enumerated() {
       button.layer?.backgroundColor =
         index == hovered
@@ -325,30 +340,33 @@ final class EmojiVariantChoices: NSView {
     }
   }
 
+  func focus(_ index: Int) {
+    guard buttons.indices.contains(index) else { return }
+    selectedIndex = index
+    highlight(index)
+    buttons[index].scrollToVisible(buttons[index].bounds)
+    window?.makeFirstResponder(buttons[index])
+  }
+
   @discardableResult
-  func handleKey(_ keyCode: UInt16) -> Bool {
+  func handleKey(_ keyCode: Int, backward: Bool) -> Bool {
     guard !buttons.isEmpty else { return false }
-    let focused = buttons.firstIndex { $0 === window?.firstResponder }
-    let current = focused ?? selectedIndex ?? 0
-    let next: Int
+    let current = selectedIndex ?? 0
+    let direction: MojiMojiNavigationDirection
     switch keyCode {
-    case 123: next = max(current / 6 * 6, current - 1)
-    case 124: next = min(buttons.count - 1, current / 6 * 6 + 5, current + 1)
-    case 125: next = min(buttons.count - 1, current + 6)
-    case 126: next = max(0, current - 6)
-    case 36, 49:
+    case kVK_LeftArrow: direction = .left
+    case kVK_RightArrow: direction = .right
+    case kVK_DownArrow: direction = .down
+    case kVK_UpArrow: direction = .up
+    case kVK_Tab:
+      focus((current + (backward ? buttons.count - 1 : 1)) % buttons.count)
+      return true
+    case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Space:
       onSelect?(current)
       return true
     default: return false
     }
-    selectedIndex = next
-    for (index, button) in buttons.enumerated() {
-      button.layer?.backgroundColor =
-        index == next
-        ? NSColor.selectedContentBackgroundColor.withAlphaComponent(0.25).cgColor : nil
-    }
-    buttons[next].scrollToVisible(buttons[next].bounds)
-    window?.makeFirstResponder(buttons[next])
+    focus(direction.adjacentIndex(to: current, count: buttons.count, columns: 6) ?? current)
     return true
   }
 

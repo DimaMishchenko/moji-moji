@@ -26,6 +26,7 @@ nonisolated enum EmojiOnlineHTTP {
 
   static func withResponse<Value: Sendable>(
     _ request: URLRequest, configuration: URLSessionConfiguration,
+    byteLimit: Int = maximumResponseBytes,
     consume: (URLSession.AsyncBytes, HTTPURLResponse) async throws -> Value
   ) async throws -> Value {
     configuration.timeoutIntervalForRequest = request.timeoutInterval
@@ -43,7 +44,7 @@ nonisolated enum EmojiOnlineHTTP {
       guard let response = response as? HTTPURLResponse else {
         throw EmojiOnlineSearchError.malformedResponse
       }
-      try checkSize(0, response)
+      try checkSize(0, response, byteLimit: byteLimit)
       let value = try await consume(bytes, response)
       try Task.checkCancellation()
       return value
@@ -52,17 +53,20 @@ nonisolated enum EmojiOnlineHTTP {
     }
   }
 
-  static func checkSize(_ count: Int, _ response: HTTPURLResponse) throws {
-    guard count <= maximumResponseBytes,
-      response.expectedContentLength <= Int64(maximumResponseBytes)
+  static func checkSize(
+    _ count: Int, _ response: HTTPURLResponse, byteLimit: Int = maximumResponseBytes
+  ) throws {
+    guard count <= byteLimit, response.expectedContentLength <= Int64(byteLimit)
     else { throw EmojiOnlineSearchError.responseTooLarge }
   }
 
-  static func read(_ bytes: URLSession.AsyncBytes) async throws -> Data {
+  static func read(
+    _ bytes: URLSession.AsyncBytes, byteLimit: Int = maximumResponseBytes
+  ) async throws -> Data {
     var data = Data()
     for try await byte in bytes {
       try Task.checkCancellation()
-      guard data.count < maximumResponseBytes else { throw EmojiOnlineSearchError.responseTooLarge }
+      guard data.count < byteLimit else { throw EmojiOnlineSearchError.responseTooLarge }
       data.append(byte)
     }
     return data

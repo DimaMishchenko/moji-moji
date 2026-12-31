@@ -7,6 +7,68 @@ import Testing
 
 @MainActor
 @Suite struct StickerLibraryModelTests {
+  @Test func keyboardRangeExpandsAndShrinksAroundItsAnchor() {
+    let ids = ["a", "b", "c", "d", "e", "f"]
+    var selection = StickerLibrarySelection()
+    selection.select("c")
+    selection.move(by: 3, in: ids, movement: .extend)
+    #expect(selection.ids == ["c", "d", "e", "f"])
+    #expect(selection.focused == "f")
+    selection.move(by: -1, in: ids, movement: .extend)
+    #expect(selection.ids == ["c", "d", "e"])
+    selection.move(by: -3, in: ids, movement: .extend)
+    #expect(selection.ids == ["b", "c"])
+    selection.move(by: -3, in: ids, movement: .select)
+    #expect(selection.focused == "a")
+    #expect(selection.ids == ["a"])
+    selection.move(by: 1, in: ids, movement: .extend)
+    #expect(selection.ids == ["a", "b"])
+  }
+
+  @Test func separateItemsCanBeSelectedWithoutSelectingTheirNeighbors() {
+    let ids = ["a", "b", "c", "d", "e"]
+    var selection = StickerLibrarySelection()
+    selection.enter(ids)
+    selection.move(by: 2, in: ids, movement: .focus)
+    #expect(selection.focused == "c")
+    #expect(selection.ids == ["a"])
+    selection.select("c", toggling: true)
+    selection.move(by: 2, in: ids, movement: .focus)
+    selection.select("e", toggling: true)
+    #expect(selection.ids == ["a", "c", "e"])
+    selection.move(by: -2, in: ids, movement: .focus)
+    selection.select("c", toggling: true)
+    #expect(selection.ids == ["a", "e"])
+    selection.move(by: 1, in: ids, movement: .extend)
+    #expect(selection.ids == ["c", "d"])
+  }
+
+  @Test func selectionTracksVisibleItemsThroughSearchAndDeletion() {
+    let ids = ["a", "b", "c", "d"]
+    var selection = StickerLibrarySelection()
+    selection.enter(ids)
+    #expect(selection.ids == ["a"])
+    selection.selectAll(ids)
+    selection.update(from: ids, to: ["b", "d"], focusedInGrid: false)
+    #expect(selection.ids == ["b", "d"])
+    #expect(selection.focused == "b")
+    selection.select("b", toggling: true)
+    selection.enter(["b", "d"])
+    #expect(selection.focused == "d")
+    #expect(selection.ids == ["d"])
+    selection.update(from: ["b", "d"], to: ["b"], focusedInGrid: true)
+    #expect(selection.ids == ["b"])
+    selection.update(from: ["b"], to: [], focusedInGrid: true)
+    #expect(selection.ids.isEmpty)
+    #expect(selection.focused == nil)
+    selection.update(from: [], to: ids, focusedInGrid: false)
+    #expect(selection.ids.isEmpty)
+    selection.enter(ids)
+    selection.select("b")
+    selection.update(from: ids, to: ["a", "c", "d"], focusedInGrid: true)
+    #expect(selection.ids == ["c"])
+  }
+
   @Test func librarySearchSharesPickerBoundsWithoutSplittingEmoji() throws {
     let context = try StickerContext()
     defer { context.cleanUp() }
@@ -147,7 +209,8 @@ import Testing
     #expect(genmoji.items.count == 1)
     #expect(store.isGenmoji(item))
     #expect(genmoji.errorMessage?.contains("1 failed") == true)
-    #expect(genmoji.errorMessage?.contains("Add it in Stickers") == true)
+    let settingsPage = MojiMojiSettingsView.Page.stickers.title
+    #expect(genmoji.errorMessage?.contains("Add it in \(settingsPage)") == true)
     let stickers = StickerLibraryModel(
       store: store, copy: { _ in false },
       readClipboard: { .init(contents: [.adaptiveGlyph(glyph)], failures: []) })
@@ -176,7 +239,8 @@ import Testing
     #expect(model.items.isEmpty)
     #expect(model.errorMessage?.contains("copy an original Genmoji") == true)
     await model.importFiles([context.root.appendingPathComponent("Image.png")])
-    #expect(model.errorMessage?.contains("Import images in Stickers") == true)
+    let settingsPage = MojiMojiSettingsView.Page.stickers.title
+    #expect(model.errorMessage?.contains("Import images in \(settingsPage)") == true)
     #expect(model.items.isEmpty)
   }
 

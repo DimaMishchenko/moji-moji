@@ -10,7 +10,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   let shortcut: SystemShortcutMonitor
   let searchStore: EmojiSearchStore
   let services: EmojiSearchServices
-  private let usageStore: EmojiUsageStore
+  let usageStore: EmojiUsageStore
 
   private(set) var access = AccessibilityPermission.Status.notGranted
   private(set) var isWindowVisible = false
@@ -21,7 +21,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   @ObservationIgnored private var hasWelcomed = false
   @ObservationIgnored private var window: DockWindow?
   @ObservationIgnored private var guide: OnboardingAccessGuide?
-  private var practicePanel: NSPanel?
+  private(set) var isPracticePickerOpen = false
   @ObservationIgnored private var observation: Task<Void, Never>?
 
   init(
@@ -41,7 +41,6 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   }
 
   var isKey: Bool { window?.isKeyWindow == true }
-  var isPracticePickerOpen: Bool { practicePanel != nil }
   var isSettingUp: Bool { !settings.onboarding.isFinished || practiceSelection != nil }
 
   func resumeIfNeeded() {
@@ -145,8 +144,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     observation?.cancel()
     observation = nil
     dismissGuide()
-    practicePanel?.close()
-    practicePanel = nil
+    closePracticePicker()
     closing.delegate = nil
     closing.contentView = nil
     window = nil
@@ -224,7 +222,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     } else {
       requestedAccess = true
       stopMotion()
-      practicePanel?.close()
+      closePracticePicker()
       practiceSelection = nil
       guide?.setLimited(current == .limited)
     }
@@ -239,9 +237,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
   func handleSetupShortcut() {
     guard practiceSelection == nil else { return }
-    if let practicePanel { practicePanel.close(); return }
     guard settings.onboarding.step == .practice, isKey else { show(); return }
-    if !requireAccess() { shortcutPresses += 1 }
+    if !isPracticePickerOpen, !requireAccess() { shortcutPresses += 1 }
   }
 
   func continueAfterMac() {
@@ -271,41 +268,21 @@ final class OnboardingController: NSObject, NSWindowDelegate {
   }
 
   func openPracticePicker() {
-    guard settings.onboarding.step == .practice, let window, window.isKeyWindow,
-      practicePanel == nil, !requireAccess()
-    else { return }
-    let size = CGSize(
-      width: EmojiPickerMetrics.contentWidth, height: EmojiPickerMetrics.expandedHeight)
-    let panel = MojiMojiPanel(
-      contentSize: size,
-      onClose: { [weak self] _ in
-        self?.practicePanel = nil
-      }
-    ) { [weak self] close in
-      if let self {
-        MojiMojiView(
-          contentWidth: size.width, settings: settings, searchStore: searchStore,
-          usageStore: usageStore,
-          onSelectEmoji: { selection, _ in self.finishPractice(selection) },
-          onCreateGenmoji: { _ in },
-          onClose: close, allowsRichContent: false, defaultSkinTone: settings.defaultSkinTone,
-          searchModels: [], onOpenSettings: nil
-        )
-        .modifier(PracticePickerGuidance())
-      }
-    }
-    practicePanel = panel
-    panel.show(
-      appKitAnchor: CGRect(
-        x: window.frame.midX, y: window.frame.maxY - OnboardingView.practiceHeaderHeight,
-        width: 1, height: 1))
+    guard settings.onboarding.step == .practice, isKey, !requireAccess() else { return }
+    isPracticePickerOpen = true
   }
 
-  private func finishPractice(_ selection: EmojiSelection) {
-    guard practicePanel != nil, selection.asset == nil, !requireAccess() else { return }
+  func closePracticePicker() {
+    isPracticePickerOpen = false
+  }
+
+  func finishPractice(_ selection: EmojiSelection) {
+    guard isPracticePickerOpen, selection.asset == nil, !selection.isSymbol, !selection.isKaomoji,
+      !requireAccess()
+    else { return }
     practiceSelection = selection
     settings.onboarding.finish()
-    practicePanel?.close()
+    closePracticePicker()
     bringForward()
   }
 }

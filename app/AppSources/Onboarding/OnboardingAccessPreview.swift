@@ -47,6 +47,7 @@ struct OnboardingAccessPreview: View {
           .contentShape(.circle)
       }
       .buttonStyle(.plain)
+      .keyboardActivatable { playbackChoice = !playing }
       .accessibilityLabel(playing ? localized("Pause preview") : localized("Play preview"))
       .help(localized(playing ? "Pause preview" : "Play preview"))
       .padding(.ds.spacing.xs)

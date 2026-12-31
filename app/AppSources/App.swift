@@ -41,7 +41,7 @@ nonisolated enum AppIdentity {
 struct App: SwiftUI.App {
   @NSApplicationDelegateAdaptor(AppLifecycle.self) private var lifecycle
   @State private var needsClipboardRecovery = false
-  @State private var pendingCopy: (selection: EmojiSelection, usage: PickerUsage.Choice?)?
+  @State private var pendingCopy: TextPasteController.PendingCopy?
   private let deliveryNotice = DeliveryNotice()
   @State private var settings: AppSettings
   @State private var onboarding: OnboardingController?
@@ -71,7 +71,7 @@ struct App: SwiftUI.App {
     private var verificationShortcut = false
 
     private enum VerificationLaunch {
-      case settings
+      case settings(MojiMojiSettingsView.Page)
       case picker(String)
     }
   #endif
@@ -140,8 +140,10 @@ struct App: SwiftUI.App {
           default: break
           }
         }
-        if arguments.contains("--verification-open-settings") {
-          verificationLaunch = .settings
+        if arguments.contains("--verification-open-shortcuts") {
+          verificationLaunch = .settings(.shortcuts)
+        } else if arguments.contains("--verification-open-settings") {
+          verificationLaunch = .settings(.general)
         } else if let queryIndex = arguments.firstIndex(of: "--verification-query"),
           queryIndex + 1 < arguments.count
         {
@@ -185,18 +187,22 @@ struct App: SwiftUI.App {
           }
         }
       }
-      if let pendingCopy {
+      if canCopyLastSelection {
         Button(localized("Copy Last Selection")) {
           deliveryNotice.prepareForMenu()
-          copy(pendingCopy.selection, usage: pendingCopy.usage)
-          self.pendingCopy = nil
+          copyLastSelection()
         }
-        Button(localized("Discard Last Selection")) { self.pendingCopy = nil }
+        Button(localized("Discard Last Selection")) {
+          deliveryNotice.dismiss()
+          pendingCopy = nil
+        }
       }
       if let error = settings.registrationError { Text(error.message) }
       Divider()
       if onboarding?.isSettingUp != true {
         Button(localized("Settings…")) { openSettings() }.keyboardShortcut(",")
+        Button(localized("Keyboard Shortcuts")) { openSettings(page: .shortcuts) }
+          .keyboardShortcut("/")
       }
       Button(AppDocument.help.title, action: openHelp)
       if let updater {
@@ -246,9 +252,9 @@ struct App: SwiftUI.App {
           if !didOpenVerificationWindow, let verificationLaunch {
             didOpenVerificationWindow = true
             switch verificationLaunch {
-            case .settings:
+            case .settings(let page):
               if settings.onboarding.isFinished { prepareOnboarding() }
-              openSettings()
+              openSettings(page: page)
             case .picker(let query): openMojiMoji(queryOverride: query)
             }
           }
@@ -272,8 +278,11 @@ struct App: SwiftUI.App {
       ) { _ in
         applyLanguage()
       }
-      .onChange(of: pendingCopy.map { usageStore.containsOriginal($0.selection) }) { _, exists in
-        if exists == false { pendingCopy = nil }
+      .onChange(of: canCopyLastSelection) { _, available in
+        if !available, pendingCopy != nil {
+          deliveryNotice.dismiss()
+          pendingCopy = nil
+        }
       }
     }
     .menuBarExtraStyle(.menu)
@@ -283,6 +292,14 @@ struct App: SwiftUI.App {
       }
       CommandGroup(after: .appInfo) {
         if let updater { updateButton(updater) }
+      }
+      CommandGroup(replacing: .appSettings) {
+        if onboarding?.isSettingUp != true {
+          Button(localized("Settings…")) { openSettings(page: .general) }
+            .keyboardShortcut(",")
+          Button(localized("Keyboard Shortcuts")) { openSettings(page: .shortcuts) }
+            .keyboardShortcut("/")
+        }
       }
       CommandGroup(replacing: .help) {
         Button(AppDocument.help.title, action: openHelp)
@@ -375,10 +392,32 @@ struct App: SwiftUI.App {
     let prefilled = !initialQuery.isEmpty
     let searchModels = searchServices.models(settings: settings, prefilled: prefilled)
     let usage = queryOverride == nil ? diagnostics.usage.map { PickerUsage(statistics: $0) } : nil
+    let onlineMedia = (captured?.allowsRichContent == false ? nil : KlipyClient.configured)
+      .map {
+        client in
+        OnlineMediaSearch(client: client, settings: settings) { media, write, action in
+          guard sessionID == request, let picker = self.panel else { return }
+          let payload = TextPasteController.Payload(media: media)
+          let choice = usage?.chooseOnlineMedia()
+          switch action {
+          case .paste:
+            picker.close()
+            deliverMedia(payload, to: captured, request: write, usage: choice)
+          case .copy:
+            deliveryNotice.prepare(.beside(picker.pickerFrame), recipient: recipient)
+            if !copyToClipboard(
+              payload, request: write, usage: choice, isCurrent: { sessionID == request })
+            {
+              showCopyFailure(for: write)
+            }
+          }
+        }
+      }
     let panel = MojiMojiPanel(
       contentSize: size,
       onClose: { frame in
         PickerPerformance.mark("Closed")
+        onlineMedia?.close()
         for model in searchModels { model.invalidate() }
         guard sessionID == request else { return }
         deliveryNotice.prepare(.inPicker(frame, anchor: appKitAnchor), recipient: recipient)
@@ -417,6 +456,7 @@ struct App: SwiftUI.App {
           copy(selection, as: format, usage: choice)
         },
         searchModels: searchModels,
+        onlineMedia: onlineMedia,
         onOpenSettings: { page, destination in
           guard request == sessionID else { return }
           openSettings(page: page, destination: destination)
@@ -553,7 +593,7 @@ struct App: SwiftUI.App {
       let recipient =
         canInsert ? destination?.activatedForDelivery(afterGenmoji: afterGenmoji) : nil
       if recipient != nil { PickerPerformance.mark("RecipientActivated") }
-      var deadline = ContinuousClock.now.advanced(by: .milliseconds(20))
+      let deadline = ContinuousClock.now.advanced(by: .milliseconds(20))
       guard let (delivery, payload) = await prepareDelivery(selection, request: write) else {
         showUnavailableOriginal(selection, session: request, write: write)
         return
@@ -563,27 +603,14 @@ struct App: SwiftUI.App {
         offerCopy(selection, usage: usage, reason: localized("Can’t insert here"))
         return
       }
-      if let recipient {
-        for _ in 0..<25 {
-          do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
-          guard sessionID == request, session.isPending(write), usageStore.contains(delivery),
-            hasDeliveryAccess(to: destination)
-          else {
-            return
-          }
-          let result = session.paste(
-            payload, to: recipient, request: write, focusRestored: true,
-            isCurrent: { sessionID == request && usageStore.contains(delivery) })
-          if result == .dispatched {
-            usageStore.record(delivery)
-            usage?.pasted()
-            return
-          }
-          guard result == .awaitingFocus, session.isPending(write),
-            sessionID == request, recipient.restoreFocus()
-          else { break }
-          deadline = .now.advanced(by: .milliseconds(20))
-        }
+      if let recipient,
+        await paste(
+          payload, to: recipient, request: write, firstAttempt: deadline,
+          isCurrent: { sessionID == request && usageStore.contains(delivery) })
+      {
+        usageStore.record(delivery)
+        usage?.pasted()
+        return
       }
       guard sessionID == request, session.isUninterrupted(write), usageStore.contains(delivery),
         hasDeliveryAccess(to: destination)
@@ -593,6 +620,84 @@ struct App: SwiftUI.App {
         selection, usage: usage,
         reason: session.couldNotPreserveClipboard
           ? localized("Couldn’t back up the clipboard") : localized("Couldn’t insert item"))
+    }
+  }
+
+  private func paste(
+    _ payload: TextPasteController.Payload, to recipient: InsertionDestination,
+    request: TextPasteController.Session.Request, firstAttempt: ContinuousClock.Instant,
+    isCurrent: () -> Bool
+  ) async -> Bool {
+    let session = TextPasteController.session
+    var deadline = firstAttempt
+    for _ in 0..<25 {
+      do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return false }
+      guard isCurrent(), session.isPending(request), hasDeliveryAccess(to: recipient) else {
+        return false
+      }
+      let result = session.paste(
+        payload, to: recipient, request: request, focusRestored: true, isCurrent: isCurrent)
+      if result == .dispatched { return true }
+      guard result == .awaitingFocus, session.isPending(request), isCurrent(),
+        recipient.restoreFocus()
+      else { break }
+      deadline = .now.advanced(by: .milliseconds(20))
+    }
+    return false
+  }
+
+  private func deliverMedia(
+    _ payload: TextPasteController.Payload, to destination: InsertionDestination?,
+    request write: TextPasteController.Session.Request, usage: PickerUsage.Choice?
+  ) {
+    let origin = sessionID
+    let session = TextPasteController.session
+    let current = { sessionID == origin && settings.onlineMediaAccess == .allowed }
+    guard session.isPending(write), current(), hasDeliveryAccess(to: destination) else { return }
+    let canInsert =
+      destination?.initialSelectedRange != nil && destination?.allowsRichContent == true
+    let recipient = canInsert ? destination?.activatedForDelivery(afterGenmoji: false) : nil
+    let deadline = ContinuousClock.now.advanced(by: .milliseconds(20))
+    Task {
+      if let recipient,
+        await paste(
+          payload, to: recipient, request: write, firstAttempt: deadline, isCurrent: current)
+      {
+        usage?.pasted()
+        return
+      }
+      guard current(), session.isUninterrupted(write), hasDeliveryAccess(to: destination) else {
+        return
+      }
+      usage?.offeredFallback()
+      let failure =
+        session.couldNotPreserveClipboard
+        ? localized("Couldn’t back up the clipboard") : localized("Couldn’t insert item")
+      pendingCopy = .online(payload, usage)
+      deliveryNotice.show(
+        canInsert ? failure : localized("Can’t insert here"), symbol: "doc.on.doc",
+        actionTitle: localized("Copy"),
+        action: copyLastSelection, onDismiss: { pendingCopy = nil })
+    }
+  }
+
+  private var canCopyLastSelection: Bool {
+    pendingCopy?.isAvailable(settings: settings, library: usageStore) == true
+  }
+
+  private func copyLastSelection() {
+    guard let pendingCopy, canCopyLastSelection else { return }
+    self.pendingCopy = nil
+    switch pendingCopy {
+    case .local(let selection, let usage):
+      copy(selection, usage: usage)
+    case .online(let payload, let usage):
+      let origin = sessionID
+      let request = TextPasteController.session.beginRequest()
+      let current = { sessionID == origin && settings.onlineMediaAccess == .allowed }
+      if !copyToClipboard(payload, request: request, usage: usage, isCurrent: current) {
+        showCopyFailure(for: request)
+      }
     }
   }
 
@@ -647,7 +752,7 @@ struct App: SwiftUI.App {
       },
       onLeave: {
         guard sessionID == request, usageStore.containsOriginal(selection) else { return }
-        pendingCopy = (selection, usage)
+        pendingCopy = .local(selection, usage)
       })
   }
 

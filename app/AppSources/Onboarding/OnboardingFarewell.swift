@@ -3,31 +3,17 @@ import SwiftUI
 struct OnboardingPick {
   let selection: EmojiSelection
   let choice: CGRect
-  let magnifier: CGRect?
 }
 
 struct OnboardingChoiceGlyph: View {
   let selection: EmojiSelection
-  private static let side: CGFloat = 122
-
-  var width: CGFloat { selection.isKaomoji ? EmojiPickerMetrics.contentWidth : Self.side }
+  static let side: CGFloat = 122
 
   var body: some View {
-    Group {
-      if selection.isKaomoji {
-        Text(verbatim: "\u{202D}\(selection.value)\u{202C}")
-          .font(.system(size: 80))
-          .lineLimit(1)
-          .allowsTightening(false)
-          .minimumScaleFactor(0.1)
-          .environment(\.layoutDirection, .leftToRight)
-      } else {
-        Text(verbatim: selection.value)
-          .font(.system(size: Self.side))
-          .fixedSize()
-      }
-    }
-    .frame(width: width, height: Self.side)
+    Text(verbatim: selection.value)
+      .font(.system(size: Self.side))
+      .fixedSize()
+      .frame(width: Self.side, height: Self.side)
   }
 }
 
@@ -45,15 +31,14 @@ struct OnboardingFarewell: View {
     let flight = MotionCurve.glide(time, 0.666, 1.365)
     let rest = CGPoint(x: origin.x + pick.choice.midX, y: origin.y + 159)
     let source = origin.y + pick.choice.midY
-    let size = pick.magnifier?.width ?? 33
-    let startX = pick.magnifier.map { origin.x + $0.midX - 0.126 * size } ?? (rest.x + 68)
-    let startY = pick.magnifier.map { origin.y + $0.midY - 0.126 * size } ?? (source + 115)
+    let startX = rest.x + 68
+    let startY = source + 115
     let lens = CGPoint(
       x: MotionCurve.cubic(startX, startX + 64, rest.x + 1, rest.x, capture),
       y: MotionCurve.cubic(startY, startY - 19, rest.y - 13, rest.y, capture))
     let point = position(from: lens, flight: flight)
     let glass =
-      MotionCurve.mix(size, 182, capture) + 5 * sin(.pi * MotionCurve.progress(time, 0.497, 0.698))
+      MotionCurve.mix(33, 182, capture) + 5 * sin(.pi * MotionCurve.progress(time, 0.497, 0.698))
     let diameter = MotionCurve.mix(glass, destination == nil ? 58 : 20, flight)
     let tilt = -11 * sin(.pi * capture) + 9 * sin(.pi * flight)
     let scale = MotionCurve.mix(pick.choice.width, 67, launch) * (1 - 0.88 * flight)
@@ -61,7 +46,7 @@ struct OnboardingFarewell: View {
     let fade =
       destination == nil
       ? MotionCurve.smooth(time, 0.96, 1.32) : MotionCurve.smooth(time, 1.263, 1.396)
-    let visible = pick.magnifier == nil ? MotionCurve.smooth(time, 0.062, 0.225) : 1
+    let visible = MotionCurve.smooth(time, 0.062, 0.225)
     ZStack(alignment: .topLeading) {
       Color.clear
       if time < 0.53 {
@@ -95,8 +80,7 @@ struct OnboardingFarewell: View {
   }
 
   private func glyph(size: Double) -> some View {
-    let glyph = OnboardingChoiceGlyph(selection: pick.selection)
-    return glyph.scaleEffect(size / glyph.width)
+    OnboardingChoiceGlyph(selection: pick.selection).scaleEffect(size / OnboardingChoiceGlyph.side)
   }
 
   private func lensView(size: Double, tilt: Double, scale: Double, offset: CGSize) -> some View {

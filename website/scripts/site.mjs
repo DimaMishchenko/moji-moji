@@ -53,10 +53,9 @@ export function localize(lang) {
   if (!articles.some(post => post.path === introduction)) throw new Error("Missing introduction in " + lang)
   const dictionary = load(lang)
   const faceExamples = strings.kaomojiQueries.map(query => {
-    const [match] = results(dictionary, faces.unscopedQuery(query), 1)
     const [face] = faces.search(query, { prefix: false, includeSensitive: false }).entries
-    if (!match || !face) throw new Error(`Missing ${lang} emoji or kaomoji for “${query}”`)
-    return { query, emoji: match.emoji, text: face.text, name: face.name }
+    if (!face) throw new Error(`Missing ${lang} kaomoji for “${query}”`)
+    return { query, text: face.text, name: face.name }
   })
   const searches = strings.examples.map(({ query, reply, apple }) => {
     const moji = results(dictionary, query, 60).map(hit => hit.emoji)

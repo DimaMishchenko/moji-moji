@@ -86,6 +86,7 @@ struct OnboardingLanguagesView: View {
         .keyboardShortcut(
           centered ? nil : KeyboardShortcut(isLeft ? .leftArrow : .rightArrow, modifiers: [])
         )
+        .keyboardActivatable { choose(position) }
         .accessibilityLabel(Text(verbatim: language.name))
         .accessibilityValue(Text(verbatim: ([example] + results).joined(separator: " ")))
         .accessibilityHint(
@@ -136,6 +137,7 @@ struct OnboardingLanguagesView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .keyboardActivatable { choose(position) }
             .offset(y: 8 - 0.34 * distance * distance)
             .accessibilityLabel(Text(verbatim: language.name))
             .accessibilityHint("Show examples")

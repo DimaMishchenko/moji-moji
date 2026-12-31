@@ -4,6 +4,7 @@ import SwiftUI
 struct ChatGPTSearchSettings: View {
   @Bindable var settings: AppSettings
   @Bindable var model: ChatGPTSettingsModel
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
     if !model.accounts.isEmpty && !model.addingAccount { accountControls }
@@ -90,8 +91,10 @@ struct ChatGPTSearchSettings: View {
           Link("Manage usage", destination: url)
             .buttonStyle(.borderedProminent)
             .tint(Color.ds.primary)
+            .keyboardActivatable { openURL(url) }
         }
         Button("Retry on Next Search") { model.loadModels(resume: true) }
+          .keyboardActivatable { model.loadModels(resume: true) }
       }
     } else if model.isLoadingModels {
       SearchSettingsProgress(title: "Loading models…")
@@ -120,12 +123,15 @@ struct ChatGPTSearchSettings: View {
         } else {
           Text(EmojiSearchProvider.chatGPT.disclosure)
             .fixedSize(horizontal: false, vertical: true)
-          Button("Enable Search") {
-            if let connection = model.connection { model.enable(connection) }
-          }
+          Button("Enable Search", action: enableSearch)
+            .keyboardActivatable { enableSearch() }
         }
       }
     }
+  }
+
+  private func enableSearch() {
+    if let connection = model.connection { model.enable(connection) }
   }
 }
 
@@ -148,6 +154,7 @@ struct ChatGPTContinueButton: View {
       .contentShape(Capsule())
     }
     .buttonStyle(.plain)
+    .keyboardActivatable { action() }
     .help("Sign in with OpenAI. Your connection is saved in Keychain on this Mac.")
     .accessibilityHint(EmojiSearchProvider.chatGPT.disclosure)
   }

@@ -8,10 +8,10 @@ import Testing
 struct EmojiSearchObservationTests {
   @Test func disabledKaomojiSkipsLoadingAtStartupDuringSearchAndOnRetry() async {
     let loads = Mutex<[String]>([])
-    let store = EmojiSearchStore { locale in
+    let store = EmojiSearchStore(loadKaomoji: { locale in
       loads.withLock { $0.append(locale) }
       throw CancellationError()
-    }
+    })
     store.prepare(preferred: ["invalid"], showKaomoji: false)
     await store.waitUntilPrepared()
     #expect(store.loadError != nil)
@@ -36,10 +36,10 @@ struct EmojiSearchObservationTests {
 
   @Test func togglingKaomojiReleasesTheCatalogAndKeepsWarmedEmojiLanguages() async {
     let loads = Mutex<[String]>([])
-    let store = EmojiSearchStore { locale in
+    let store = EmojiSearchStore(loadKaomoji: { locale in
       loads.withLock { $0.append(locale) }
       return try KaomojiCatalog(locale: locale)
-    }
+    })
     store.prepare(preferred: ["en"])
     await store.prepareResults(for: "кофе")
     weak var catalog = store.kaomoji
@@ -68,11 +68,11 @@ struct EmojiSearchObservationTests {
   @Test func disablingDuringALoadDiscardsEvenALateSuccess() async throws {
     let started = AsyncStream<CheckedContinuation<Void, Never>>.makeStream()
     let catalog = try KaomojiCatalog(locale: "en")
-    let store = EmojiSearchStore { _ in
+    let store = EmojiSearchStore(loadKaomoji: { _ in
       await withCheckedContinuation { started.continuation.yield($0) }
       #expect(Task.isCancelled)
       return catalog
-    }
+    })
     store.prepare(preferred: ["en"], showKaomoji: false)
     await store.waitUntilPrepared()
     store.prepare(preferred: ["en"])

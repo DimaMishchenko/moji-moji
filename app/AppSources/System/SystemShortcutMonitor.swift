@@ -12,6 +12,11 @@ extension AppSettings.Shortcut {
     carbonModifiers == UInt32(cmdKey) && (displayKey == "W" || displayKey == "Q")
   }
 
+  func matches(_ event: NSEvent) -> Bool {
+    UInt32(event.keyCode) == keyCode
+      && Self.recorded(from: event)?.carbonModifiers == carbonModifiers
+  }
+
   static func recorded(from event: NSEvent) -> Self? {
     let flags = event.modifierFlags
     guard !flags.intersection([.command, .control, .option]).isEmpty else { return nil }

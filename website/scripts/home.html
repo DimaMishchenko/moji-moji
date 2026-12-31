@@ -45,12 +45,43 @@
   <a href="#main" aria-label="{{home}}" title="{{home}}"></a>
   <a href="#compare" aria-label="{{compare}}" title="{{compare}}"></a>
   <a href="#shortcut" aria-label="{{shortcutTitle}}" title="{{shortcutTitle}}"></a>
-  <a href="#ai" aria-label="{{ai}}" title="{{ai}}"></a>
   <a href="#languages" aria-label="{{languagesTitle}}" title="{{languagesTitle}}"></a>
+  <a href="#reactions" aria-label="{{reactionsNav}}" title="{{reactionsNav}}"></a>
+  <a href="#ai" aria-label="{{ai}}" title="{{ai}}"></a>
   <a href="#features" aria-label="{{moreTitle}}" title="{{moreTitle}}"></a>
   <a href="#faq" aria-label="{{faq}}" title="{{faq}}"></a>
   <a href="#get" aria-label="{{download}}" title="{{download}}"></a>
 </nav>
+<section class="languages" id="languages" aria-labelledby="languages-title">
+  <div class="section">
+    <h2 id="languages-title">{{languagesTitle}}</h2>
+    <div class="phrases">{{phrases}}</div>
+    <div class="sr-only" role="status" id="phrase-status"></div>
+    <div class="language-list" role="group" aria-label="{{language}}">{{languageList}}</div>
+  </div>
+</section>
+<section class="reactions section" id="reactions" aria-label="{{reactionsNav}}">
+  <div class="kaomoji">
+    <h2>{{kaomojiTitle}}</h2>
+    <p class="lead">{{kaomojiBody}}</p>
+    <div class="face-examples"><dl>{{faceExamples}}</dl></div>
+  </div>
+  <div class="online">
+    <h2 id="gif-title">{{gifTitle}}</h2>
+    <p class="lead">{{gifBody}}</p>
+    <div class="media-picker">
+      <div class="media-switch" role="group" aria-labelledby="gif-title">
+        <button type="button" aria-pressed="true" disabled>{{gifsTab}}<kbd dir="ltr">⌘3</kbd></button>
+        <button type="button" aria-pressed="false" disabled>{{stickersTab}}<kbd dir="ltr">⌘4</kbd></button>
+      </div>
+      <div class="loops" role="img" aria-label="{{gifExamples}}" data-gifs="{{gifExamples}}" data-stickers="{{stickerExamples}}">{{loops}}</div>
+      <div class="credit">
+        <span lang="en" dir="ltr">Powered by <strong>KLIPY</strong></span>
+        {{playback}}
+      </div>
+    </div>
+  </div>
+</section>
 <section class="cloud" id="ai" aria-labelledby="cloud-title">
   <div class="section intelligence">
     <div class="cloud-copy">
@@ -74,28 +105,15 @@
     </div>
   </div>
 </section>
-<section class="languages" id="languages" aria-labelledby="languages-title">
-  <div class="section">
-    <h2 id="languages-title">{{languagesTitle}}</h2>
-    <div class="phrases">{{phrases}}</div>
-    <div class="sr-only" role="status" id="phrase-status"></div>
-    <div class="language-list" role="group" aria-label="{{language}}">{{languageList}}</div>
-  </div>
-</section>
 <section class="extras" id="features" aria-labelledby="extras-title">
   <div class="extras-heading section">
     <h2 id="extras-title">{{moreTitle}}</h2>
     <div class="arrows" dir="ltr">
-      <button class="previous" aria-label="{{kaomojiTitle}}">{{arrowIcon}}</button>
-      <button class="next" aria-label="{{selectionTitle}}">{{arrowIcon}}</button>
+      <button class="previous" aria-label="{{selectionTitle}}">{{arrowIcon}}</button>
+      <button class="next" aria-label="{{formatsTitle}}">{{arrowIcon}}</button>
     </div>
   </div>
   <div class="gallery">
-    <article class="kaomoji">
-      <h3>{{kaomojiTitle}}</h3>
-      <p>{{kaomojiBody}}</p>
-      <div class="face-examples"><dl>{{faceExamples}}</dl></div>
-    </article>
     <article class="select-text">
       <h3>{{selectionTitle}}</h3>
       <p>{{selectionBody}}</p>

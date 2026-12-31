@@ -30,14 +30,16 @@ struct OnboardingDiagnosticsView: View {
             isOn: Binding(get: { shareReports }) { enabled in
               reports = enabled
               if !enabled { settings.shareDiagnostics = false }
-            })
+            },
+            shortcut: KeyboardShortcut("1"))
           Divider()
           ReportingToggle(
             kind: .usage,
             isOn: Binding(get: { shareUsage }) { enabled in
               usage = enabled
               if !enabled { settings.shareUsage = false }
-            })
+            },
+            shortcut: KeyboardShortcut("2"))
         }
         .font(.system(size: 17, weight: .semibold))
         .padding(.ds.spacing.lg)
@@ -47,7 +49,10 @@ struct OnboardingDiagnosticsView: View {
           onContinue(shareReports, shareUsage)
         }
         .buttonStyle(OnboardingPrimaryButtonStyle())
-        .keyboardShortcut(asksForConsent ? nil : .defaultAction)
+        .keyboardShortcut(
+          asksForConsent ? KeyboardShortcut(.return, modifiers: .command) : .defaultAction
+        )
+        .keyboardActivatable { onContinue(shareReports, shareUsage) }
       }
     }
     .onboardingPrivacyPolicy()
@@ -58,6 +63,7 @@ struct ReportingToggle: View {
   enum Kind { case reports, usage }
   let kind: Kind
   @Binding var isOn: Bool
+  var shortcut: KeyboardShortcut?
   @State private var showingDetails = false
 
   var body: some View {
@@ -72,6 +78,7 @@ struct ReportingToggle: View {
       Button(info, systemImage: "info.circle") { showingDetails.toggle() }
         .labelStyle(.iconOnly)
         .buttonStyle(.link)
+        .keyboardActivatable { showingDetails.toggle() }
         .font(.system(size: 16))
         .help(info)
         .popover(isPresented: $showingDetails) {
@@ -85,6 +92,8 @@ struct ReportingToggle: View {
       Toggle(title, isOn: $isOn)
         .labelsHidden()
         .toggleStyle(.switch)
+        .keyboardShortcut(shortcut)
+        .keyboardActivatable { isOn.toggle() }
         .accessibilitySortPriority(1)
     }
     .accessibilityElement(children: .contain)

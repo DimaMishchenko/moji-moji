@@ -36,6 +36,13 @@ final class MojiMojiContent {
     let title: String
     let symbolName: String
     let firstItemID: String?
+
+    func opensEmptyLibrary(in store: EmojiUsageStore) -> Bool {
+      guard id == "imported" || id == "genmoji", firstItemID == nil,
+        !store.importing, !store.isRefreshing, !store.needsLibraryRecovery
+      else { return false }
+      return !store.importedSelections.contains { store.isGenmoji($0) == (id == "genmoji") }
+    }
   }
 
   let sections: [Section]
@@ -99,11 +106,11 @@ final class MojiMojiContent {
   init(
     query: String, searchStore: EmojiSearchStore, usageStore: EmojiUsageStore,
     page: Int = 0, allowsRichContent: Bool = true, defaultSkinTone: DefaultSkinTone = .yellow,
-    enabledSearchProviders: Set<EmojiSearchProvider> = [],
+    practice: Bool = false, enabledSearchProviders: Set<EmojiSearchProvider> = [],
     providerResults: [EmojiSearchProviderResult] = []
   ) {
     let catalog = searchStore.catalog
-    let kaomoji = page == 0 ? searchStore.kaomoji : nil
+    let kaomoji = page == 0 && !practice ? searchStore.kaomoji : nil
     let recents =
       page == 0 ? usageStore.suggestions(allowsRichContent: allowsRichContent).map(\.selection) : []
     categories = Self.categories(
@@ -123,7 +130,7 @@ final class MojiMojiContent {
       let faces = isPreparing ? nil : kaomoji?.dictionary.search(query, prefix: !hasWholeMatch)
       let canClassifyFaces = kaomoji != nil && searchStore.dictionary != nil
       let localOnly =
-        literal || faces?.isExplicit == true
+        practice || literal || faces?.isExplicit == true
         || (searchStore.kaomojiEnabled && (!canClassifyFaces || hits.first?.kind == "emoticon"))
       if !isPreparing && !localOnly { providersToRequest = enabledSearchProviders }
 
@@ -170,14 +177,16 @@ final class MojiMojiContent {
         let name = searchStore.dictionary?.lookup(hit.emoji)?.name ?? hit.name
         return item(hit.emoji, base: hit.base, name: name, source: "search", exact: literal)
       }
-      if !literal && allowsRichContent {
+      if !practice && !literal && allowsRichContent {
         let saved = Self.savedItems(
           query, usageStore: usageStore,
           hasHits: !hits.isEmpty, hasWholeMatch: hasWholeMatch)
         local.insert(contentsOf: saved, at: hits.prefix { $0.via == nil }.count)
       }
-      local.append(
-        contentsOf: response.matches.dropFirst(hits.count).map { catalog.symbolItem($0.emoji) })
+      if !practice {
+        local.append(
+          contentsOf: response.matches.dropFirst(hits.count).map { catalog.symbolItem($0.emoji) })
+      }
       if !local.isEmpty {
         let title = searchSections.isEmpty ? "" : localized("Emoji")
         searchSections.append(Section(id: "search", title: title, items: local))
@@ -204,7 +213,7 @@ final class MojiMojiContent {
             catalog.preferredItem($0, usageStore: usageStore, defaultSkinTone: defaultSkinTone)
           })
       }
-    if page == 1 {
+    if page == 1 || practice {
       sections = catalogSections
       return
     }

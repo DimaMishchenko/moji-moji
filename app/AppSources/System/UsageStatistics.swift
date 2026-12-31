@@ -206,6 +206,10 @@ final class PickerUsage {
     record([.cloudShown])
   }
 
+  func chooseOnlineMedia() -> Choice {
+    Choice(picker: self, features: [])
+  }
+
   func choose(_ item: UsageMetric, from source: PickerSource, asImage: Bool = false) -> Choice {
     var features: Set<UsageMetric> = [item]
     if asImage { features.insert(.copyImage) }

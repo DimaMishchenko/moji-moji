@@ -2,6 +2,8 @@
 
 ## The two pickers
 
+The Moji Moji examples show the [GIFs and stickers icon](../app/Resources/Assets.xcassets/OnlineStickers.imageset/OnlineStickers.svg) from the app next to Genmoji. Small comparison windows hide both controls to make room for the query. These are illustrations. The website makes no KLIPY requests.
+
 [panels.mjs](scripts/panels.mjs) and [style.css](style.css) recreate the compact Character Viewer and Moji Moji as live layouts with matching queries in the page’s language. Both windows use the same bounds, field height, grid scale and category baseline. Apple’s field uses the full row. An empty result uses the site language’s translation of “No results”. Text and emoji use the visitor’s system fonts. The example and its ordered results come from [the localized examples](locales) and the [offline engine](../dictionary/tools/load.mjs). The [verification steps](README.md#refresh-a-comparison) require no photography or screen recording.
 
 The same components draw the two comparison windows, the shortcut sequence and the browse example. The comparison uses the system emoji font and a single reusable [category strip](assets/studio/categories.webp). The [strip generator](artwork/categories.swift) uses AppKit to render the twelve full-size symbols used by the app. It fails if the authoring Mac lacks a symbol. Only the lossless WebP strip ships with the website. Both pickers use the same dark surface and white symbols. The [small Genmoji control](assets/studio/genmoji.png) appears only in Moji Moji views and comes from [the app catalog](https://github.com/DimaMishchenko/moji-moji/blob/v0.1.0/app/Resources/Assets.xcassets/NativeGenmojiResting.imageset/Genmoji-Resting-Dark@3x.png). The hand on the skin tone keycap is a native text glyph capped at 68 CSS pixels and 46 on high-density phones. This keeps it close to the built-in emoji font’s resolution. The surrounding messages and keycaps use text and CSS. The examples on other operating systems keep their Unicode values but can look different.
@@ -9,6 +11,16 @@ The same components draw the two comparison windows, the shortcut sequence and t
 The AI section uses the app’s [ChatGPT mark](assets/chatgpt.svg), copied from [the release catalog](https://github.com/DimaMishchenko/moji-moji/blob/v0.1.0/app/Resources/Assets.xcassets/ChatGPTMark.imageset/chatgpt-button-black-21.svg), and the Anthropic path from [the onboarding provider list](https://github.com/DimaMishchenko/moji-moji/blob/v0.1.0/app/AppSources/Onboarding/Cloud/OnboardingCloudView.swift). Speech bubbles and the stack of language examples follow the corresponding onboarding steps. Both use system emoji.
 
 The GitHub mark comes from [Octicons](https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg). The build adds the [MIT license](assets/octicons-license.txt) to the published notices.
+
+## Reaction loops
+
+The GIF tab uses short excerpts from four animal clips on Wikimedia Commons. [Cat Jumpscare](https://commons.wikimedia.org/wiki/File:Cat_Jumpscare.webm), [Cute Colorful Bird on Walking on Ledge](https://commons.wikimedia.org/wiki/File:Cute_Colorful_Bird_on_Walking_on_Ledge.webm) and [Miss Oreo](https://commons.wikimedia.org/wiki/File:Miss_Oreo_%28O-Dog%29.webm) are CC0. [The owlet](https://commons.wikimedia.org/wiki/File:Owl_circling_its_head_repeatedly.gif) is public domain footage from the U.S. Geological Survey. The site includes [creator credits and changes](assets/reaction-credits.txt) in Licenses and the downloadable notices. KLIPY powers the Mac app’s search. The website ships its own examples and makes no KLIPY requests.
+
+The [clip encoder](artwork/animal-clips.mjs) crops the footage for the two tile shapes, adjusts timing and color, and picks a still for each loop. To regenerate the WebP files, save the four originals in one folder using the filenames in the script. From the website folder, run `node artwork/animal-clips.mjs /path/to/originals` with FFmpeg built with libwebp.
+
+The Stickers tab shows four animated stickers by [Fah Swe Tools](https://fahswetools.com/media/3d-stickers#license). The [credits](assets/reaction-credits.txt) link to each design and its separate license. For the [sticker encoder](artwork/stickers.mjs), download the WebM and PNG versions into one folder with the base names `mishu-cool`, `rumi-love-you`, `pakhi-rock-on` and `mishu-busy-typing`. Run `node artwork/stickers.mjs /path/to/originals` with FFmpeg built with libvpx and libwebp. The site uses transparent animated WebP files and matching stills for Pause and Reduce Motion.
+
+The site build reads the finished files in [assets/reactions](assets/reactions). Run `npm run render` after changing either set.
 
 ## Presentation
 

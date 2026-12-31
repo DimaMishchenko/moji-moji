@@ -23,6 +23,7 @@ struct OnboardingChatGPTView: View {
   @State private var accountID: UUID?
   @State private var operation: Task<Void, Never>?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
     OnboardingPage(onBack: back) {
@@ -84,13 +85,15 @@ struct OnboardingChatGPTView: View {
     }
   }
 
+  private func compareModels() {
+    candidate = preferred
+    stage = .compare
+  }
+
   private var setup: some View {
     VStack(spacing: .ds.spacing.md) {
       OnboardingHeading(localized("Use your ChatGPT plan."))
-      Button {
-        candidate = preferred
-        stage = .compare
-      } label: {
+      Button(action: compareModels) {
         VStack(spacing: .ds.spacing.xxs) {
           HStack(spacing: 6) {
             Text(preferred.name)
@@ -114,6 +117,7 @@ struct OnboardingChatGPTView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .keyboardActivatable(compareModels)
       .help("Compare Luna and Sol. These examples depend on your plan and search terms.")
       .accessibilityHint("Compare Luna and Sol")
       Text(EmojiSearchProvider.chatGPT.disclosure)
@@ -156,6 +160,7 @@ struct OnboardingChatGPTView: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .keyboardActivatable { checkpoint = .api(api, from: preferred) }
         .accessibilityLabel("Use an \(api.name) API key")
       }
     }
@@ -191,6 +196,7 @@ struct OnboardingChatGPTView: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
+          .keyboardActivatable { candidate = model }
           .accessibilityAddTraits(candidate == model ? .isSelected : [])
         }
       }
@@ -236,6 +242,7 @@ struct OnboardingChatGPTView: View {
       HStack(spacing: .ds.spacing.lg) {
         Button("Reopen browser") { signIn(intent) }
           .buttonStyle(.link)
+          .keyboardActivatable { signIn(intent) }
         cancelButton
       }
     }
@@ -264,6 +271,7 @@ struct OnboardingChatGPTView: View {
       HStack(spacing: .ds.spacing.md) {
         if let url = ChatGPTAuthorization.usageURL {
           Link("Manage usage", destination: url)
+            .keyboardActivatable { openURL(url) }
         }
         Button("Got it") {
           resumeNotice(acknowledgingUsage: true)
@@ -282,19 +290,26 @@ struct OnboardingChatGPTView: View {
         HStack(spacing: .ds.spacing.md) {
           Button("Try again") { reload(resume: true) }
             .buttonStyle(OnboardingSecondaryButtonStyle())
+            .keyboardActivatable { reload(resume: true) }
           Link("Manage usage", destination: url)
             .buttonStyle(OnboardingPrimaryButtonStyle())
+            .keyboardActivatable { openURL(url) }
         }
       } else {
         apiButtons
-        Button(recovery == .switchAccount ? localized("Switch account") : localized("Try again")) {
+        let retry = {
           if recovery == .reload {
             reload()
           } else {
             signIn(recovery)
           }
         }
+        Button(
+          recovery == .switchAccount ? localized("Switch account") : localized("Try again"),
+          action: retry
+        )
         .buttonStyle(OnboardingPrimaryButtonStyle())
+        .keyboardActivatable(retry)
       }
     }
   }

@@ -50,7 +50,8 @@ final class DeliveryNotice {
 
   func show(
     _ text: String, symbol: String, tone: PickerHintView.Tone = .warning,
-    actionTitle: String = localized("OK"), action: (() -> Void)? = nil, onLeave: (() -> Void)? = nil
+    actionTitle: String = localized("OK"), action: (() -> Void)? = nil,
+    onLeave: (() -> Void)? = nil, onDismiss: (() -> Void)? = nil
   ) {
     dismiss()
     guard isAtRecipient else { onLeave?(); return }
@@ -73,7 +74,7 @@ final class DeliveryNotice {
     let view = PickerHintView(
       text: text, symbol: symbol, tone: tone, actionTitle: actionTitle,
       action: { [weak self] in finish(self?.isAtRecipient == true ? action : onLeave) },
-      dismiss: action == nil ? nil : { finish(nil) }
+      dismiss: action == nil ? nil : { finish(onDismiss) }
     )
     .frame(width: EmojiPickerMetrics.contentWidth - 2 * EmojiPickerMetrics.searchHorizontalInset)
     .fixedSize(horizontal: false, vertical: true)

@@ -2,7 +2,7 @@
 
 The static site has a homepage, a blog index and a [launch article](posts/introducing-moji-moji/en.json) in each of 23 locales. Each guide goes live in all 23 locales at once. Simplified and Traditional Chinese share one of the app’s 22 offline dictionaries. All pages work from a subdirectory on GitHub Pages.
 
-Orbit uses a single background of system emoji. The name and Download button sit at the center on the opening screen. The emoji move out of the way for the two pickers, frame the keyboard and AI examples, then move toward the edges for longer reading. The screen reader skips this decorative layer.
+Orbit uses a single background of system emoji. The name and Download button sit at the center on the opening screen. The emoji move out of the way for the two pickers, frame the keyboard and leave room for the language cards, kaomoji, GIFs and optional AI examples. The screen reader skips this decorative layer.
 
 The hands in the Moji Moji name reveal a heart once on arrival. Clicking, tapping or pressing Enter or Space on the name cycles through the four emoji in the app icon. With reduced motion the first reveal waits for activation and each choice stays still.
 
@@ -10,9 +10,11 @@ The whole page uses native scrolling. The comparison and keyboard demo have thei
 
 Every 3.45 seconds the two pickers erase the current query and type the next of five measured searches together. Results appear only for complete queries. Two emoji in the surrounding orbit follow the leading Moji Moji results. Choosing an example holds it until you press Play. The shortcut loops with the same phrase and top result. Each demo has its own pause control.
 
-The AI section illustrates two situations from the app’s onboarding. These examples are written for the site and make no provider requests. Each of the 22 languages has a sample phrase and three offline matches. The center card shows the selection, with adjacent languages in list order on wider screens. Click a side card, pick a language or use the arrow keys in the list. The build looks up the results and puts them directly in the HTML. The selected-text example uses those same results. The typo, shortcode and Unicode examples in Features also come from the offline dictionary at build time. The browser never loads a dictionary or accepts typed searches.
+Each of the 22 languages has a sample phrase and three offline matches. The center card shows the selection, with adjacent languages in list order on wider screens. Click a side card, pick a language or use the arrow keys in the list. The build looks up the results and puts them directly in the HTML. The selected-text example uses those same results. The typo, shortcode and Unicode examples in Features also come from the offline dictionary at build time. The browser never loads a dictionary or accepts typed searches.
 
-The first Features card pairs each of the three `kaomojiQueries` in a locale with its top emoji and kaomoji. Choose phrases that return both with sensitive matches disabled. The build reads the face count and the picker’s jump symbol from the kaomoji dictionary and inserts them into the card and FAQ.
+“Kaomoji & GIFs” (`#reactions`) follows the offline language examples. Each of the three `kaomojiQueries` in a locale shows its top kaomoji. Choose phrases that return a distinct face with sensitive matches disabled. The build reads the face count and the picker’s jump symbol from the kaomoji dictionary and inserts them into the heading and FAQ. The faces are static examples of search results.
+
+The media picker illustrates builds with KLIPY. Use the buttons or the left and right arrow keys to switch between [animal reactions and 3D stickers](Artwork.md#reaction-loops). The shortcuts shown inside the buttons apply to the Mac app. The browser only loads animation for the visible tab while motion is enabled. Both tabs use animated WebP to keep downloads small. Pause, Reduce Motion and script-free pages show stills. The optional AI section follows with two situations from the app’s onboarding. Neither demo contacts a provider or needs an API key. Keep the localized FAQ in sync with the app’s first-use prompt, shortcuts and privacy settings.
 
 ## Try it locally
 
@@ -35,7 +37,9 @@ npx playwright install chromium webkit firefox
 npm run test:all
 ```
 
-`npm test` runs the Chromium suite, accessibility checks and publishing checks. The browser tests serve the generated files locally and intercept external requests. They cover the interactive name, the five result sets, automatic rotation, the language gallery, direct downloads, wheel distance, touch and keyboard navigation, quick changes of direction, shortcut playback, blog navigation, the document reader, reduced motion and script-free pages. Publishing checks follow local links and fragments, compare structured data to visible answers and validate every alternate, social card, Atom feed and sitemap URL.
+`npm test` runs the Chromium suite, accessibility checks and publishing checks. The browser tests serve the generated files locally and intercept external requests. They cover the interactive name, the five result sets, automatic rotation, the language gallery, static kaomoji examples, GIF playback, sticker switching, direct downloads, wheel distance, touch and keyboard navigation, quick changes of direction, shortcut playback, blog navigation, the document reader, reduced motion and script-free pages. Publishing checks follow local links and fragments, compare structured data to visible answers and validate every alternate, social card, Atom feed and sitemap URL.
+
+If Firefox reports “Could not find profile folder” on macOS, set `MOZ_APP_DATA` and `MOZ_LOCAL_APP_DATA` to separate temporary directories for the test command. [Mozilla’s profile discovery issue](https://bugzilla.mozilla.org/show_bug.cgi?id=2060476) can affect headless launches even with a dedicated Playwright profile.
 
 Review the layouts and translation quality separately. Include long queries, narrow screens, right-to-left text and both system appearances. Run `scripts/check` from the repository root as well.
 
@@ -65,7 +69,7 @@ The build reads the English Help, Privacy Policy, Terms of Use and the Sentry an
 
 The [document renderer](scripts/documents.mjs) converts Markdown to static HTML at build time. The app uses standalone bold lines as section headings. GitHub Pages serves one English page per document. The footer opens the text on demand in a dialog with localized controls. Each link also works directly or with scripting disabled. The offline preview includes the same content in templates because browsers restrict requests between local files.
 
-The Licenses page includes the app’s Apache license, dictionary attribution, each data source’s terms, Sparkle and GitHub Octicons. The same texts are downloadable in `notices.txt`.
+The Licenses page includes the app’s Apache license, dictionary attribution, each data source’s terms, Sentry, Sparkle, GitHub Octicons and [GIF and sticker credits](assets/reaction-credits.txt). The same texts are downloadable in `notices.txt`.
 
 ## Review articles privately
 

@@ -4,6 +4,18 @@ import SwiftUI
 final class DockWindow: NSWindow {
   private var showsDockIcon = false
 
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if event.type == .keyDown, isKeyWindow, attachedSheet == nil,
+      event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
+      event.characters(byApplyingModifiers: .command)?.lowercased() == "w",
+      styleMask.contains(.closable)
+    {
+      if !event.isARepeat { performClose(nil) }
+      return true
+    }
+    return super.performKeyEquivalent(with: event)
+  }
+
   func present() {
     showsDockIcon = true
     if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }

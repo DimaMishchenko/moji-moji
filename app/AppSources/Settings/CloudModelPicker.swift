@@ -10,7 +10,7 @@ struct CloudSettingMenu<Content: View>: View {
     HStack {
       Text(title)
       Spacer(minLength: .ds.spacing.md)
-      Menu {
+      KeyboardMenu {
         content()
       } label: {
         HStack {
@@ -113,6 +113,7 @@ struct CloudModelRetry: View {
       Text(message).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: .ds.spacing.md)
       Button("Retry", action: retry)
+        .keyboardActivatable { retry() }
     }
   }
 }

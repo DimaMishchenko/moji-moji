@@ -270,7 +270,8 @@ final class MojiMojiPanel<Content: View>: NSPanel, NSPopoverDelegate {
         self.presentation.reconcile()
         return event
       }
-      let point = NSEvent.mouseLocation
+      let point =
+        event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
       let auxiliary = NSApp.windows
         .filter {
           $0 !== window && $0.isVisible

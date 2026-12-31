@@ -53,6 +53,7 @@ const scenes = {
   shortcut: { layout: arc, accents: { 0: "🔥", 3: "⚡️", 5: "👌", 7: "💬", 9: "👋" } },
   ai: { layout: horizon, accents: { 0: "💡", 3: "🪄", 5: "✨", 6: "🤯", 8: "🪐" } },
   languages: { layout: flanks, accents: { 0: "🌎", 1: "✈️", 3: "💬", 5: "🌏", 6: "🤗", 8: "🗺️" } },
+  reactions: { layout: flanks, accents: { 0: "✨", 1: "💛", 3: "🪩", 5: "🎬", 6: "🍞", 8: "🐱" } },
   features: { layout: flanks, accents: { 0: "🫡", 1: "💫", 3: "🖼️", 5: "👋🏼", 6: "😎" } },
   faq: { layout: flanks, accents: { 0: "🤔", 3: "🔎", 5: "💬", 6: "💡", 8: "👀" } },
   get: { layout: opening, accents: { 0: "🥰", 3: "🎉", 6: "🤩", 7: "✨", 9: "🙌" } }

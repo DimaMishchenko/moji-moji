@@ -7,7 +7,7 @@ export const engines = { chromium, webkit, firefox }
 export const build = new URL("../build/", import.meta.url)
 const types = {
   ".js": "application/javascript", ".mjs": "application/javascript", ".css": "text/css",
-  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
+  ".gif": "image/gif", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
   ".mp4": "video/mp4", ".html": "text/html; charset=utf-8", ".xml": "application/xml"
 }
 

@@ -46,8 +46,13 @@ test("all locale sources match the product and have three offline matches for ea
       if (["copy", "copied", "select"].includes(key)) assert.match(label, /\{emoji\}/, lang)
     }
     assert.equal(t.hero.length, 2)
-    assert.equal(t.questions.length, 9, lang)
+    assert.equal(t.questions.length, 10, lang)
     assert.ok(t.questions.every(pair => pair.length === 2 && pair.every(Boolean)), lang)
+    assert.match(t.gifBody, /KLIPY/, lang)
+    assert.doesNotMatch(t.stickersBody + t.stickersTitle, /KLIPY|GIF/, lang)
+    const answers = t.questions.map(([, answer]) => answer)
+    assert.ok(answers.some(answer => answer.includes("⌘/") && answer.includes("⌘,")), lang)
+    assert.ok(answers.some(answer => ["KLIPY", "⌘3", "⌘4"].every(key => answer.includes(key))), lang)
     assert.equal(t.questions.at(-2)[0], t.languageQuestion)
     assert.equal(t.questions.at(-1)[0], t.kaomojiQuestion)
     assert.ok(t.questions.at(-1)[1].includes(pack.catalogSymbol), lang)
@@ -56,8 +61,7 @@ test("all locale sources match the product and have three offline matches for ea
     assert.equal(faceExamples.length, 3, lang)
     assert.equal(new Set(faceExamples.map(item => item.text)).size, 3, lang)
     assert.ok(faceExamples.every(item => item.name && item.text), lang)
-    for (const glyph of [...sample, ...searches.flatMap(row => row.moji),
-      ...inputExamples.map(row => row.emoji), ...faceExamples.map(row => row.emoji)]) {
+    for (const glyph of [...sample, ...searches.flatMap(row => row.moji), ...inputExamples.map(row => row.emoji)]) {
       assert.ok(emoji.has(glyph), lang + " " + glyph)
     }
     assert.equal(sample.length, 3, lang)
@@ -130,17 +134,21 @@ test("all published pages, language links, anchors, structured data and feeds ag
         questions: all(".questions details").map(item => [item.querySelector("summary").textContent, item.querySelector("p").textContent]),
         ids: all("[id]").map(element => element.id), headings: all("h1").map(element => element.textContent),
         anchors: all("a[href]").map(a => a.getAttribute("href")),
-        links: all("[href],[src],[data-src],[poster],[srcset]").flatMap(link =>
-          ["href", "src", "data-src", "data-still", "poster", "srcset"].map(name => link.getAttribute(name)).filter(Boolean)),
+        links: all("[href],[src],[poster],[srcset]").flatMap(link =>
+          ["href", "src", "data-gif", "data-gif-still", "data-sticker", "data-sticker-still", "poster", "srcset"]
+            .map(name => link.getAttribute(name)).filter(Boolean)),
         feed: attr('link[type="application/atom+xml"]', "href"),
         free: all(".free").map(link => [link.textContent, link.getAttribute("href")]),
         formats: all(".formats dl div").map(row => [row.querySelector("dt").textContent, row.querySelector("dd").textContent]),
         faceExamples: all(".face-examples dl > div").map(row => ({
-          query: row.querySelector("dt bdi").textContent, emoji: row.querySelector("dd span").textContent,
-          text: row.querySelector('dd bdi[dir="ltr"]').textContent, name: row.querySelector("dd bdi").getAttribute("aria-label")
+          query: row.querySelector("dt bdi").textContent, text: row.querySelector("dd").textContent.trim(),
+          name: row.querySelector('dd bdi[dir="ltr"]').getAttribute("aria-label")
         })),
         kaomojiBody: doc.querySelector(".kaomoji > p")?.textContent,
-        features: all(".gallery .kaomoji > h3, .gallery article:not(.kaomoji) > p").map(feature => feature.textContent),
+        mediaTitle: doc.querySelector(".online h2")?.textContent,
+        mediaTabs: all(".media-switch button").map(item => item.firstChild.textContent),
+        mediaCredit: doc.querySelector(".credit span")?.textContent,
+        features: all(".kaomoji > h2, .online > p, .cloud-copy > p, .gallery article > p").map(feature => feature.textContent),
         navigation: all(".full-nav a").map(link => link.getAttribute("href").split("#")[1]),
         faqLinks: all(".questions a").length,
         documents: all(".foot a[data-document]").map(a => [a.dataset.document, a.getAttribute("href"), a.hreflang, a.textContent]),
@@ -182,7 +190,7 @@ test("all published pages, language links, anchors, structured data and feeds ag
     assert.ok(page.dependencies.every(link => new URL(link, url).href.startsWith(base.href)), url)
     const downloads = url === absolute(folder(lang)) ? 2 : 1
     assert.deepEqual(page.cta, Array(downloads).fill(download), url)
-    assert.deepEqual(page.navigation, ["compare", "shortcut", "ai", "languages", "features", "faq"])
+    assert.deepEqual(page.navigation, ["compare", "shortcut", "languages", "reactions", "ai", "features", "faq"])
     assert.equal(new Set(page.ids).size, page.ids.length)
     assert.equal(page.dir, lang === "ar" ? "rtl" : "ltr")
     assert.equal(canonical, url)
@@ -221,7 +229,9 @@ test("all published pages, language links, anchors, structured data and feeds ag
       assert.equal(page.faqLinks, 0, url)
       assert.deepEqual(page.questions, strings.questions, lang)
       assert.deepEqual(page.providers, ["ChatGPT", "OpenAI API", "Anthropic API"])
-      assert.deepEqual(schema.mainEntity.featureList, [strings.languagesTitle, strings.shortcutHint, strings.cloudBody, ...page.features])
+      const [kaomoji, online, ...remaining] = page.features
+      assert.deepEqual(schema.mainEntity.featureList,
+        [strings.languagesTitle, strings.shortcutHint, kaomoji, `${page.mediaTitle} ${online}`, ...remaining])
       assert.deepEqual(page.free, [[strings.free, repo], [strings.free, repo]])
       assert.equal(schema.mainEntity.isAccessibleForFree, true)
       assert.deepEqual(schema.mainEntity.offers, { "@type": "Offer", price: 0, priceCurrency: "USD", url: download })
@@ -230,8 +240,11 @@ test("all published pages, language links, anchors, structured data and feeds ag
       assert.deepEqual(page.formats, inputExamples.map(({ query, emoji }) => [query, emoji]), lang)
       assert.deepEqual(page.faceExamples, faceExamples, lang)
       assert.equal(page.kaomojiBody, strings.kaomojiBody, lang)
-      assert.deepEqual(page.features, [strings.kaomojiTitle, strings.selectionBody, strings.formatsBody, strings.tonesBody,
-        strings.stickersBody, strings.collectionBody, strings.imageBody])
+      assert.equal(page.mediaTitle, strings.gifTitle, lang)
+      assert.deepEqual(page.mediaTabs, [strings.gifsTab, strings.stickersTab], lang)
+      assert.equal(page.mediaCredit, "Powered by KLIPY", lang)
+      assert.deepEqual(page.features, [strings.kaomojiTitle, strings.gifBody, strings.cloudBody, strings.selectionBody,
+        strings.formatsBody, strings.tonesBody, strings.stickersBody, strings.collectionBody, strings.imageBody])
       assert.equal(schema.mainEntity.license, absolute("licenses/"))
       assert.equal(schema.mainEntity.downloadUrl, download)
       assert.deepEqual(schema.hasPart.mainEntity.map(q => [q.name, q.acceptedAnswer.text]), page.questions)
@@ -248,7 +261,8 @@ test("all published pages, language links, anchors, structured data and feeds ag
           ...sources.map(file => read("../../dictionary/licenses/" + file).trim()),
           read("../../app/Resources/Sentry-LICENSE.txt").trim(),
           read("../../app/Resources/Sparkle-LICENSE.txt").trim(),
-          read("../assets/octicons-license.txt").trim()
+          read("../assets/octicons-license.txt").trim(),
+          read("../assets/reaction-credits.txt").trim()
         ])
         assert.ok(page.notices.every(copy => read("notices.txt").includes(copy)))
       } else {

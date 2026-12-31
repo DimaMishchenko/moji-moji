@@ -4,17 +4,29 @@ import DesignSystem
 import SwiftUI
 import Synchronization
 
+enum PickerCellRequest: Equatable {
+  case variants(String)
+  case menu(String)
+
+  var itemID: String {
+    switch self {
+    case .variants(let id), .menu(let id): id
+    }
+  }
+}
+
 /// SwiftUI scrolls by row. One bridge per visible row keeps search edits
 /// independent of the number of gestures, menus and actions on each item.
 struct MojiMojiRow: NSViewRepresentable {
   let layout: MojiMojiNavigationLayout.Row
   let horizontalInset: CGFloat
   let selectedItemID: String?
-  let usageStore: EmojiUsageStore
+  let followsSelection: Bool
+  let usageStore: EmojiUsageStore?
   let onSelect: (EmojiSelection) -> Void
   let onCopy: EmojiCopyAction?
   let onRequestDeletion: (EmojiSelection) -> Void
-  @Binding var variantRequestID: String?
+  @Binding var cellRequest: PickerCellRequest?
 
   func makeNSView(context: Context) -> MojiMojiRowView {
     MojiMojiRowView()
@@ -23,15 +35,19 @@ struct MojiMojiRow: NSViewRepresentable {
   func updateNSView(_ row: MojiMojiRowView, context: Context) {
     row.configure(
       self, rightToLeft: context.environment.layoutDirection == .rightToLeft,
+      keyboardFocus: followsSelection,
       animates: !context.environment.accessibilityReduceMotion)
-    row.setSelectionPulse(context.environment.practiceHighlight == .pulse)
-    if let request = variantRequestID, let cell = row.cell(for: request) {
+    row.setSelectionHint(pulse: context.environment.pulsePracticeSelection)
+    if let request = cellRequest, let cell = row.cell(for: request.itemID) {
       DispatchQueue.main.async { [weak cell] in
-        guard variantRequestID == request, let cell, cell.item?.id == request,
+        guard cellRequest == request, let cell, cell.item?.id == request.itemID,
           cell.window?.isVisible == true
         else { return }
-        variantRequestID = nil
-        cell.presentVariants()
+        cellRequest = nil
+        switch request {
+        case .variants: cell.presentVariants()
+        case .menu: _ = cell.accessibilityPerformShowMenu()
+        }
       }
     }
   }
@@ -48,13 +64,14 @@ final class MojiMojiRowView: NSView {
   private var inset: CGFloat = 0
   fileprivate var rightToLeft = false
   private var selectedColumn: Int?
+  private var showsFocusRing = false
   private var pulse: CALayer?
   fileprivate var usageStore: EmojiUsageStore?
   fileprivate var onSelect: ((EmojiSelection) -> Void)?
   fileprivate var onCopy: EmojiCopyAction?
   fileprivate var onRequestDeletion: ((EmojiSelection) -> Void)?
 
-  func configure(_ row: MojiMojiRow, rightToLeft: Bool, animates: Bool) {
+  func configure(_ row: MojiMojiRow, rightToLeft: Bool, keyboardFocus: Bool, animates: Bool) {
     usageStore = row.usageStore
     onSelect = row.onSelect
     onCopy = row.onCopy
@@ -90,8 +107,10 @@ final class MojiMojiRowView: NSView {
         .configure(
           item, isSelected: isSelected, usageStore: row.usageStore, animates: animates)
     }
-    if selected != selectedColumn {
+    let focused = keyboardFocus && selected != nil
+    if selected != selectedColumn || focused != showsFocusRing {
       selectedColumn = selected
+      showsFocusRing = focused
       needsDisplay = true
     }
   }
@@ -134,13 +153,16 @@ final class MojiMojiRowView: NSView {
       ? EmojiPickerMetrics.kaomojiCornerRadius : EmojiPickerMetrics.selectionSize.height / 2
   }
 
-  func setSelectionPulse(_ active: Bool) {
-    guard active, let rect = selectionRect, let layer else {
+  func setSelectionHint(pulse animate: Bool) {
+    guard animate, let rect = selectionRect, let layer else {
       pulse?.removeFromSuperlayer()
       pulse = nil
       return
     }
-    guard pulse == nil else { return }
+    if let pulse {
+      pulse.frame = rect
+      return
+    }
     let ring = CALayer()
     ring.frame = rect
     ring.cornerRadius = cornerRadius
@@ -152,13 +174,22 @@ final class MojiMojiRowView: NSView {
     let animation = CABasicAnimation(keyPath: "opacity")
     animation.fromValue = 0
     animation.toValue = 1
-    animation.duration = PracticeHighlight.pulseDuration / 2
+    animation.duration = PickerGuide.pulseDuration / 2
     animation.autoreverses = true
     animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
     ring.add(animation, forKey: "pulse")
   }
 
   override func draw(_ dirtyRect: NSRect) {
+    defer {
+      if showsFocusRing, let rect = selectionRect?.insetBy(dx: 1, dy: 1) {
+        let ring = NSBezierPath(
+          roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
+        NSColor.controlAccentColor.setStroke()
+        ring.lineWidth = 2
+        ring.stroke()
+      }
+    }
     if rowLayout?.isKaomoji == true {
       let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
       for (column, cell) in cells.enumerated() where cell.frame.intersects(dirtyRect) {
@@ -186,7 +217,9 @@ final class MojiMojiRowView: NSView {
   }
 
   func reset() {
-    setSelectionPulse(false)
+    setSelectionHint(pulse: false)
+    selectedColumn = nil
+    showsFocusRing = false
     rowLayout = nil
     for cell in cells { cell.reset() }
     onSelect = nil
@@ -210,7 +243,7 @@ final class MojiMojiCell: NSView {
   override var mouseDownCanMoveWindow: Bool { false }
 
   func configure(
-    _ item: MojiMojiItem, isSelected: Bool, usageStore: EmojiUsageStore, animates: Bool
+    _ item: MojiMojiItem, isSelected: Bool, usageStore: EmojiUsageStore?, animates: Bool
   ) {
     if selected != isSelected {
       selected = isSelected
@@ -227,7 +260,7 @@ final class MojiMojiCell: NSView {
       if item.selection.isKaomoji {
         kaomojiGlyph = KaomojiGlyph(item.selection.value)
         toolTip = item.accessibilityLabel
-      } else if EmojiBrowserCatalog.shared.hasVariants(for: item.selection) {
+      } else if usageStore != nil, EmojiBrowserCatalog.shared.hasVariants(for: item.selection) {
         hasVariants = true
         setAccessibilityCustomActions([
           NSAccessibilityCustomAction(name: localized("Variants")) { [weak self] in
@@ -238,7 +271,7 @@ final class MojiMojiCell: NSView {
         ])
       }
     }
-    guard let asset = item.selection.asset else { return }
+    guard let asset = item.selection.asset, let usageStore else { return }
     let image = usageStore.image(for: item.selection)
     let view: NSImageView
     if let artwork {
@@ -364,9 +397,16 @@ final class MojiMojiCell: NSView {
       entry.target = self
       entry.tag = command.rawValue
       entry.representedObject = item
-      if command == .copyImage {
+      switch command {
+      case .copyImage:
         entry.keyEquivalent = CopyImageShortcut.key
         entry.keyEquivalentModifierMask = CopyImageShortcut.modifiers
+      case .copy: entry.keyEquivalent = "c"
+      case .favorite: entry.keyEquivalent = "d"
+      case .variants:
+        entry.keyEquivalent = " "
+        entry.keyEquivalentModifierMask = []
+      case .recent, .delete: break
       }
     }
     if hasVariants { add(localized(.pickerVariantsMenuTitle), .variants) }
@@ -521,6 +561,7 @@ struct EmojiAssetArtwork: NSViewRepresentable {
   let image: NSImage
   let animates: Bool
   var size: CGFloat = EmojiPickerMetrics.emojiFontSize
+  var width: CGFloat?
 
   func makeNSView(context: Context) -> NSImageView {
     let view = NSImageView()
@@ -532,7 +573,7 @@ struct EmojiAssetArtwork: NSViewRepresentable {
   func sizeThatFits(
     _ proposal: ProposedViewSize, nsView: NSImageView, context: Context
   ) -> CGSize? {
-    CGSize(width: size, height: size)
+    CGSize(width: width ?? size, height: size)
   }
 
   func updateNSView(_ view: NSImageView, context: Context) {

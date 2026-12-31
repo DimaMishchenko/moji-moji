@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
@@ -7,15 +8,17 @@ struct StickerLibrarySettingsView: View {
   @Bindable var model: StickerLibraryModel
   var onCreateGenmoji: ((CGRect) -> Void)? = nil
   @State private var creation = NativeGenmoji.Availability.unavailable
-  @State private var selectedIDs: Set<String> = []
+  @State private var selection = StickerLibrarySelection()
+  @State private var searchSelection: TextSelection?
+  @State private var keyMonitor: Any?
+  @State private var menuRequest = 0
   @State private var isImporting = false
   @State private var confirmsDeletion = false
   @State private var confirmsReset = false
   @State private var pendingDeletion: [EmojiSelection] = []
   @State private var pendingRename: EmojiSelection?
   @State private var renameText = ""
-  @State private var focusedID: String?
-  @FocusState private var galleryFocused: Bool
+  @State private var galleryTarget = LibraryKeyboardTarget()
   @FocusState private var searchFocused: Bool
   @Environment(\.layoutDirection) private var layoutDirection
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -60,17 +63,23 @@ struct StickerLibrarySettingsView: View {
     .onAppear {
       model.refresh()
       if model.collection == .genmoji { creation = NativeGenmoji.availability }
+      if keyMonitor == nil {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+          handleKey(event) ? nil : event
+        }
+      }
+    }
+    .onDisappear {
+      if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+      keyMonitor = nil
     }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
     { _ in
       if model.collection == .genmoji { creation = NativeGenmoji.availability }
     }
-    .onChange(of: model.items.map(\.id)) { _, ids in
-      selectedIDs.formIntersection(ids)
-      if let focusedID, !ids.contains(focusedID) {
-        self.focusedID = ids.first(where: { selectedIDs.contains($0) }) ?? ids.first
-        if galleryFocused, selectedIDs.isEmpty, let first = ids.first { selectedIDs = [first] }
-      }
+    .onChange(of: model.items.map(\.id)) { old, ids in
+      selection.update(from: old, to: ids, focusedInGrid: galleryTarget.focused)
+      if ids.isEmpty, !model.query.isEmpty, galleryTarget.focused { searchFocused = true }
     }
     .fileImporter(
       isPresented: $isImporting, allowedContentTypes: [.image], allowsMultipleSelection: true
@@ -85,6 +94,7 @@ struct StickerLibrarySettingsView: View {
       titleVisibility: .visible
     ) {
       Button(localized("Reset Library"), role: .destructive) { model.resetUnreadableLibrary() }
+        .keyboardShortcut(.confirmDeletion)
       Button(localized("Cancel"), role: .cancel) {}
     } message: {
       Text(
@@ -101,9 +111,9 @@ struct StickerLibrarySettingsView: View {
         role: .destructive
       ) {
         _ = model.delete(pendingDeletion)
-        selectedIDs.formIntersection(model.items.map(\.id))
         pendingDeletion = []
       }
+      .keyboardShortcut(.confirmDeletion)
       Button(localized("Cancel"), role: .cancel) { pendingDeletion = [] }
     } message: {
       Text(
@@ -115,15 +125,16 @@ struct StickerLibrarySettingsView: View {
       isPresented: Binding(
         get: { pendingRename != nil },
         set: { if !$0 { pendingRename = nil } }
-      )
-    ) {
+      ), presenting: pendingRename
+    ) { item in
       TextField(localized("Name"), text: $renameText)
         .lineLimit(1)
       Button(localized("Cancel"), role: .cancel) { pendingRename = nil }
       Button(localized("Rename")) {
-        if let item = pendingRename { model.rename(item, to: renameText) }
+        model.rename(item, to: renameText)
         pendingRename = nil
       }
+      .keyboardShortcut(.defaultAction)
       .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
     .alert(
@@ -148,9 +159,10 @@ struct StickerLibrarySettingsView: View {
       Image(systemName: "magnifyingglass")
         .foregroundStyle(Color.ds.textSecondary)
         .accessibilityHidden(true)
-      TextField("Search", text: $model.query)
+      TextField("Search", text: $model.query, selection: $searchSelection)
         .textFieldStyle(.plain)
         .focused($searchFocused)
+        .onSubmit(enterGallery)
         .accessibilityLabel(
           localized(model.collection == .genmoji ? "Search saved Genmoji" : "Search saved stickers")
         )
@@ -173,7 +185,9 @@ struct StickerLibrarySettingsView: View {
     )
     .overlay {
       RoundedRectangle(cornerRadius: CGFloat.ds.radius.sm)
-        .strokeBorder(Color(nsColor: .separatorColor))
+        .strokeBorder(
+          searchFocused ? Color.accentColor : Color(nsColor: .separatorColor),
+          lineWidth: searchFocused ? 2 : 1)
     }
     .layoutPriority(1)
   }
@@ -182,18 +196,21 @@ struct StickerLibrarySettingsView: View {
     Group {
       if model.collection == .stickers {
         Button("Add Images") { isImporting = true }
+          .keyboardShortcut("o")
+          .keyboardActivatable { isImporting = true }
           .fixedSize()
       } else if creation == .needsAppleIntelligence {
         Button("Turn On Apple Intelligence…") { NativeGenmoji.openIntelligenceSettings() }
+          .keyboardActivatable { NativeGenmoji.openIntelligenceSettings() }
       } else if creation == .available, let onCreateGenmoji {
         ScreenAnchoredButton(title: localized(.pickerGenmojiButtonLabel), action: onCreateGenmoji)
+          .keyboardShortcut("g")
       }
-      Button {
-        Task { await model.importClipboard() }
-      } label: {
+      Button(action: importClipboard) {
         Label("Import from Clipboard", systemImage: "document.on.clipboard")
       }
-      .help("Import from Clipboard")
+      .keyboardActivatable { importClipboard() }
+      .help(localized("Import from Clipboard") + "  ⇧⌘V")
     }
     .controlSize(.regular)
     .disabled(!canEdit)
@@ -208,7 +225,9 @@ struct StickerLibrarySettingsView: View {
             systemImage: "exclamationmark.triangle")
           HStack {
             Button("Export Backup…", action: selectBackupDirectory)
+              .keyboardActivatable { selectBackupDirectory() }
             Button("Reset Library…", role: .destructive) { confirmsReset = true }
+              .keyboardActivatable { confirmsReset = true }
             if model.exporting { ProgressView().controlSize(.small) }
           }
           .disabled(model.exporting)
@@ -217,6 +236,7 @@ struct StickerLibrarySettingsView: View {
           Button("Show Backup in Finder") {
             NSWorkspace.shared.activateFileViewerSelecting([backup])
           }
+          .keyboardActivatable { NSWorkspace.shared.activateFileViewerSelecting([backup]) }
           .help(backup.path)
         }
       }
@@ -259,37 +279,15 @@ struct StickerLibrarySettingsView: View {
           }
           .padding(padding)
         }
-        .focusable()
-        .focusEffectDisabled()
-        .focused($galleryFocused)
-        .onChange(of: galleryFocused) { _, focused in
-          if focused,
-            let item = model.items.first(where: { $0.id == focusedID }) ?? model.items.first
-          {
-            focusedID = item.id
-            if selectedIDs.isEmpty { selectedIDs = [item.id] }
-          }
+        .background { ScreenAnchor(view: galleryTarget).allowsHitTesting(false) }
+        .onChange(of: columnCount, initial: true) { _, count in
+          galleryTarget.columnCount = count
         }
-        .onMoveCommand { direction in
-          let modifiers = NSEvent.modifierFlags
-          guard galleryFocused, modifiers.isDisjoint(with: [.command, .control, .option]),
-            let item = model.items.first(where: { $0.id == focusedID })
-          else { return }
-          moveSelection(
-            from: item, direction: direction, modifiers: modifiers, columnCount: columnCount)
+        .onChange(of: galleryTarget.focused) { _, focused in
+          if focused { selection.enter(model.items.map(\.id)) }
         }
-        .onKeyPress(keys: ["c"]) { key in
-          guard galleryFocused, key.modifiers.subtracting([.capsLock, .numericPad]) == .command,
-            selectedItems.count == 1, let selected = selectedItems.first
-          else { return .ignored }
-          Task { await model.copy(selected) }
-          return .handled
-        }
-        .onChange(of: focusedID) { _, id in
+        .onChange(of: selection.focused) { _, id in
           if let id { proxy.scrollTo(id) }
-        }
-        .onDeleteCommand {
-          if galleryFocused { requestDeletion(selectedItems) }
         }
       }
     }
@@ -297,22 +295,31 @@ struct StickerLibrarySettingsView: View {
 
   private func tile(_ item: EmojiSelection) -> some View {
     Button {
-      if NSEvent.modifierFlags.contains(.command) {
-        if !selectedIDs.insert(item.id).inserted { selectedIDs.remove(item.id) }
-      } else {
-        selectedIDs = [item.id]
-      }
-      focusedID = item.id
-      galleryFocused = true
+      selection.select(item.id, toggling: NSEvent.modifierFlags.contains(.command))
+      galleryTarget.focus()
     } label: {
       VStack(spacing: CGFloat.ds.spacing.sm) {
         preview(item)
           .frame(width: 72, height: 72)
           .padding(CGFloat.ds.spacing.xs)
           .background {
-            if selectedIDs.contains(item.id) {
+            if selection.ids.contains(item.id) {
               RoundedRectangle(cornerRadius: CGFloat.ds.radius.md)
                 .fill(Color.accentColor.opacity(0.12))
+            }
+          }
+          .overlay {
+            if galleryTarget.focused && selection.focused == item.id {
+              RoundedRectangle(cornerRadius: CGFloat.ds.radius.md)
+                .strokeBorder(Color.accentColor, lineWidth: 2)
+            }
+          }
+          .overlay(alignment: .topLeading) {
+            if selection.ids.contains(item.id) {
+              Image(systemName: "checkmark.circle.fill")
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, Color.accentColor)
+                .padding(.ds.spacing.xs)
             }
           }
           .overlay(alignment: .topTrailing) {
@@ -320,6 +327,9 @@ struct StickerLibrarySettingsView: View {
               Image(systemName: "star.fill")
                 .font(.caption2)
                 .foregroundStyle(Color.accentColor)
+                .padding(.ds.spacing.xs)
+                .background(.background, in: Circle())
+                .padding(.ds.spacing.xs)
             }
           }
           .accessibilityHidden(true)
@@ -332,50 +342,150 @@ struct StickerLibrarySettingsView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .focusable(false)
     .accessibilityLabel(item.value)
     .help(item.value)
-    .accessibilityAddTraits(selectedIDs.contains(item.id) ? .isSelected : [])
+    .accessibilityAddTraits(selection.ids.contains(item.id) ? .isSelected : [])
     .accessibilityHint("Use arrow keys to move between items or open the context menu for actions.")
-    .contextMenu {
-      Button(localized("Copy")) { Task { await model.copy(item) } }
-      if canEdit {
-        Button(localized("Rename…")) { requestRename(item) }
-        Button(
-          model.isFavorite(item)
-            ? localized("Remove from Favorites") : localized("Add to Favorites")
-        ) {
-          model.toggleFavorite(item)
-        }
-        Divider()
-        Button(localized("Delete…"), role: .destructive) {
-          requestDeletion(selectedIDs.contains(item.id) ? selectedItems : [item])
-        }
+    .contextMenu { itemActions(item) }
+    .background {
+      if galleryTarget.focused, selection.focused == item.id {
+        KeyboardMenuAnchor(request: menuRequest) { itemActions(item) }
       }
     }
   }
 
-  private func moveSelection(
-    from item: EmojiSelection, direction: MoveCommandDirection, modifiers: NSEvent.ModifierFlags,
-    columnCount: Int
-  ) {
-    let items = model.items
-    guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+  @ViewBuilder private func itemActions(_ item: EmojiSelection) -> some View {
+    Button(localized("Copy")) { Task { await model.copy(item) } }
+    if canEdit {
+      Button(localized("Rename…")) { requestRename(item) }
+      Button(
+        model.isFavorite(item)
+          ? localized("Remove from Favorites") : localized("Add to Favorites")
+      ) {
+        model.toggleFavorite(item)
+      }
+      Divider()
+      Button(localized("Delete…"), role: .destructive) {
+        requestDeletion(selection.ids.contains(item.id) ? selectedItems : [item])
+      }
+    }
+  }
+
+  private func enterGallery() {
+    guard let first = model.items.first, !model.importing else { return }
+    selection.select(first.id)
+    galleryTarget.focus()
+  }
+
+  private func importClipboard() {
+    Task { await model.importClipboard() }
+  }
+
+  private func handleKey(_ event: NSEvent) -> Bool {
+    guard let window = event.window, window.isKeyWindow,
+      window.identifier == MojiMojiSettingsView.windowIdentifier, window.attachedSheet == nil,
+      !isImporting, !confirmsReset, !confirmsDeletion, pendingRename == nil,
+      model.errorMessage == nil,
+      (window.firstResponder as? NSTextView)?.hasMarkedText() != true
+    else { return false }
+    let modifiers = event.modifierFlags.intersection([.command, .control, .shift, .option])
+    let key = event.characters(byApplyingModifiers: .command)?.lowercased()
+    if modifiers == .command, key == "f", !emptyCollection {
+      searchFocused = true
+      searchSelection = TextSelection(range: model.query.startIndex..<model.query.endIndex)
+      return true
+    }
+    let editingText = window.firstResponder is NSTextView
+    if key == "v", canEdit,
+      modifiers == [.command, .shift] || (modifiers == .command && !editingText)
+    {
+      if !event.isARepeat { importClipboard() }
+      return true
+    }
+    if editingText {
+      guard searchFocused, modifiers.isEmpty else { return false }
+      switch Int(event.keyCode) {
+      case kVK_DownArrow:
+        enterGallery()
+      case kVK_Escape where !model.query.isEmpty:
+        model.query = ""
+      default: return false
+      }
+      return true
+    }
+    guard window.firstResponder === galleryTarget, !model.importing else { return false }
+    if Int(event.keyCode) == kVK_Tab, modifiers.isEmpty || modifiers == .shift {
+      if modifiers == .shift {
+        window.selectPreviousKeyView(galleryTarget)
+      } else {
+        window.selectNextKeyView(galleryTarget)
+      }
+      return true
+    }
+    if moveSelection(event, modifiers: modifiers) { return true }
+    if (modifiers == .control && Int(event.keyCode) == kVK_Return)
+      || (modifiers == .shift && Int(event.keyCode) == kVK_F10)
+    {
+      if !event.isARepeat { menuRequest += 1 }
+      return true
+    }
+    if modifiers == .command {
+      switch key {
+      case "a": selection.selectAll(model.items.map(\.id))
+      case "c":
+        guard let item = singleSelection else { return false }
+        if !event.isARepeat { Task { await model.copy(item) } }
+      case "d":
+        guard let item = singleSelection, canEdit else { return false }
+        if !event.isARepeat { model.toggleFavorite(item) }
+      default:
+        guard Int(event.keyCode) == kVK_Delete else { return false }
+        if !event.isARepeat { requestDeletion(selectedItems) }
+      }
+      return true
+    }
+    guard modifiers.isEmpty else { return false }
+    switch Int(event.keyCode) {
+    case kVK_Escape: searchFocused = true
+    case kVK_Space:
+      guard let focused = selection.focused else { return false }
+      if !event.isARepeat { selection.select(focused, toggling: true) }
+    case kVK_Return, kVK_ANSI_KeypadEnter:
+      guard let item = singleSelection, canEdit else { return false }
+      if !event.isARepeat { requestRename(item) }
+    case kVK_Delete, kVK_ForwardDelete:
+      if !event.isARepeat { requestDeletion(selectedItems) }
+    default: return false
+    }
+    return true
+  }
+
+  private func moveSelection(_ event: NSEvent, modifiers: NSEvent.ModifierFlags) -> Bool {
+    guard modifiers == .option || modifiers.isSubset(of: [.command, .shift]) else { return false }
+    let ids = model.items.map(\.id)
+    let movement: StickerLibrarySelection.Movement =
+      modifiers == .option ? .focus : (modifiers.contains(.shift) ? .extend : .select)
+    let columnCount = galleryTarget.columnCount
     let offset: Int
-    switch direction {
-    case .left: offset = layoutDirection == .rightToLeft ? 1 : -1
-    case .right: offset = layoutDirection == .rightToLeft ? -1 : 1
-    case .up: offset = -columnCount
-    case .down: offset = columnCount
-    @unknown default: return
+    switch Int(event.keyCode) {
+    case kVK_LeftArrow: offset = layoutDirection == .rightToLeft ? 1 : -1
+    case kVK_RightArrow: offset = layoutDirection == .rightToLeft ? -1 : 1
+    case kVK_Home: offset = -ids.count
+    case kVK_End: offset = ids.count
+    case kVK_UpArrow:
+      if modifiers.isEmpty, let current = selection.focused,
+        ids.prefix(columnCount).contains(current)
+      {
+        searchFocused = true
+        return true
+      }
+      offset = modifiers.contains(.command) ? -ids.count : -columnCount
+    case kVK_DownArrow: offset = modifiers.contains(.command) ? ids.count : columnCount
+    default: return false
     }
-    let next = items[min(max(index + offset, 0), items.count - 1)]
-    if modifiers.contains(.shift) {
-      selectedIDs.insert(item.id)
-      selectedIDs.insert(next.id)
-    } else {
-      selectedIDs = [next.id]
-    }
-    focusedID = next.id
+    selection.move(by: offset, in: ids, movement: movement)
+    return true
   }
 
   private func requestRename(_ item: EmojiSelection) {
@@ -384,7 +494,11 @@ struct StickerLibrarySettingsView: View {
   }
 
   private var selectedItems: [EmojiSelection] {
-    model.items.filter { selectedIDs.contains($0.id) }
+    model.items.filter { selection.ids.contains($0.id) }
+  }
+
+  private var singleSelection: EmojiSelection? {
+    selection.ids.count == 1 ? selectedItems.first : nil
   }
 
   private var canEdit: Bool {
@@ -406,5 +520,29 @@ struct StickerLibrarySettingsView: View {
         .font(.title2).foregroundStyle(Color.ds.textSecondary)
         .help("Original image unavailable. You can delete it or import it again.")
     }
+  }
+}
+
+@Observable
+private final class LibraryKeyboardTarget: NSView {
+  private(set) var focused = false
+  var columnCount = 1
+
+  override var acceptsFirstResponder: Bool { true }
+
+  func focus() {
+    window?.makeFirstResponder(self)
+  }
+
+  override func becomeFirstResponder() -> Bool {
+    guard super.becomeFirstResponder() else { return false }
+    focused = true
+    return true
+  }
+
+  override func resignFirstResponder() -> Bool {
+    guard super.resignFirstResponder() else { return false }
+    focused = false
+    return true
   }
 }

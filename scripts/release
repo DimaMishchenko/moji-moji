@@ -231,7 +231,15 @@ def configure_diagnostics(info, dsn, symbols_uploaded):
         info["MojiSentryDSN"] = dsn
 
 
-def package(version, build, notes, rehearsal, dsn):
+def configure_klipy(info, api_key):
+    require("MojiKlipyAPIKey" not in info, "The unsigned app must not contain a KLIPY key.")
+    if api_key:
+        require(re.fullmatch(r"[!-~]+", api_key) and api_key not in (".", ".."),
+                "Expected a KLIPY app key.")
+        info["MojiKlipyAPIKey"] = api_key
+
+
+def package(version, build, notes, rehearsal, dsn, klipy_api_key):
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         temp = Path(folder)
         assets = temp / "assets"
@@ -244,6 +252,7 @@ def package(version, build, notes, rehearsal, dsn):
         plist = app / "Contents/Info.plist"
         info = plistlib.loads(plist.read_bytes())
         configure_diagnostics(info, dsn, not rehearsal and os.environ.get("SENTRY_SYMBOLS_UPLOADED") == "true")
+        configure_klipy(info, klipy_api_key)
         require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleVersion"] == build and
                 info["CFBundleShortVersionString"] == version and info["SUFeedURL"] == FEED and
                 info["SURequireSignedFeed"] and info["SURequireFeedBundleIdentifier"] and
@@ -267,7 +276,7 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
             info["SUFeedURL"] = f"{releases_url}/latest/download/appcast.xml"
         else:
             key = Path(os.environ["SPARKLE_KEY_FILE"])
-        if rehearsal or dsn:
+        if rehearsal or dsn or klipy_api_key:
             plist.write_bytes(plistlib.dumps(info))
         sign_app(app, identity)
         create_disk_image(version, app, dmg, rehearsal=rehearsal)
@@ -284,6 +293,7 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
 
 def main():
     dsn = os.environ.pop("SENTRY_DSN", "")
+    klipy_api_key = os.environ.pop("KLIPY_API_KEY", "")
     parser = argparse.ArgumentParser(description="Build or verify Moji Moji for Mac.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--archive-only", action="store_true")
@@ -315,7 +325,8 @@ def main():
             with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
                 print(f"version={version}", file=outputs)
         return
-    package(version, build, notes, rehearsal=not args.sign_only, dsn=dsn if args.sign_only else "")
+    package(version, build, notes, rehearsal=not args.sign_only, dsn=dsn if args.sign_only else "",
+            klipy_api_key=klipy_api_key if args.sign_only else "")
     summary = f"Moji Moji {version} (build {build}) · Last app change `{source[:12]}`"
     print(summary)
     if "GITHUB_STEP_SUMMARY" in os.environ:

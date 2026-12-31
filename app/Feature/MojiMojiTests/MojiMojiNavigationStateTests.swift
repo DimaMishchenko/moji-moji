@@ -5,6 +5,43 @@ import Testing
 @testable import MojiMoji
 
 @Suite struct MojiMojiNavigationStateTests {
+  @Test(arguments: [2, 3, 6])
+  func mediaAndVariantArrowsRespectVisibleRows(columns: Int) {
+    let count = columns * 2 + 1
+    func moved(_ direction: MojiMojiNavigationDirection, _ index: Int) -> Int? {
+      direction.adjacentIndex(to: index, count: count, columns: columns)
+    }
+    #expect(moved(.up, columns - 1) == nil)
+    #expect(moved(.left, columns) == nil)
+    #expect(moved(.right, columns - 1) == nil)
+    #expect(moved(.right, columns) == columns + 1)
+    #expect(moved(.left, columns + 1) == columns)
+    #expect(moved(.down, columns - 1) == count - 2)
+    #expect(moved(.down, count - 2) == count - 1)
+    #expect(moved(.up, count - 1) == columns)
+    #expect(moved(.right, count - 1) == nil)
+    #expect(moved(.down, count - 1) == nil)
+    #expect(moved(.left, count) == nil)
+    #expect(moved(.right, -1) == nil)
+  }
+
+  @Test func tabVisitsOnlyAvailableResultsAndNoticeControlsInBothDirections() {
+    let hints: [PickerHint] = [.genmoji, .reload("Unavailable")]
+    let stops: [PickerKeyboardFocus] = [
+      .search, .results, .hint(.genmoji, .action), .hint(.genmoji, .dismiss),
+      .hint(.reload("Unavailable"), .action), .search
+    ]
+    for (from, to) in zip(stops, stops.dropFirst()) {
+      #expect(from.next(backward: false, hasResults: true, hints: hints) == to)
+      #expect(to.next(backward: true, hasResults: true, hints: hints) == from)
+    }
+    let search = PickerKeyboardFocus.search
+    #expect(search.next(backward: false, hasResults: false, hints: hints) == stops[2])
+    #expect(search.next(backward: true, hasResults: false, hints: hints) == stops[4])
+    #expect(search.next(backward: false, hasResults: false, hints: []) == .search)
+    #expect(stops[3].next(backward: true, hasResults: true, hints: []) == .results)
+  }
+
   @Test(arguments: [1, 5, 6, 7, 10, EmojiCatalogMapping.maximumOnlineMatches])
   func allProviderResultsHaveVisibleRowsAndReturnTargets(count: Int) throws {
     let items = makeItems(count)
@@ -19,6 +56,7 @@ import Testing
       #expect(state.resolvedSelection(in: layout) == item.selection)
       let row = try #require(layout.rowID(containing: item.id))
       #expect(row == .init(section: "luna", index: index / 6))
+      #expect(layout.rows[row.index].column(of: item.id) == index % 6)
     }
     let atEnd = state.move(.down, in: layout)
     #expect(!atEnd)
@@ -55,6 +93,23 @@ import Testing
       #expect(state.resolvedSelection(in: layout) == expected.selection)
       state.selectItemID(layout.firstKaomoji?.id)
       #expect(state.resolvedSelection(in: layout) == text.selection)
+      #expect(layout.firstEmoji == (expected == text ? nil : expected))
+    }
+  }
+
+  @Test func emojiShortcutSkipsSavedImagesSymbolsAndKaomojiInSearch() {
+    let asset = EmojiAssetReference(kind: .image, identifier: "cat", typeIdentifier: "public.png")
+    let sticker = MojiMojiItem(
+      id: "cat", selection: EmojiSelection(id: "cat", value: "cat", asset: asset),
+      accessibilityLabel: "Cat")
+    let symbol = MojiMojiItem(
+      id: "star", selection: EmojiSelection(symbol: "☆"), accessibilityLabel: "Star")
+    let emoji = makeItems(1)[0]
+    let faces = MojiMojiContent.Section(id: "kaomoji", title: "", items: [face("ಠ_ಠ")])
+    for (hits, expected) in [([sticker, symbol], nil), ([sticker, emoji, symbol], emoji)] {
+      let layout = MojiMojiNavigationLayout(
+        sections: [.init(id: "search", title: "", items: hits), faces], columnCount: 6)
+      #expect(layout.firstEmoji == expected)
     }
   }
 

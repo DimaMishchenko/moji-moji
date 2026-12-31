@@ -24,8 +24,7 @@ enum PickerHint: Hashable {
     }
   }
 
-  fileprivate var content: (text: String, symbol: String, tone: PickerHintView.Tone, action: String)
-  {
+  var content: (text: String, symbol: String, tone: PickerHintView.Tone, action: String) {
     switch self {
     case .update(let update):
       let text =
@@ -85,10 +84,33 @@ enum PickerHint: Hashable {
   }
 }
 
+enum PickerKeyboardFocus: Equatable {
+  case search, results
+  case hint(PickerHint, PickerHintView.Control)
+
+  func next(backward: Bool, hasResults: Bool, hints: [PickerHint]) -> Self {
+    var stops: [Self] = [.search]
+    if hasResults { stops.append(.results) }
+    for hint in hints {
+      stops.append(.hint(hint, .action))
+      if hint.dismissalHelp != nil { stops.append(.hint(hint, .dismiss)) }
+    }
+    let current = stops.firstIndex(of: self) ?? 0
+    let step = backward ? stops.count - 1 : 1
+    return stops[(current + step) % stops.count]
+  }
+}
+
 struct PickerFooter: View {
   let hints: [PickerHint]
   let onAction: (PickerHint) -> Void
   let onDismiss: (PickerHint) -> Void
+  let focus: PickerKeyboardFocus
+
+  private func focusedControl(for hint: PickerHint) -> PickerHintView.Control? {
+    guard case .hint(let focused, let control) = focus, focused == hint else { return nil }
+    return control
+  }
 
   var body: some View {
     if !hints.isEmpty {
@@ -100,7 +122,7 @@ struct PickerFooter: View {
             text: content.text, symbol: content.symbol, tone: content.tone,
             actionTitle: content.action, action: { onAction(hint) },
             dismiss: help == nil ? nil : { onDismiss(hint) },
-            dismissalHelp: help ?? localized("Dismiss"))
+            dismissalHelp: help ?? localized("Dismiss"), focusedControl: focusedControl(for: hint))
         }
       }
       .padding(.horizontal, EmojiPickerMetrics.searchHorizontalInset)

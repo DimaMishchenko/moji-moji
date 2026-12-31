@@ -539,6 +539,31 @@ struct AppSettingsTests {
     #expect(!restored.prefillSelectedText)
   }
 
+  @Test func previouslySavedOpeningShortcutsCannotTakeOverPickerCommands() throws {
+    let suite = "MojiMoji.SettingsTests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    for (code, key) in [
+      (kVK_ANSI_D, "D"), (kVK_ANSI_1, "1"), (kVK_ANSI_3, "3"), (kVK_ANSI_Slash, "/")
+    ] {
+      let shortcut = AppSettings.Shortcut(
+        keyCode: UInt32(code), carbonModifiers: UInt32(cmdKey), displayKey: key)
+      defaults.set(try JSONEncoder().encode(shortcut), forKey: "settings.shortcut")
+      let restored = AppSettings(defaults: defaults, prefix: "settings")
+      #expect(restored.openShortcut == .defaultOpen)
+    }
+  }
+
+  @Test func restoredShiftCommandSlashLeavesHelpAvailable() throws {
+    let suite = "MojiMoji.SettingsTests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let help = AppSettings.Shortcut(
+      keyCode: UInt32(kVK_ANSI_Slash), carbonModifiers: UInt32(cmdKey | shiftKey), displayKey: "?")
+    defaults.set(try JSONEncoder().encode(help), forKey: "settings.shortcut")
+    #expect(AppSettings(defaults: defaults, prefix: "settings").openShortcut == .defaultOpen)
+  }
+
   @Test func corruptShortcutUsesDefaultWithoutChangingHistory() throws {
     let suite = "MojiMoji.SettingsTests.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))

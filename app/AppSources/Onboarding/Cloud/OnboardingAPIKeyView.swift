@@ -141,6 +141,7 @@ struct OnboardingAPIKeyView: View {
           .frame(width: entryWidth)
         } else {
           Button("Choose another model") { choosingSavedModel = true }
+            .keyboardActivatable { choosingSavedModel = true }
         }
       }
       if let message {
@@ -156,14 +157,17 @@ struct OnboardingAPIKeyView: View {
             let url = api.billingURL
           {
             Link("Manage billing", destination: url)
+              .keyboardActivatable { openURL(url) }
           }
         }
         .font(.ds.body)
       }
       HStack(spacing: .ds.spacing.md) {
         Button("How to create a key") { detail = .tutorial }
+          .keyboardActivatable { detail = .tutorial }
         Divider().frame(height: 14)
         Button("You may have free API credits") { detail = .credits }
+          .keyboardActivatable { detail = .credits }
           .accessibilityHint("See eligible plans and how to claim credits.")
       }
       .buttonStyle(.link)
@@ -198,7 +202,7 @@ struct OnboardingAPIKeyView: View {
         ForEach(api.recommendations) { option in
           let selected = option.id == preferredModel.id
           if option.id != api.defaultModel.id { Divider() }
-          Button {
+          let select = {
             guard !selected else { return }
             preferredModel = option.model
             if model.validationIssue == .modelUnavailable
@@ -207,7 +211,8 @@ struct OnboardingAPIKeyView: View {
               message = nil
               model.clearDraftModels()
             }
-          } label: {
+          }
+          Button(action: select) {
             HStack(spacing: .ds.spacing.sm) {
               Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 19))
@@ -231,6 +236,7 @@ struct OnboardingAPIKeyView: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
+          .keyboardActivatable(select)
           .accessibilityValue("About \(option.price) per 1,000 requests")
           .accessibilityAddTraits(selected ? .isSelected : [])
         }
@@ -258,11 +264,8 @@ struct OnboardingAPIKeyView: View {
           model.requiresNewKey ? localized("Replace the saved key") : localized("Saved in Keychain")
         )
         Spacer()
-        Button("Replace") {
-          replacing = true
-          choosingSavedModel = false
-          message = nil
-        }
+        Button("Replace", action: replaceKey)
+          .keyboardActivatable(replaceKey)
       } else {
         SecureField("API key", text: $draft)
           .textFieldStyle(.plain)
@@ -271,14 +274,8 @@ struct OnboardingAPIKeyView: View {
           .help("Checked with the provider before saving in Keychain on this Mac.")
           .onSubmit(submit)
           .onAppear { focused = true }
-        Button(draft.isEmpty ? localized("Paste") : localized("Replace")) {
-          guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
-            message = localized("Copy your API key first.")
-            return
-          }
-          draft = text.trimmingCharacters(in: .whitespacesAndNewlines)
-          focused = true
-        }
+        Button(draft.isEmpty ? localized("Paste") : localized("Replace"), action: pasteKey)
+          .keyboardActivatable(pasteKey)
       }
     }
     .multilineTextAlignment(.leading)
@@ -287,6 +284,21 @@ struct OnboardingAPIKeyView: View {
     .frame(width: entryWidth, height: 60)
     .onboardingCard()
     .padding(.top, .ds.spacing.xs)
+  }
+
+  private func replaceKey() {
+    replacing = true
+    choosingSavedModel = false
+    message = nil
+  }
+
+  private func pasteKey() {
+    guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
+      message = localized("Copy your API key first.")
+      return
+    }
+    draft = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    focused = true
   }
 
   private var resuming: Bool {

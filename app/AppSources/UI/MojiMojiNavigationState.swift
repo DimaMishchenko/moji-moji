@@ -5,6 +5,19 @@ enum MojiMojiNavigationDirection {
   case right
   case up
   case down
+
+  func adjacentIndex(to current: Int, count: Int, columns: Int) -> Int? {
+    guard columns > 0, (0..<count).contains(current) else { return nil }
+    switch self {
+    case .left: return current % columns > 0 ? current - 1 : nil
+    case .right:
+      return (current + 1) % columns != 0 && current + 1 < count ? current + 1 : nil
+    case .up: return current >= columns ? current - columns : nil
+    case .down:
+      guard current / columns < (count - 1) / columns else { return nil }
+      return min(count - 1, current + columns)
+    }
+  }
 }
 
 struct MojiMojiNavigationState: Equatable, Sendable {
@@ -129,6 +142,11 @@ struct MojiMojiNavigationLayout: Equatable, Sendable {
 
     var isKaomoji: Bool { items.first?.selection.isKaomoji == true }
 
+    func column(of itemID: String?) -> Int? {
+      guard let itemID, let index = items.firstIndex(where: { $0.id == itemID }) else { return nil }
+      return index - items.startIndex
+    }
+
     func center(of column: Int) -> CGFloat {
       let slot = columns[column]
       return (slot.lowerBound + slot.upperBound) / 2
@@ -190,6 +208,15 @@ struct MojiMojiNavigationLayout: Equatable, Sendable {
 
   var items: [MojiMojiItem] { rows.flatMap(\.items) }
   var firstItem: MojiMojiItem? { rows.first?.items.first }
+
+  var firstEmoji: MojiMojiItem? {
+    func isEmoji(_ item: MojiMojiItem) -> Bool {
+      let selection = item.selection
+      return selection.asset == nil && !selection.isSymbol && !selection.isKaomoji
+    }
+    if let firstLocalItem, isEmoji(firstLocalItem) { return firstLocalItem }
+    return rows.lazy.flatMap(\.items).first(where: isEmoji)
+  }
 
   var firstKaomoji: MojiMojiItem? {
     rows.first(where: \.isKaomoji)?.items.first

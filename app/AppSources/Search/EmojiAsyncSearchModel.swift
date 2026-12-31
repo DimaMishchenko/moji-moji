@@ -59,12 +59,17 @@ final class EmojiAsyncSearchModel {
     route: EmojiSearchRoute
   ) async {
     guard !invalidated, !Task.isCancelled else { return }
+    let key = Key(query: query, localeIdentifier: localeIdentifier)
+    if visibleKey == key, operation?.isCancelled == false, EmojiSearchQuery.accepts(query),
+      route.allows(provider, for: key.query)
+    {
+      return
+    }
     cancel()
     guard EmojiSearchQuery.accepts(query) else {
       issue = EmojiSearchIssue(.inputTooLong)
       return
     }
-    let key = Key(query: query, localeIdentifier: localeIdentifier)
     guard !key.query.isEmpty else {
       discardCache()
       return

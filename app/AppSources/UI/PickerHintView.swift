@@ -2,6 +2,8 @@ import DesignSystem
 import SwiftUI
 
 struct PickerHintView: View {
+  enum Control { case action, dismiss }
+
   enum Tone {
     case suggestion, warning, error
 
@@ -28,6 +30,7 @@ struct PickerHintView: View {
   let action: () -> Void
   let dismiss: (() -> Void)?
   var dismissalHelp = localized("Dismiss")
+  var focusedControl: Control?
 
   private var surface: Color {
     let light = appearance == .light
@@ -58,6 +61,11 @@ struct PickerHintView: View {
           .contentShape(Capsule())
       }
       .fixedSize()
+      .overlay {
+        if focusedControl == .action {
+          Capsule().strokeBorder(.tint, lineWidth: 2).allowsHitTesting(false)
+        }
+      }
       .accessibilityLabel(actionTitle + " " + text)
       if let dismiss {
         Button(action: dismiss) {
@@ -66,6 +74,11 @@ struct PickerHintView: View {
             .foregroundStyle(Color.ds.textPrimary.opacity(contrast == .increased ? 1 : 0.78))
             .frame(width: EmojiPickerMetrics.actionSize, height: EmojiPickerMetrics.actionSize)
             .contentShape(Rectangle())
+        }
+        .overlay {
+          if focusedControl == .dismiss {
+            Circle().strokeBorder(.tint, lineWidth: 2).allowsHitTesting(false)
+          }
         }
         .accessibilityLabel("Dismiss \(text)")
         .help(dismissalHelp)

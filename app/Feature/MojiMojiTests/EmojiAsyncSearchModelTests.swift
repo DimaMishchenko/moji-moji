@@ -86,6 +86,20 @@ extension EmojiAsyncSearchModel {
     #expect(await provider.calls.count == 1)
   }
 
+  @Test func returningToAnUnchangedQueryKeepsTheInFlightProviderRequest() async throws {
+    let provider = SearchProviderFixture()
+    let model = EmojiAsyncSearchModel(
+      provider: .openAI, search: { try await provider.search($0, $1) }, debounce: .zero)
+    let first = Task { await model.request(query: "cat", localeIdentifier: "en") }
+    try await provider.waitForCalls(1)
+    await model.request(query: "cat", localeIdentifier: "en")
+    #expect(await provider.calls.count == 1)
+    #expect(model.isLoading)
+    await provider.complete(0, with: .success([Self.cat]))
+    await first.value
+    #expect(model.matches(for: "cat", localeIdentifier: "en") == [Self.cat])
+  }
+
   @Test func debounceAndWhitespacePreventDispatch() async throws {
     let provider = SearchProviderFixture()
     let model = EmojiAsyncSearchModel(

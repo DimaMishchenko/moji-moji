@@ -1,42 +1,31 @@
 import AppKit
 import SwiftUI
 
-struct ScreenAnchoredButton: NSViewRepresentable {
+struct ScreenAnchoredButton: View {
   let title: String
   let action: (CGRect) -> Void
+  @State private var anchor = NSView()
 
-  func makeCoordinator() -> Coordinator {
-    Coordinator(action: action)
+  var body: some View {
+    Button(title, action: activate)
+      .fixedSize()
+      .background { ScreenAnchor(view: anchor).allowsHitTesting(false) }
+      .keyboardActivatable(activate)
   }
 
-  func makeNSView(context: Context) -> NSButton {
-    let button = NSButton(
-      title: title, target: context.coordinator, action: #selector(Coordinator.click(_:)))
-    button.bezelStyle = .rounded
-    button.setContentHuggingPriority(.required, for: .horizontal)
-    button.setContentCompressionResistancePriority(.required, for: .horizontal)
-    return button
+  private func activate() {
+    guard let window = anchor.window else { return }
+    action(window.convertToScreen(anchor.convert(anchor.bounds, to: nil)))
   }
+}
 
-  func updateNSView(_ button: NSButton, context: Context) {
-    button.title = title
-    context.coordinator.action = action
-  }
+struct ScreenAnchor: NSViewRepresentable {
+  let view: NSView
 
-  func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSButton, context: Context) -> CGSize? {
-    nsView.intrinsicContentSize
-  }
+  func makeNSView(context: Context) -> NSView { view }
+  func updateNSView(_ nsView: NSView, context: Context) {}
 
-  final class Coordinator: NSObject {
-    var action: (CGRect) -> Void
-
-    init(action: @escaping (CGRect) -> Void) {
-      self.action = action
-    }
-
-    @objc func click(_ sender: NSButton) {
-      guard let window = sender.window else { return }
-      action(window.convertToScreen(sender.convert(sender.bounds, to: nil)))
-    }
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSView, context: Context) -> CGSize? {
+    proposal.replacingUnspecifiedDimensions()
   }
 }

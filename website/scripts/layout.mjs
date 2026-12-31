@@ -14,8 +14,9 @@ function header({ lang, strings: t, names, root, hub, path, translations }) {
   const links = [
     [hub + "#compare", t.compare],
     [hub + "#shortcut", t.shortcut],
-    [hub + "#ai", t.ai],
     [hub + "#languages", t.languageNav],
+    [hub + "#reactions", t.reactionsNav],
+    [hub + "#ai", t.ai],
     [hub + "#features", t.features],
     [hub + "#faq", t.faq]
   ].map(([href, title]) => `<a href="${href}">${attr(title)}</a>`).join("")

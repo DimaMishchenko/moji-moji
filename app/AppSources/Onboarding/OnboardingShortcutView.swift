@@ -37,11 +37,9 @@ struct OnboardingShortcutView: View {
     OnboardingPage(onBack: onBack) {
       VStack(spacing: 0) {
         OnboardingHeading(
-          controller.settings.isReplayingOnboarding
-            ? localized("Pick an emoji.") : localized("Pick your first emoji."),
+          localized("Open the picker."),
           subtitle: shortcutConflict
-            ? localized("Click the keys below, then choose an emoji to finish setup.")
-            : localized("Press these keys together, then choose an emoji to finish setup."))
+            ? localized("Press Return to continue.") : localized("Press these keys together."))
         HStack(spacing: 11) {
           ForEach(shortcut.keycaps.indices, id: \.self) { index in
             let key = shortcut.keycaps[index]
@@ -64,8 +62,6 @@ struct OnboardingShortcutView: View {
           .frame(width: 428)
       }
     }
-    .opacity(matched && !reduceMotion ? 0 : 1)
-    .animation(matched ? .easeOut(duration: 0.14).delay(0.24) : nil, value: matched)
     .allowsHitTesting(!matched)
     .onAppear {
       monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) {
@@ -88,14 +84,16 @@ struct OnboardingShortcutView: View {
     .onChange(of: controller.shortcutPresses) { _, _ in matched = true }
     .task(id: matched) {
       guard matched else { return }
-      do { try await Task.sleep(for: .milliseconds(reduceMotion ? 140 : 400)) } catch { return }
+      do { try await Task.sleep(for: .milliseconds(reduceMotion ? 120 : 210)) } catch { return }
       controller.openPracticePicker()
       if !controller.isPracticePickerOpen { clear() }
     }
   }
 
   private func handle(_ event: NSEvent) -> NSEvent? {
-    guard controller.isKey, controller.settings.onboarding.step == .practice else { return event }
+    guard controller.isKey, controller.settings.onboarding.step == .practice,
+      !controller.isPracticePickerOpen
+    else { return event }
     if event.type == .keyDown && event.keyCode == UInt16(kVK_Escape) {
       clear()
       return nil
@@ -103,9 +101,15 @@ struct OnboardingShortcutView: View {
     guard !matched else { return event }
     let modifiers = AppSettings.Shortcut.modifiers.filter { event.modifierFlags.contains($0.0) }
     keysDown = Set(modifiers.map(\.2))
+    if shortcutConflict, event.type == .keyDown, modifiers.isEmpty,
+      event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter)
+    {
+      if !event.isARepeat { matched = true }
+      return nil
+    }
     guard event.type == .keyDown, UInt32(event.keyCode) == shortcut.keyCode else { return event }
     keysDown.insert(shortcut.keyLabel)
-    if modifiers.reduce(UInt32.zero, { $0 | UInt32($1.1) }) == shortcut.carbonModifiers {
+    if shortcut.matches(event) {
       matched = true
       return nil
     }
@@ -128,17 +132,8 @@ private struct ShortcutKey: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var hovered = false
 
-  private var modifier: String? {
-    switch key {
-    case "⌃": localized("Control")
-    case "⌘": localized("Command")
-    case "⌥": localized("Option")
-    case "⇧": localized("Shift")
-    default: nil
-    }
-  }
-
   var body: some View {
+    let modifier = AppSettings.Shortcut.modifierName(key)
     let width: CGFloat = isSpace ? (compact ? 144 : 185) : (compact ? 89 : 102)
     let upper = active ? Color(red: 0.18, green: 0.64, blue: 1) : Color.white
     let lower = active ? Color(red: 0, green: 0.4, blue: 0.91) : Color(white: 0.95)
@@ -185,42 +180,5 @@ private struct ShortcutKey: View {
     .onHover { hovered = $0 }
     .accessibilityLabel(modifier ?? key)
     .accessibilityValue(active ? localized("Pressed") : localized("Released"))
-  }
-}
-
-enum PracticeHighlight {
-  case off, steady, pulse
-
-  static let pulseDuration: TimeInterval = 0.8
-}
-
-extension EnvironmentValues {
-  @Entry var practiceHighlight: PracticeHighlight = .off
-}
-
-struct PracticePickerGuidance: ViewModifier {
-  @State private var interacted = false
-  @State private var highlight = PracticeHighlight.steady
-
-  func body(content: Content) -> some View {
-    content
-      .environment(\.practiceHighlight, highlight)
-      .task(id: interacted) {
-        guard !interacted, OnboardingMotion.canAnimate else { return }
-        let monitor = NSEvent.addLocalMonitorForEvents(
-          matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
-        ) { event in
-          interacted = true
-          return event
-        }
-        defer {
-          if let monitor { NSEvent.removeMonitor(monitor) }
-          highlight = .steady
-        }
-        do { try await Task.sleep(for: .seconds(3)) } catch { return }
-        guard !interacted, OnboardingMotion.canAnimate else { return }
-        highlight = .pulse
-        try? await Task.sleep(for: .seconds(PracticeHighlight.pulseDuration))
-      }
   }
 }

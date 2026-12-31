@@ -60,6 +60,7 @@ struct AppDocumentButton: View {
         Text(document.title)
       }
     }
+    .keyboardActivatable { presented = true }
     .sheet(isPresented: $presented) {
       VStack(spacing: 0) {
         HStack {
@@ -74,6 +75,7 @@ struct AppDocumentButton: View {
         AppDocumentView(document: document)
       }
       .frame(width: 520, height: 480)
+      .onExitCommand { presented = false }
       .appLanguage()
     }
   }
@@ -82,6 +84,7 @@ struct AppDocumentButton: View {
 struct AppDocumentView: View {
   let document: AppDocument
   private let paragraphs: [AttributedString]
+  @Environment(\.openURL) private var openURL
 
   init(document: AppDocument) {
     self.document = document
@@ -98,6 +101,7 @@ struct AppDocumentView: View {
             let paragraph = paragraphs[index]
             if let url = paragraph.link {
               Link(destination: url) { Text(verbatim: String(paragraph.characters)) }
+                .keyboardActivatable { openURL(url) }
             } else if paragraph.inlinePresentationIntent == .stronglyEmphasized {
               Text(paragraph).accessibilityAddTraits(.isHeader)
             } else {

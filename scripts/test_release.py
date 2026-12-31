@@ -368,6 +368,47 @@ class DiagnosticReleaseTests(unittest.TestCase):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_klipy_key_is_optional_and_cannot_come_from_the_archive(self):
+        configure = release["configure_klipy"]
+        info = {}
+        configure(info, "")
+        self.assertEqual(info, {})
+        configure(info, "fixture-key")
+        self.assertEqual(info, {"MojiKlipyAPIKey": "fixture-key"})
+        with self.assertRaisesRegex(SystemExit, "unsigned app"):
+            configure(info, "")
+
+    def test_invalid_klipy_keys_fail_without_echoing_credentials(self):
+        for value in ("fixture key", "fixture-key\n", "fixture\x01key", "clé", ".", ".."):
+            with self.assertRaises(SystemExit) as error:
+                release["configure_klipy"]({}, value)
+            self.assertEqual(str(error.exception), "Expected a KLIPY app key.")
+
+    def test_klipy_key_reaches_only_the_signing_step(self):
+        packages = []
+
+        def archive(version, build):
+            self.assertNotIn("KLIPY_API_KEY", os.environ)
+
+        def package(version, build, notes, *, rehearsal, dsn, klipy_api_key):
+            self.assertNotIn("KLIPY_API_KEY", os.environ)
+            packages.append((rehearsal, klipy_api_key))
+
+        main = release["main"]
+        sign = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REPOSITORY": release["REPO"],
+                "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": "head", "RUNNER_ENVIRONMENT": "github-hosted",
+                "RELEASE_NOTES": "Notes", "NOTARY_KEYCHAIN": "fixture", "SPARKLE_KEY_FILE": "fixture",
+                "INSTALLER_PYTHON": "fixture", "SPARKLE_TOOLS": "fixture"}
+        self.enterContext(patch.dict(main.__globals__, archive=archive, package=package,
+                                     output=lambda *args: "head" if "rev-parse" in args else "",
+                                     app_version=lambda *args, **kwargs: ("0.1.0", "1", "head")))
+        for mode in ("--archive-only", "--verify-archive", "--rehearse", "--sign-only"):
+            env = sign if mode == "--sign-only" else {}
+            with self.subTest(mode=mode), patch.dict(os.environ, env | {"KLIPY_API_KEY": "fixture-key"}, clear=True), \
+                    patch("sys.argv", ["release", mode]), patch("os.chdir"), patch("builtins.print"):
+                main()
+        self.assertEqual(packages, [(True, ""), (True, ""), (False, "fixture-key")])
+
     def test_only_the_disposable_bundle_can_use_ad_hoc_signing(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Moji Moji.app"

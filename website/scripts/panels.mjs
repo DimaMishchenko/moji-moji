@@ -1,18 +1,20 @@
-import { attr } from "./site.mjs"
+import { attr, read } from "./site.mjs"
 import { icon } from "./icons.mjs"
 
 const favorites = ["❤️", "😂", "🔥", "🥹", "🤝", "✨"]
 const recent = ["🫠", "🤞", "🥳", "🫡", "🚀", "🫶", "🙈", "😭", "👀", "😎", "🍿", "💡"]
 const smileys = ["😀", "😃", "😄", "😁", "😆", "🥹", "😅", "😂", "🤣", "🥲", "☺️", "😊"]
+const onlineStickers = read("../app/Resources/Assets.xcassets/OnlineStickers.imageset/OnlineStickers.svg")
+  .trim().replaceAll("#000000", "currentColor")
 
 function tiles(glyphs) {
   return `<span class="native-grid">${glyphs.map(glyph => `<span>${glyph}</span>`).join("")}</span>`
 }
 
-function field(term, genmoji = true) {
+function field(term, showActions = true) {
   return `<span class="native-head">
     <span class="native-field">${icon("search")}<span class="term" dir="auto">${attr(term)}</span>${icon("close")}</span>
-    ${genmoji ? '<span class="genmoji"></span>' : ""}
+    ${showActions ? `<span class="online-stickers">${onlineStickers}</span><span class="genmoji"></span>` : ""}
   </span>`
 }
 

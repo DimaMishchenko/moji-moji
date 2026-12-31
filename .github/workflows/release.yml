@@ -27,7 +27,7 @@ jobs:
   check:
     name: Check main
     if: github.event_name == 'workflow_dispatch' && github.repository == 'DimaMishchenko/moji-moji' && github.ref == 'refs/heads/main'
-    uses: $/.github/workflows/ci.yml
+    uses: ./.github/workflows/ci.yml
     secrets:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     with:
@@ -69,6 +69,7 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          KLIPY_API_KEY: ${{ secrets.KLIPY_API_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_SYMBOLS_UPLOADED: ${{ needs.check.outputs.symbols }}
         run: scripts/ci-sign "$BUMP"
