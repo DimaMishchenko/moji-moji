@@ -13,16 +13,17 @@ nonisolated enum KlipyCatalog: String, CaseIterable, Sendable {
   }
 }
 
-nonisolated struct KlipyItem: Identifiable, Hashable, Sendable {
+nonisolated struct KlipyItem: Hashable, Sendable {
   let id: String
   let title: String
   let attribution: String?
   let stillURL: URL?
-  let previewURL: URL
-  let originalURL: URL
+  let previewURL: URL?
+  let originalURL: URL?
   let aspectRatio: CGFloat?
 
   func previewURLs(reduceMotion: Bool) -> [URL] {
+    guard let previewURL else { return [] }
     guard let stillURL, stillURL != previewURL else { return [previewURL] }
     return reduceMotion ? [stillURL, previewURL] : [previewURL, stillURL]
   }
@@ -156,7 +157,7 @@ nonisolated struct KlipyClient: Sendable {
     guard let response = try? decoder.decode(Response.self, from: data), response.result else {
       throw KlipyError.invalidResponse
     }
-    let items = try response.data.data.compactMap { try $0.item(in: catalog) }
+    let items = try response.data.data.map { try $0.item(in: catalog) }
     return KlipyPage(items: items, hasNext: response.data.hasNext && !items.isEmpty)
   }
 
@@ -268,7 +269,7 @@ nonisolated struct KlipyClient: Sendable {
       }
     }
 
-    func item(in catalog: KlipyCatalog) throws -> KlipyItem? {
+    func item(in catalog: KlipyCatalog) throws -> KlipyItem {
       guard type == catalog.itemType else { throw KlipyError.invalidResponse }
       let previews = ["sm", "xs", "md", "hd"].compactMap { file[$0] }
       let originals = ["hd", "md", "sm", "xs"].compactMap { file[$0] }
@@ -296,9 +297,8 @@ nonisolated struct KlipyClient: Sendable {
         catalog == .stickers ? originals.compactMap { $0.png?.fitting(.original) }.first : nil
       let animation =
         previews.compactMap { $0.gif?.fitting(.preview) ?? $0.webp?.fitting(.preview) }.first
-      guard let preview = animation ?? still,
-        let original = originals.compactMap(\.animation).first ?? staticSticker
-      else { return nil }
+      let preview = animation ?? still
+      let original = originals.compactMap(\.animation).first ?? staticSticker
       let credits = [username, source]
         .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
         .filter { !$0.isEmpty }
@@ -309,8 +309,8 @@ nonisolated struct KlipyClient: Sendable {
       return KlipyItem(
         id: String(id), title: caption.isEmpty ? fallback : caption,
         attribution: credits.isEmpty ? nil : credits.joined(separator: " · "),
-        stillURL: still?.url, previewURL: preview.url, originalURL: original.url,
-        aspectRatio: preview.aspectRatio ?? still?.aspectRatio ?? original.aspectRatio)
+        stillURL: still?.url, previewURL: preview?.url, originalURL: original?.url,
+        aspectRatio: preview?.aspectRatio ?? still?.aspectRatio ?? original?.aspectRatio)
     }
   }
 }

@@ -66,16 +66,16 @@ struct KlipyClientTests {
     #expect(first.title == "Grrr Rawr")
     #expect(first.attribution == nil)
     #expect(first.stillURL?.absoluteString == "https://static.klipy.com/s.png")
-    #expect(first.previewURL.absoluteString == "https://static1.klipy.com/s.gif")
+    #expect(first.previewURL?.absoluteString == "https://static1.klipy.com/s.gif")
     #expect(first.previewURLs(reduceMotion: false).map(\.lastPathComponent) == ["s.gif", "s.png"])
     #expect(first.previewURLs(reduceMotion: true).map(\.lastPathComponent) == ["s.png", "s.gif"])
-    #expect(first.originalURL.absoluteString == "https://static2.klipy.com/o.gif?a=1&b=x%2By")
+    #expect(first.originalURL?.absoluteString == "https://static2.klipy.com/o.gif?a=1&b=x%2By")
     let last = try #require(result.items.last)
     #expect(last.title == "good morning")
     #expect(last.attribution == "artist · Studio")
     #expect(last.previewURL == last.originalURL)
     #expect(last.stillURL == nil)
-    #expect(last.previewURLs(reduceMotion: true) == [last.previewURL])
+    #expect(last.previewURLs(reduceMotion: true) == [try #require(last.previewURL)])
   }
 
   @Test func searchEncodesUserTextAndAppKeyWithoutExtraParameters() async throws {
@@ -112,8 +112,8 @@ struct KlipyClientTests {
       let item = try #require(result.items.first)
       #expect(item.id == "8041071659142944")
       #expect(item.stillURL?.absoluteString == "https://static.klipy.com/s.jpg?a=1&b=x%2By")
-      #expect(item.previewURL.absoluteString == "https://static1.klipy.com/s.gif")
-      #expect(item.originalURL.absoluteString == "https://static2.klipy.com/o.gif")
+      #expect(item.previewURL?.absoluteString == "https://static1.klipy.com/s.gif")
+      #expect(item.originalURL?.absoluteString == "https://static2.klipy.com/o.gif")
     }
   }
 
@@ -137,8 +137,8 @@ struct KlipyClientTests {
     #expect(result.items.map { $0.stillURL?.lastPathComponent } == ["m.jpg", "s.jpg"])
     for item in result.items {
       #expect(item.aspectRatio == CGFloat(165) / 258)
-      #expect(item.previewURL.lastPathComponent == "s.gif")
-      #expect(item.originalURL.lastPathComponent == "o.gif")
+      #expect(item.previewURL?.lastPathComponent == "s.gif")
+      #expect(item.originalURL?.lastPathComponent == "o.gif")
     }
     #expect(KlipyFixture.count == 1)
   }
@@ -178,17 +178,21 @@ struct KlipyClientTests {
     }
   }
 
-  @Test func oversizedResultsDoNotHideSafeNeighborsOrBypassResponseValidation() async throws {
+  @Test func oversizedResultsKeepTheirPositionsAndUseOnlySafeRenditions() async throws {
     let large = """
       {"id": 2, "type": "gif",
        "file": {"hd": {"gif": {"url": "https://static.klipy.com/big.gif", "size": 5242880}}}}
       """
     let client = fixture(page("\(large),\(gifItem)"))
     let result = try await client.items(in: .gifs, query: "", page: 1, locale: "en")
-    #expect(result.items.map(\.title) == ["Wave"])
+    #expect(result.items.map(\.title) == ["", "Wave"])
+    let first = try #require(result.items.first)
+    #expect(first.previewURLs(reduceMotion: false).isEmpty)
+    #expect(first.previewURLs(reduceMotion: true).isEmpty)
+    #expect(first.originalURL?.lastPathComponent == "big.gif")
     let onlyLarge = try await fixture(page(large))
       .items(in: .gifs, query: "", page: 2, locale: "en")
-    #expect(!onlyLarge.hasNext && onlyLarge.items.isEmpty)
+    #expect(onlyLarge.hasNext && onlyLarge.items == [first])
     for rejected in [
       large.replacingOccurrences(of: "static.klipy.com", with: "example.invalid"),
       large.replacingOccurrences(of: #""type": "gif""#, with: #""type": "ad""#),
@@ -198,6 +202,31 @@ struct KlipyClientTests {
       await #expect(throws: KlipyError.invalidResponse) {
         try await invalid.items(in: .gifs, query: "", page: 1, locale: "en")
       }
+    }
+  }
+
+  @Test func unavailableMediaRetainsItsLabelAndCannotTriggerADownload() async throws {
+    let enormous = """
+      {"id": 9, "type": "gif", "title": "Huge",
+       "file": {"hd": {"gif": {"url": "https://static.klipy.com/huge.gif", "size": 20000000}}}}
+      """
+    try await withSettings { settings, _ in
+      settings.onlineMediaAccess = .allowed
+      let model = OnlineMediaSearch(
+        client: fixture(page("\(enormous),\(gifItem)")), settings: settings
+      ) { _, _, _ in Issue.record("Unexpected delivery") }
+      model.open(locale: "en", query: "wave")
+      try await waitUntil { model.phase == .loaded }
+      #expect(model.items.map(\.id) == ["9", "8041071659142944"])
+      #expect(model.items.first?.originalURL == nil)
+      #expect(model.label(at: 0).contains(localized("Couldn’t load this image")))
+      #expect(!model.requestMenu())
+      #expect(model.select(0, action: .copy))
+      #expect(model.downloadFailed && model.downloading == nil)
+      #expect(KlipyFixture.count == 1)
+      #expect(model.move(.down) && model.move(.right))
+      #expect(model.selection == 1)
+      #expect(model.requestMenu() && model.menuIndex == 1)
     }
   }
 
@@ -222,17 +251,17 @@ struct KlipyClientTests {
     let result = try await client.items(in: .stickers, query: "", page: 1, locale: "en")
     let item = try #require(result.items.first)
     #expect(item.previewURL == item.stillURL)
-    #expect(item.previewURLs(reduceMotion: false) == [item.previewURL])
-    #expect(item.previewURL.lastPathComponent == "s.png")
-    #expect(item.originalURL.lastPathComponent == "o.png")
+    #expect(item.previewURLs(reduceMotion: false) == [try #require(item.previewURL)])
+    #expect(item.previewURL?.lastPathComponent == "s.png")
+    #expect(item.originalURL?.lastPathComponent == "o.png")
   }
 
   @Test func selectsWebPWhenTheFullGIFExceedsTheDownloadLimit() async throws {
     let client = fixture(page(sticker.replacingOccurrences(of: "93112", with: "20000000")))
     let result = try await client.items(in: .stickers, query: "", page: 1, locale: "en")
     let item = try #require(result.items.first)
-    #expect(item.originalURL.absoluteString == "https://static.klipy.com/o.webp")
-    #expect(item.previewURL.absoluteString == "https://static1.klipy.com/s.gif")
+    #expect(item.originalURL?.absoluteString == "https://static.klipy.com/o.webp")
+    #expect(item.previewURL?.absoluteString == "https://static1.klipy.com/s.gif")
   }
 
   @Test func autoplayChoosesABoundedPreviewWithoutChangingThePaste() async throws {
@@ -250,10 +279,11 @@ struct KlipyClientTests {
         """))
     let result = try await client.items(in: .gifs, query: "cat", page: 1, locale: "en")
     let item = try #require(result.items.first)
-    #expect(item.previewURL.lastPathComponent == "tiny.gif")
-    #expect(item.originalURL.lastPathComponent == "original.gif")
+    #expect(item.previewURL?.lastPathComponent == "tiny.gif")
+    #expect(item.originalURL?.lastPathComponent == "original.gif")
     let oversized = fixture(data: Data(), contentLength: 4 * 1024 * 1024 + 1)
-    await #expect(throws: KlipyError.tooLarge) { try await oversized.preview(item.previewURL) }
+    let preview = try #require(item.previewURL)
+    await #expect(throws: KlipyError.tooLarge) { try await oversized.preview(preview) }
   }
 
   @Test func oversizedStillsAndOriginalsYieldToSmallerRenditions() async throws {
@@ -273,8 +303,8 @@ struct KlipyClientTests {
     let results = try await client.items(in: .stickers, query: "wave", page: 1, locale: "en")
     let item = try #require(results.items.first)
     #expect(item.previewURL == item.stillURL)
-    #expect(item.previewURL.lastPathComponent == "small.png")
-    #expect(item.originalURL.lastPathComponent == "medium.gif")
+    #expect(item.previewURL?.lastPathComponent == "small.png")
+    #expect(item.originalURL?.lastPathComponent == "medium.gif")
     let oversizedThumbnail = gifItem.replacingOccurrences(
       of: #""size": 8560"#, with: #""width": 1080"#)
     let gifs = try await fixture(page(oversizedThumbnail))
@@ -699,7 +729,7 @@ struct KlipyClientTests {
     }
   }
 
-  @Test func paginationKeepsDistinctItemsInOrderAndStopsOnARepeatedPage() async throws {
+  @Test func paginationPreservesRepeatedIDsAndStopsAfterARepeatedPage() async throws {
     try await withSettings { settings, _ in
       settings.onlineMediaAccess = .allowed
       let second = gifItem.replacingOccurrences(of: "8041071659142944", with: "2")
@@ -710,17 +740,41 @@ struct KlipyClientTests {
       }
       model.open(locale: "en")
       try await waitUntil { model.phase == .loaded }
-      #expect(model.items.count == 1 && model.hasNext)
+      let firstPage = ["8041071659142944", "8041071659142944"]
+      let secondPage = ["8041071659142944", "2", "2"]
+      #expect(model.items.map(\.id) == firstPage && model.hasNext)
       _ = fixture(page("\(gifItem),\(second),\(second)"))
       model.load()
       try await waitUntil { model.phase == .loaded }
-      #expect(model.items.map(\.id) == ["8041071659142944", "2"])
+      #expect(model.items.map(\.id) == firstPage + secondPage)
       #expect(model.hasNext)
       model.load()
       try await waitUntil { model.phase == .loaded }
-      #expect(!model.hasNext && model.items.count == 2)
+      #expect(model.items.map(\.id) == firstPage + secondPage + secondPage)
+      #expect(!model.hasNext)
       model.load()
       #expect(model.phase == .loaded && KlipyFixture.count == 2)
+    }
+  }
+
+  @Test func shorterOverlappingPagesAndNewSearchesKeepLoading() async throws {
+    try await withSettings { settings, _ in
+      settings.onlineMediaAccess = .allowed
+      let second = sticker.replacingOccurrences(of: "6914457558367152", with: "2")
+      let model = OnlineMediaSearch(
+        client: fixture(page("\(sticker),\(second)")), settings: settings, debounce: .zero
+      ) { _, _, _ in Issue.record("Unexpected delivery") }
+      model.open(.stickers, locale: "en")
+      try await waitUntil { model.phase == .loaded }
+      _ = fixture(page(second))
+      model.load()
+      try await waitUntil { model.phase == .loaded }
+      #expect(model.items.map(\.id) == ["6914457558367152", "2", "2"])
+      #expect(model.hasNext)
+      model.edit("hello")
+      try await waitUntil { model.phase == .loaded }
+      #expect(model.items.map(\.id) == ["2"])
+      #expect(model.hasNext)
     }
   }
 

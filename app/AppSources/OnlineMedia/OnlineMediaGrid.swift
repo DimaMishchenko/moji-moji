@@ -280,6 +280,7 @@ struct OnlineMediaGrid: View {
     .contextMenu {
       Button("Copy") { model.select(index, action: .copy) }
     }
+    .disabled(item.originalURL == nil)
   }
 }
 
@@ -334,12 +335,16 @@ private struct OnlineMediaPreview: View {
           image: image, animates: visible && !reduceMotion, size: size.height, width: size.width
         )
         .opacity(downloading ? 0.35 : 1)
-      } else if failed {
-        Text(item.title)
-          .font(.ds.caption)
-          .foregroundStyle(Color.ds.textSecondary)
-          .lineLimit(3)
-          .padding(.horizontal, .ds.spacing.xs)
+      } else if failed || item.previewURL == nil {
+        VStack(spacing: .ds.spacing.xxs) {
+          Image(systemName: item.originalURL == nil ? "exclamationmark.triangle" : "photo")
+          if !item.title.isEmpty { Text(item.title) }
+        }
+        .font(.ds.caption)
+        .foregroundStyle(Color.ds.textSecondary)
+        .lineLimit(3)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, .ds.spacing.xs)
       } else {
         RoundedRectangle(cornerRadius: .ds.radius.md)
           .fill(Color.primary.opacity(0.045))
