@@ -24,7 +24,7 @@ function header({ lang, strings: t, names, root, hub, path, translations }) {
     `<a lang="${code}" hreflang="${hreflang(code)}" dir="auto" title="${attr(names.of(code))}" href="${root}${folder(code)}${path}"${lang === code ? ' aria-current="page"' : ""}>
       ${languages[code]}${lang === code ? icon("check", 16) : ""}</a>`
   ).join("")
-  const brand = `<a class="brand" dir="ltr" href="${hub}"><img width="36" height="36" src="${root}assets/studio/icon.webp" alt="">Moji Moji</a>`
+  const brand = `<a class="brand" dir="ltr" href="${hub}"><img width="36" height="36" src="${root}assets/studio/icon.webp" alt="">Moji Moji <span class="beta" lang="en">Beta</span></a>`
   return `<a class="skip" href="#main">${attr(t.skip)}</a>
   <header class="masthead">
     <div class="bar">
