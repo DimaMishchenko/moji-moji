@@ -497,6 +497,7 @@ for (const name of (process.env.BROWSERS || "chromium").split(",")) {
         await page.goto(address)
         const icon = page.locator(".brand img")
         assert.ok(await icon.isVisible())
+        assert.ok(await page.getByRole("link", { name: "Moji Moji Beta", exact: true }).isVisible())
         assert.equal(await icon.evaluate(img => img.currentSrc), await page.locator(".app-icon").evaluate(img => img.currentSrc))
         assert.equal(await page.locator(".brand svg").count(), 0)
         assert.equal(await page.locator("#shortcut-title").textContent(), "Same keys. Better results.")

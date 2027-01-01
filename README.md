@@ -10,7 +10,7 @@
 <p align="center">
   <img height="19" alt="macOS 26+ on Apple silicon" src="https://img.shields.io/badge/macOS_26%2B-Apple_silicon-ffcf38?style=flat&labelColor=25232e">
   <a href="https://github.com/DimaMishchenko/moji-moji/releases/latest">
-    <img height="19" alt="Latest release" src="https://img.shields.io/github/v/release/DimaMishchenko/moji-moji?display_name=tag&label=Latest%20release&color=ffcf38&labelColor=25232e">
+    <img height="19" alt="Latest Moji Moji beta" src="https://img.shields.io/github/v/release/DimaMishchenko/moji-moji?display_name=tag&label=Beta&color=ffcf38&labelColor=25232e">
   </a>
 </p>
 

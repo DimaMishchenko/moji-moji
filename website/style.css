@@ -81,6 +81,10 @@ img { display: block; max-width: 100%; height: auto }
 .brand { gap: 10px; width: fit-content; font: 745 1.34rem/1 var(--rounded); letter-spacing: -.029em; white-space: nowrap }
 .brand img { width: 36px; transition: transform .42s var(--spring) }
 .brand:hover img { transform: rotate(-7deg) scale(1.08) }
+.brand .beta {
+  color: var(--accent); background: color-mix(in srgb, currentColor 12%, transparent);
+  padding: .3em .6em; border-radius: 99px; font-size: .75rem; font-weight: 650; letter-spacing: 0;
+}
 .full-nav { gap: clamp(16px,1.73vw,28px) }
 .full-nav a { position: relative; padding-block: 14px; white-space: nowrap; color: var(--body); transition: color .2s }
 .full-nav a:hover, .full-nav a[aria-current] { color: var(--ink) }
